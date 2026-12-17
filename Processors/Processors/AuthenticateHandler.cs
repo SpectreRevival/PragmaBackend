@@ -420,30 +420,11 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
         NpgsqlBatch batch = PostgresDatabase.CreateBatch();
         Guid playerId = PlayerIdFromSteamId(steamId);
         await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
-        foreach (Model.StackableItem stackableItem in DefaultInventory.Get().StackableItems)
-        {
-            stackableItem.InstanceId = Guid.NewGuid();
-            stackableItem.OwningPlayerId = playerId;
-        }
-        await BulkInsert(connection, DefaultInventory.Get().StackableItems);
-        foreach (CustomizedInstancedItem customizedInstancedItem in DefaultInventory.Get().CustomizedInstancedItems)
-        {
-            customizedInstancedItem.InstanceId = Guid.NewGuid();
-            customizedInstancedItem.OwningPlayerId = playerId;
-        }
-        await BulkInsert(connection, DefaultInventory.Get().CustomizedInstancedItems);
-        foreach (ProgressionTrackingItem progressionTrackerItem in DefaultInventory.Get().ProgresionTrackingItems)
-        {
-            progressionTrackerItem.InstanceId = Guid.NewGuid();
-            progressionTrackerItem.OwningPlayerId = playerId;
-        }
-        await BulkInsert(connection, DefaultInventory.Get().ProgresionTrackingItems);
-        foreach (SponsorUnlockTrackerItem sponsorTrackerItem in DefaultInventory.Get().SponsorUnlockItems)
-        {
-            sponsorTrackerItem.InstanceId = Guid.NewGuid();
-            sponsorTrackerItem.OwningPlayerId = playerId;
-        }
-        await BulkInsert(connection, DefaultInventory.Get().SponsorUnlockItems);
+        DefaultInventory inventory = DefaultInventory.CreateFor(playerId);
+        await BulkInsert(connection, inventory.StackableItems);
+        await BulkInsert(connection, inventory.CustomizedInstancedItems);
+        await BulkInsert(connection, inventory.ProgresionTrackingItems);
+        await BulkInsert(connection, inventory.SponsorUnlockItems);
         Model.BattlepassData bpData = Model.BattlepassData.CreateDefault(playerId);
         bpData.AddSyncToBatch(batch);
         Model.ColorVisionConfig colorVisionConfig = Model.ColorVisionConfig.CreateDefault(playerId);

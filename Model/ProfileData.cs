@@ -204,7 +204,8 @@ public record class ProfileData : IDatabaseSyncableDefault<ProfileData, Guid>, I
 
     public static ProfileData CreateDefault(Guid playerId)
     {
-        return defaultData with { PlayerId = playerId };
+        // the display name is a mutable object, so each profile needs its own or renaming one renames the default
+        return defaultData with { PlayerId = playerId, DisplayName = defaultData.DisplayName with { } };
     }
 
     public IEnumerable<NpgsqlBatchCommand> CreateBatchSyncCommand()

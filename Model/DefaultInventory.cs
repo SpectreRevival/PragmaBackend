@@ -19,4 +19,16 @@ public record class DefaultInventory
     {
         return defaultData;
     }
+
+    /// <summary>Copies the default items for a new player, with fresh instance ids. The shared defaults stay untouched.</summary>
+    public static DefaultInventory CreateFor(Guid playerId)
+    {
+        return new DefaultInventory()
+        {
+            StackableItems = defaultData.StackableItems.Select(item => item with { InstanceId = Guid.NewGuid(), OwningPlayerId = playerId }).ToArray(),
+            CustomizedInstancedItems = defaultData.CustomizedInstancedItems.Select(item => item with { InstanceId = Guid.NewGuid(), OwningPlayerId = playerId }).ToArray(),
+            ProgresionTrackingItems = defaultData.ProgresionTrackingItems.Select(item => item with { InstanceId = Guid.NewGuid(), OwningPlayerId = playerId }).ToArray(),
+            SponsorUnlockItems = defaultData.SponsorUnlockItems.Select(item => item with { InstanceId = Guid.NewGuid(), OwningPlayerId = playerId }).ToArray()
+        };
+    }
 }
