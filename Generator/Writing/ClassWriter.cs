@@ -15,6 +15,7 @@ public sealed class ClassWriter(string classNamespace)
         code.Line($"// From {message.Location.File.Name}. Change that file instead, or add to this class in another one.");
         code.Line("#nullable enable");
         code.Line("using Model;");
+        code.Line("using Model.Persistence;");
         code.Line("using System;");
         code.Line("using System.Collections.Generic;");
         code.Line("using System.Linq;");
@@ -22,19 +23,37 @@ public sealed class ClassWriter(string classNamespace)
         code.Line($"namespace {classNamespace};");
         code.Line();
         string kind = message.Table is null ? "sealed partial record" : "sealed partial class";
-        string interfaces = mapping is null ? "" : $" : IInterchangeable<{message.Name}, {mapping.Packet.ClassName}>";
-        using (code.Block($"public {kind} {message.Name}{interfaces}"))
+        List<string> bases = [];
+        if (message.Table != null)
+        {
+            bases.Add(TableWriter.BaseTypes(message));
+        }
+        if (mapping != null)
+        {
+            bases.Add($"IInterchangeable<{message.Name}, {mapping.Packet.ClassName}>");
+        }
+        if (message.Table is null && message.Fields.Any(NeedsDeepCopy))
+        {
+            bases.Add($"IDeepCopy<{message.Name}>");
+        }
+        using (code.Block($"public {kind} {message.Name}{(bases.Count == 0 ? "" : " : " + string.Join(", ", bases))}"))
         {
             WriteProperties(code, message);
             if (message.Table is null)
             {
                 WriteEquality(code, message);
+                WriteCopy(code, message);
+            }
+            else
+            {
+                TableWriter.Write(code, message);
             }
             if (mapping != null)
             {
                 PacketWriter.Write(code, message, mapping);
             }
         }
+        TableWriter.WriteKey(code, message);
         return code.ToString();
     }
 
@@ -92,6 +111,25 @@ public sealed class ClassWriter(string classNamespace)
             string required = field.IsOptional ? "" : "required ";
             string setter = message.Table is null ? "init" : "set";
             code.Line($"public {required}{TypeOf(field)} {field.Name} {{ get; {setter}; }}");
+        }
+    }
+
+    private static bool NeedsDeepCopy(ModelField field)
+    {
+        return field.IsRepeated || field.IsMap || field.Kind == ValueKind.Message;
+    }
+
+    // a stored row keeps a copy of how it was loaded, which must not change when the row's lists are changed
+    private static void WriteCopy(CodeWriter code, ModelMessage message)
+    {
+        List<ModelField> deep = [.. message.Fields.Where(NeedsDeepCopy)];
+        if (deep.Count > 0)
+        {
+            code.Line();
+            using (code.Block($"public {message.Name} Copy()"))
+            {
+                code.Line($"return this with {{ {string.Join(", ", deep.Select(f => $"{f.Name} = ValueEquality.Copy({f.Name})"))} }};");
+            }
         }
     }
 

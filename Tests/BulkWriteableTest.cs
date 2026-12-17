@@ -1,3 +1,4 @@
+using FluentAssertions;
 ﻿using Model;
 using Model.Persistence;
 using Npgsql;
@@ -195,7 +196,7 @@ public class BulkWriteableTest()
 
         dynamic task = fetchMethod.Invoke(null, new object[] { key });
         dynamic fetched = await task;
-        Assert.AreEqual(fetched, obj1);
+        ((object)fetched).Should().BeEquivalentTo(obj1);
         Assert.AreNotEqual(fetched, obj2);
         Assert.AreNotEqual(fetched, obj3);
     }

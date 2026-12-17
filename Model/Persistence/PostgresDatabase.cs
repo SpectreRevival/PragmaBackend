@@ -14,7 +14,7 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
     private static readonly ConcurrentDictionary<string, string> CommandTextCache = new();
     private readonly IConfiguration config;
 
-    public PostgresDatabase(IConfiguration config)
+    public PostgresDatabase(IConfiguration config, IReadOnlyList<GeneratedSchema> generatedSchemas)
     {
         string host = config["DB_HOST"] ?? "localhost";
         int port = int.Parse(config["DB_PORT"] ?? "5432");
@@ -46,6 +46,12 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
             {
                 CancellationTokenSource src = new(TimeSpan.FromSeconds(connectTimeout));
                 conn.OpenAsync(src.Token).GetAwaiter().GetResult();
+            }
+            // before the scripts, so they can use generated types. a mistake here has to stop the server.
+            foreach (GeneratedSchema schema in generatedSchemas)
+            {
+                using NpgsqlCommand createSchema = new(schema.Sql, conn);
+                createSchema.ExecuteNonQuery();
             }
             int currentScriptInitializationLevel = 0;
             string nextDirPath = Path.Combine(AppContext.BaseDirectory, "commands", "init", currentScriptInitializationLevel.ToString());
@@ -90,6 +96,10 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
         builder.MapComposite<ObjectiveContribution>("objectivecontribution");
         builder.MapComposite<ClientMessageSender>("clientmessagesender");
         builder.MapComposite<OverrideInput>("overrideinput");
+        foreach (GeneratedSchema schema in generatedSchemas)
+        {
+            schema.RegisterTypes(builder);
+        }
         _dataSource = builder.Build();
     }
 
@@ -108,9 +118,10 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
         return Get().GetRaw().CreateBatch();
     }
 
-    public static void InstantiateDatabase(IConfiguration config)
+    /// <param name="generatedSchemas">Tables and types of generated classes from other projects, such as tests.</param>
+    public static void InstantiateDatabase(IConfiguration config, params GeneratedSchema[] generatedSchemas)
     {
-        inst = new(config);
+        inst = new(config, generatedSchemas);
     }
 
     public static bool IsInstantiated()

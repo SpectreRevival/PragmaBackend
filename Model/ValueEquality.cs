@@ -43,9 +43,30 @@ public static class ValueEquality
     {
         return value switch
         {
-            Array array => (T)array.Clone(),
+            IDeepCopy<T> copyable => copyable.Copy(),
+            Array array => (T)(object)CopyArray(array),
             Dictionary<string, string> dictionary => (T)(object)new Dictionary<string, string>(dictionary),
             _ => value
         };
     }
+
+    private static Array CopyArray(Array array)
+    {
+        Array copy = (Array)array.Clone();
+        for (int i = 0; i < copy.Length; i++)
+        {
+            object? item = copy.GetValue(i);
+            if (item?.GetType().GetInterface("IDeepCopy`1") != null)
+            {
+                copy.SetValue(item.GetType().GetMethod("Copy")!.Invoke(item, null), i);
+            }
+        }
+        return copy;
+    }
+}
+
+/// <summary>Generated records with lists inside: a copy whose lists can be changed without changing the original.</summary>
+public interface IDeepCopy<T>
+{
+    T Copy();
 }

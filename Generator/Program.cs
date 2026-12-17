@@ -37,7 +37,8 @@ void AddFile(string name, string content)
     response.File.Add(new CodeGeneratorResponse.Types.File { Name = name, Content = content });
 }
 
-ClassWriter classes = new(request.Parameter.Split(',').Single(option => option.StartsWith("namespace="))["namespace=".Length..]);
+string classNamespace = request.Parameter.Split(',').Single(option => option.StartsWith("namespace="))["namespace=".Length..];
+ClassWriter classes = new(classNamespace);
 foreach (ModelMessage message in model.Messages)
 {
     AddFile($"{message.Name}.g.cs", classes.Write(message, mappings[message]));
@@ -46,6 +47,8 @@ foreach (ModelEnum type in model.Enums)
 {
     AddFile($"{type.Name}.g.cs", classes.WriteEnum(type));
 }
+
+AddFile("GeneratedDatabase.g.cs", SchemaWriter.Write(classNamespace, model.Messages, model.Enums));
 
 using Stream output = Console.OpenStandardOutput();
 response.WriteTo(output);
