@@ -1,0 +1,20 @@
+{
+  "$schema": "../step.schema.json",
+  "description": "Currently fails: marking an item as viewed throws in UpdateItemsProcessor.",
+  "player": 0,
+  "request": {
+    "type": "InventoryRpc.UpdateItemsV0Request",
+    "payload": {
+      "instancedItemUpdates": [
+        {
+          "instanceId": "$player0.item[CharacterCosmeticItemHead:HeadID_Face_001]",
+          "ext": {
+            "setViewed": true
+          }
+        }
+      ]
+    }
+  },
+  "response": {},
+  "notifications": []
+}

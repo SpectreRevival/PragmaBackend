@@ -1,3 +1,0 @@
-alice -> InventoryRpc.UpdateItemsV0Request
-
-response: {}

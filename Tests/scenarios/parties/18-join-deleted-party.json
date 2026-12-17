@@ -1,0 +1,13 @@
+{
+  "$schema": "../step.schema.json",
+  "description": "The party was deleted when its last member left.",
+  "player": 1,
+  "request": {
+    "type": "PartyRpc.JoinWithPartyIdV1Request",
+    "payload": {
+      "partyId": "$partyId"
+    }
+  },
+  "response": {},
+  "notifications": []
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 1,
+  "request": {
+    "type": "PartyRpc.LeaveV1Request",
+    "payload": {}
+  },
+  "response": {},
+  "notifications": []
+}

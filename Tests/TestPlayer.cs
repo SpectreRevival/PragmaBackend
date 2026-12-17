@@ -46,12 +46,17 @@ public sealed class TestPlayer : IAsyncDisposable
     }
 
     /// <summary>Sends a request and returns the raw JSON text of the response payload.</summary>
-    public async Task<string> SendAsync(string rpcType, JsonNode payload)
+    public Task<string> SendAsync(string rpcType, JsonNode payload)
+    {
+        return SendAsync(rpcType, payload.ToJsonString());
+    }
+
+    public async Task<string> SendAsync(string rpcType, string payload)
     {
         int requestId = nextRequestId++;
-        JsonObject message = new() { ["requestId"] = requestId, ["type"] = rpcType, ["payload"] = payload.DeepClone() };
+        string message = $$"""{"requestId":{{requestId}},"type":"{{rpcType}}","payload":{{payload}}}""";
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(30));
-        await socket.SendAsync(Encoding.UTF8.GetBytes(message.ToJsonString()), WebSocketMessageType.Text, true, timeout.Token);
+        await socket.SendAsync(Encoding.UTF8.GetBytes(message), WebSocketMessageType.Text, true, timeout.Token);
 
         while (true)
         {

@@ -1,5 +1,0 @@
-alice -> MtnPlayerPresenceServiceRpc.UpdatePresenceForPlayerV1Request
-
-response: {
-  "success": true
-}

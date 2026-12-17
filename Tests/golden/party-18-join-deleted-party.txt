@@ -1,3 +1,0 @@
-bob -> PartyRpc.JoinWithPartyIdV1Request
-
-response: {}

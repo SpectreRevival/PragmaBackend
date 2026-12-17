@@ -1,0 +1,33 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "FriendRpc.SetPresenceV1Request",
+    "payload": {
+      "basicPresence": "Offline"
+    }
+  },
+  "response": {
+    "response": "Ok"
+  },
+  "notifications": [
+    {
+      "player": 1,
+      "type": "FriendRpc.PresenceUpdateV1Notification",
+      "payload": {
+        "newPresence": {
+          "playerId": "$player0.id",
+          "gameShardId": "00000000-0000-0000-0000-000000000001",
+          "gameTitleId": "00000000-0000-0000-0000-000000000001",
+          "basicPresence": "Offline",
+          "version": "<recent-ms>",
+          "ext": {
+            "lastUpdated": "<recent-ms>",
+            "mainPresenceId": 0,
+            "presenceContext": ""
+          }
+        }
+      }
+    }
+  ]
+}

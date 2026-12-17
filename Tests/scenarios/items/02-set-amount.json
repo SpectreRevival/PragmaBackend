@@ -1,0 +1,52 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "InventoryRpc.UpdateItemsV0Request",
+    "payload": {
+      "stackableItemsUpdates": [
+        {
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_BpCredits]",
+          "newAmount": "1234"
+        }
+      ]
+    }
+  },
+  "response": {
+    "segment": {
+      "removedStackables": [],
+      "removedInstanced": [],
+      "previousVersion": "",
+      "version": "",
+      "stackables": [
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_BpCredits",
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_BpCredits]",
+          "amount": "1234"
+        }
+      ],
+      "instanced": []
+    },
+    "delta": {
+      "stackables": [
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_BpCredits",
+          "tags": [],
+          "operation": "UPDATED",
+          "initial": {
+            "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_BpCredits",
+            "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_BpCredits]",
+            "amount": "0"
+          },
+          "final": {
+            "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_BpCredits",
+            "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_BpCredits]",
+            "amount": "1234"
+          }
+        }
+      ],
+      "instanced": []
+    }
+  },
+  "notifications": []
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "AccountRpc.GetPlayerIdentitiesByProviderAccountIdsV1Request",
+    "payload": {
+      "providerAccountIds": [
+        {
+          "idProviderType": "STEAM",
+          "providerAccountId": "$player1.steamId"
+        },
+        {
+          "idProviderType": "STEAM",
+          "providerAccountId": "1"
+        }
+      ]
+    }
+  },
+  "response": {
+    "playerIdentities": [
+      {
+        "pragmaPlayerId": "$player1.id",
+        "pragmaDisplayName": {
+          "displayName": "Player",
+          "discriminator": "0000"
+        },
+        "idProviderAccounts": [
+          {
+            "idProviderType": "STEAM",
+            "accountId": "$player1.steamId",
+            "providerDisplayName": {
+              "displayName": "Player",
+              "discriminator": ""
+            }
+          }
+        ],
+        "pragmaSocialId": "$player1.id"
+      }
+    ]
+  },
+  "notifications": []
+}

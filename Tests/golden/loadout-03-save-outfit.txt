@@ -1,6 +1,0 @@
-alice -> MtnLoadoutServiceRpc.SaveOutfitLoadoutV1Request
-
-response: {
-  "success": true,
-  "savedLoadoutId": "<id1>"
-}

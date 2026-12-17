@@ -1,0 +1,30 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 1,
+  "request": {
+    "type": "PartyRpc.RespondToInviteV1Request",
+    "payload": {
+      "inviteId": "$inviteId",
+      "accepted": false
+    }
+  },
+  "response": {},
+  "notifications": [
+    {
+      "player": 0,
+      "type": "PartyRpc.InviteResponseV1Notification",
+      "payload": {
+        "inviteId": "$inviteId",
+        "accepted": false,
+        "inviteeInfo": {
+          "playerId": "$player1.id",
+          "socialId": "$player1.id",
+          "displayName": {
+            "displayName": "Player",
+            "discriminator": "0000"
+          }
+        }
+      }
+    }
+  ]
+}

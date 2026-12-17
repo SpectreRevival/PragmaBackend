@@ -1,0 +1,37 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnPlayerDataServiceRpc.GetMatchmakingDataClientV1Request",
+    "payload": {
+      "playerId": "$player0.id"
+    }
+  },
+  "response": {
+    "data": {
+      "playerId": "$player0.id",
+      "casualMmr": 0,
+      "rankedMmr": 0,
+      "soloRankPoints": 0,
+      "casualMatchesPlayedCount": 0,
+      "rankedMatchesPlayedCount": 0,
+      "casualMatchesPlayedSeasonCount": 0,
+      "rankedMatchesPlayedSeasonCount": 0,
+      "rankedPlacementMatches": [],
+      "currentSoloRank": 0,
+      "highestTeamRank": 0,
+      "casualMatchesWonCount": 0,
+      "rankedMatchesWonCount": 0,
+      "priorityMatchmakingUntil": "0",
+      "restrictMatchmakingUntil": "0",
+      "matchmakingFlags": 1,
+      "mapHistory": "",
+      "country": "",
+      "subdivision": "",
+      "primaryGeographicRegion": "",
+      "secondaryGeographicRegion": "",
+      "address": ""
+    }
+  },
+  "notifications": []
+}

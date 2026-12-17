@@ -1,0 +1,15 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "AccountRpc.GetDisplayNameForPragmaPlayerIdV1Request",
+    "payload": {
+      "pragmaPlayerId": "$player1.id"
+    }
+  },
+  "response": {
+    "displayName": "Player",
+    "discriminator": "0000"
+  },
+  "notifications": []
+}

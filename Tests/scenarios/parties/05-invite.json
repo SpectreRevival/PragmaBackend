@@ -1,0 +1,41 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "PartyRpc.SendInviteV1Request",
+    "payload": {
+      "partyId": "$partyId",
+      "inviteePlayerId": "$player1.id",
+      "extPartyInviteData": {
+        "blob": "hello"
+      }
+    }
+  },
+  "save": {
+    "inviteId": "inviteId"
+  },
+  "response": {
+    "inviteId": "$inviteId"
+  },
+  "notifications": [
+    {
+      "player": 1,
+      "type": "PartyRpc.InviteReceivedV1Notification",
+      "payload": {
+        "inviteId": "$inviteId",
+        "partyId": "$partyId",
+        "inviterInfo": {
+          "playerId": "$player0.id",
+          "socialId": "$player0.id",
+          "displayName": {
+            "displayName": "Player",
+            "discriminator": "0000"
+          }
+        },
+        "extPartyInviteData": {
+          "blob": "hello"
+        }
+      }
+    }
+  ]
+}

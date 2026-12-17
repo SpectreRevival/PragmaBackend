@@ -1,0 +1,56 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnPlayerDataServiceRpc.GetBulkProfileDataClientV1Request",
+    "payload": {
+      "playerIds": [
+        "$player0.id",
+        "$player1.id"
+      ]
+    }
+  },
+  "response": {
+    "bulkProfileData": [
+      {
+        "playerId": "$player0.id",
+        "displayName": {
+          "displayName": "Player",
+          "discriminator": "0000"
+        },
+        "banner": {
+          "itemInstanceId": "$player0.item[SpectreBannerItemDef:BannerID_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreBannerItemDef:BannerID_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "crewScore": "0",
+        "currentSoloRank": 0,
+        "highestTeamRank": 0,
+        "divisionType": ""
+      },
+      {
+        "playerId": "$player1.id",
+        "displayName": {
+          "displayName": "Player",
+          "discriminator": "0000"
+        },
+        "banner": {
+          "itemInstanceId": "$player1.item[SpectreBannerItemDef:BannerID_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreBannerItemDef:BannerID_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "crewScore": "0",
+        "currentSoloRank": 0,
+        "highestTeamRank": 0,
+        "divisionType": ""
+      }
+    ]
+  },
+  "notifications": []
+}

@@ -1,3 +1,0 @@
-bob -> PartyRpc.LeaveV1Request
-
-response: {}

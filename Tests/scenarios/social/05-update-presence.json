@@ -1,0 +1,18 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnPlayerPresenceServiceRpc.UpdatePresenceForPlayerV1Request",
+    "payload": {
+      "playerPresence": {
+        "isOnline": true,
+        "mainPresenceId": 2,
+        "presenceContext": "In Menu"
+      }
+    }
+  },
+  "response": {
+    "success": true
+  },
+  "notifications": []
+}
