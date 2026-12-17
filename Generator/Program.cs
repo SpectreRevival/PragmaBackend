@@ -1,5 +1,6 @@
 using Generator.Options;
 using Generator.Reading;
+using Generator.Writing;
 using Google.Protobuf;
 using Google.Protobuf.Compiler;
 using Google.Protobuf.Reflection;
@@ -31,6 +32,21 @@ if (problems.Any)
 }
 
 CodeGeneratorResponse response = new() { SupportedFeatures = (ulong)CodeGeneratorResponse.Types.Feature.Proto3Optional };
+void AddFile(string name, string content)
+{
+    response.File.Add(new CodeGeneratorResponse.Types.File { Name = name, Content = content });
+}
+
+ClassWriter classes = new(request.Parameter.Split(',').Single(option => option.StartsWith("namespace="))["namespace=".Length..]);
+foreach (ModelMessage message in model.Messages)
+{
+    AddFile($"{message.Name}.g.cs", classes.Write(message, mappings[message]));
+}
+foreach (ModelEnum type in model.Enums)
+{
+    AddFile($"{type.Name}.g.cs", classes.WriteEnum(type));
+}
+
 using Stream output = Console.OpenStandardOutput();
 response.WriteTo(output);
 return 0;

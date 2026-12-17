@@ -145,7 +145,16 @@ public class BulkWriteableTest()
         {
             args.Add(CreateArgument(param.ParameterType));
         }
-        return ctor.Invoke(args.ToArray());
+        object created = ctor.Invoke(args.ToArray());
+        if (args.Count == 0)
+        {
+            // generated classes are filled in through their properties
+            foreach (PropertyInfo property in classToConstruct.GetProperties().Where(p => p.SetMethod?.IsPublic == true))
+            {
+                property.SetValue(created, CreateArgument(property.PropertyType));
+            }
+        }
+        return created;
     }
 
     public static string GetCustomTestName(MethodInfo methodInfo, object[] data)

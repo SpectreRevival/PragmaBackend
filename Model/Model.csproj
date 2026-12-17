@@ -16,6 +16,10 @@
 		<ProjectReference Include="..\Packets\Packets.csproj"></ProjectReference>
 	</ItemGroup>
 
+	<PropertyGroup>
+		<!-- next to the hand-written classes until they are replaced -->
+		<GeneratedNamespace>Model.Generated</GeneratedNamespace>
+	</PropertyGroup>
 	<Import Project="..\Generator\Generator.targets" />
 
 	<ItemGroup>

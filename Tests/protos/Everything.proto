@@ -1,0 +1,52 @@
+// Uses every feature of the generator, for GeneratorTests.
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+
+message Everything {
+  option (table) = "test_everything";
+  option (packet_constant) = {name: "version", text: "173322"};
+  option (packet_unused) = "notNeeded";
+  option (packet_unused) = "ext.other";
+
+  Uuid id = 1 [(db).key = true];
+  int64 big_number = 2 [(db).counter = true];
+  int64 number_as_double = 3;
+  google.protobuf.Timestamp created_at = 4;
+  repeated string tags = 5;
+  repeated Uuid friend_ids = 6;
+  map<string, string> stats = 7;
+  Part main_part = 8;
+  repeated Part parts = 9;
+  optional Uuid team_id = 10;
+  optional Part last_part = 11;
+  Mood mood = 12;
+  Mood other_mood = 13 [(packet).name = "moodText"];
+  Part settings = 14;
+  bool viewed = 15 [(packet).name = "ext.viewed"];
+  string note = 16 [(packet).name = "ext.details.note"];
+  int32 small = 17 [(db).counter = true];
+  bool enabled = 18;
+  bool bought = 19;
+  string secret = 20 [(packet).omit = true];
+}
+
+enum Mood {
+  option (db_enum) = "test_mood";
+  MOOD_CALM = 0;
+  MOOD_ANGRY = 1;
+}
+
+message Part {
+  option (composite) = "test_part";
+  Uuid part_id = 1 [(packet).lenient = true];
+  repeated Detail details = 2;
+}
+
+message Detail {
+  option (composite) = "test_detail";
+  string text = 1;
+}

@@ -28,7 +28,7 @@
     </PropertyGroup>
   </Target>
 
-  <Target Name="RunGenerator" DependsOnTargets="PrepareGenerator" Condition="'$(SkipGenerator)' != 'true'"
+  <Target Name="RunGenerator" Condition="'$(SkipGenerator)' != 'true'"
           Inputs="@(ModelProto);@(PacketProto);$(GeneratorDirectory)protos/spectre/options.proto;$(GeneratorDirectory)bin/$(Configuration)/net10.0/Generator.dll;$(MSBuildProjectFullPath)"
           Outputs="$(IntermediateOutputPath)generated/stamp">
     <ItemGroup>
@@ -51,7 +51,8 @@
     <Touch Files="$(GeneratedDirectory)stamp" AlwaysCreate="true" />
   </Target>
 
-  <Target Name="IncludeGeneratedCode" DependsOnTargets="RunGenerator" BeforeTargets="CoreCompile">
+  <!-- the condition of RunGenerator is checked when it is its turn, so PrepareGenerator has to come before it in this list -->
+  <Target Name="IncludeGeneratedCode" DependsOnTargets="PrepareGenerator;RunGenerator" BeforeTargets="CoreCompile">
     <ItemGroup>
       <Compile Include="$(GeneratedDirectory)**/*.cs" />
       <FileWrites Include="$(GeneratedDirectory)**/*;$(IntermediateOutputPath)generator.args" />

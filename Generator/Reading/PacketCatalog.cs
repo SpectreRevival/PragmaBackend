@@ -12,7 +12,7 @@ public sealed class PacketCatalog
     {
         foreach (FileDescriptorProto file in files)
         {
-            string classPrefix = string.IsNullOrEmpty(file.Options?.CsharpNamespace) ? Names.ToPascalCase(file.Package) : file.Options.CsharpNamespace;
+            string classPrefix = string.IsNullOrEmpty(file.Options?.CsharpNamespace) ? string.Join('.', file.Package.Split('.').Select(part => Names.PacketProperty(part, ""))) : file.Options.CsharpNamespace;
             AddAll(file.MessageType, $".{file.Package}", classPrefix);
             AddEnums(file.EnumType, $".{file.Package}", classPrefix);
         }

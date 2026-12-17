@@ -23,6 +23,15 @@
 	  <ProjectReference Include="..\Packets\Packets.csproj" />
 	  <ProjectReference Include="..\Processors\Processors.csproj" />
 	</ItemGroup>
+	<PropertyGroup>
+		<GeneratedNamespace>Tests.Generated</GeneratedNamespace>
+	</PropertyGroup>
+	<Import Project="..\Generator\Generator.targets" />
+	<ItemGroup>
+		<ModelProto Include="protos\*.proto" />
+		<PacketProto Include="protos\packets\*.proto" />
+		<Protobuf Include="protos\packets\*.proto" ProtoRoot="protos\packets" GrpcServices="None" />
+	</ItemGroup>
 	<ItemGroup>
 		<None Include="testrequests\**\*" CopyToOutputDirectory="PreserveNewest"></None>
 		<None Include="..\BackendServer\resources\**\*" Link="resources\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
