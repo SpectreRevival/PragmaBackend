@@ -1,0 +1,19 @@
+bob -> PartyRpc.RespondToInviteV1Request
+
+response: {}
+
+pushed to alice: {
+  "type": "PartyRpc.InviteResponseV1Notification",
+  "payload": {
+    "inviteId": "<id1>",
+    "accepted": false,
+    "inviteeInfo": {
+      "playerId": "<bob>",
+      "socialId": "<bob>",
+      "displayName": {
+        "displayName": "Player",
+        "discriminator": "0000"
+      }
+    }
+  }
+}

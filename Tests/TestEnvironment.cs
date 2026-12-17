@@ -50,9 +50,9 @@ public class TestEnvironment
             throw new Exception("Failed to built pragmabackend-pgdb image");
         }
         Console.WriteLine("Finished building images, tearing down old compose setup");
-        RunDockerCommand("compose down -v", slnDir);
+        RunDockerCommand("compose -f docker-compose.yml -f docker-compose.test.yml down -v", slnDir);
         Console.WriteLine("Setting up new compose environment");
-        RunDockerCommand("compose up -d", slnDir);
+        RunDockerCommand("compose -f docker-compose.yml -f docker-compose.test.yml up -d", slnDir);
         while (true)
         {
             (int _, string Output, string _) = RunDockerCommand("inspect --format='{{.State.Health.Status}}' pragmabackend");
@@ -105,7 +105,7 @@ public class TestEnvironment
         }
         Console.WriteLine("Tearing down compose...");
         string slnDir = Directory.GetParent(AppContext.BaseDirectory).Parent.Parent.Parent.Parent.FullName;
-        RunDockerCommand("compose down -v", slnDir);
+        RunDockerCommand("compose -f docker-compose.yml -f docker-compose.test.yml down -v", slnDir);
     }
 
     private static (int ExitCode, string Output, string Error) RunDockerCommand(string arguments, string? workingDir = null)

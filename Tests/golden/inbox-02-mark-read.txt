@@ -1,0 +1,3 @@
+alice -> MtnInboxServiceRpc.MarkMessageAsReadClientV1Request
+
+response: {}

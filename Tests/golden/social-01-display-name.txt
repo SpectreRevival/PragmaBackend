@@ -1,0 +1,6 @@
+alice -> AccountRpc.GetDisplayNameForPragmaPlayerIdV1Request
+
+response: {
+  "displayName": "Player",
+  "discriminator": "0000"
+}

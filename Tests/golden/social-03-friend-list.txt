@@ -1,0 +1,32 @@
+alice -> FriendRpc.GetFriendListAndRegisterOnlineV1Request
+
+response: {
+  "friendList": {
+    "acceptNewFriendInvites": true,
+    "blocked": [],
+    "friends": [
+      "<bob>"
+    ],
+    "receivedInvites": [],
+    "sentInvites": [],
+    "version": "0"
+  }
+}
+
+pushed to bob: {
+  "type": "FriendRpc.PresenceUpdateV1Notification",
+  "payload": {
+    "newPresence": {
+      "playerId": "<alice>",
+      "gameShardId": "00000000-0000-0000-0000-000000000001",
+      "gameTitleId": "00000000-0000-0000-0000-000000000001",
+      "basicPresence": "Online",
+      "version": "<recent-ms>",
+      "ext": {
+        "lastUpdated": "<recent-ms>",
+        "mainPresenceId": 0,
+        "presenceContext": ""
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+alice -> MtnPlayerDataServiceRpc.GetMatchmakingDataClientV1Request
+
+response: {
+  "data": {
+    "playerId": "<alice>",
+    "casualMmr": 0,
+    "rankedMmr": 0,
+    "soloRankPoints": 0,
+    "casualMatchesPlayedCount": 0,
+    "rankedMatchesPlayedCount": 0,
+    "casualMatchesPlayedSeasonCount": 0,
+    "rankedMatchesPlayedSeasonCount": 0,
+    "rankedPlacementMatches": [],
+    "currentSoloRank": 0,
+    "highestTeamRank": 0,
+    "casualMatchesWonCount": 0,
+    "rankedMatchesWonCount": 0,
+    "priorityMatchmakingUntil": "0",
+    "restrictMatchmakingUntil": "0",
+    "matchmakingFlags": 1,
+    "mapHistory": "",
+    "country": "",
+    "subdivision": "",
+    "primaryGeographicRegion": "",
+    "secondaryGeographicRegion": "",
+    "address": ""
+  }
+}

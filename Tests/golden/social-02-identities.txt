@@ -1,0 +1,24 @@
+alice -> AccountRpc.GetPlayerIdentitiesByProviderAccountIdsV1Request
+
+response: {
+  "playerIdentities": [
+    {
+      "pragmaPlayerId": "<bob>",
+      "pragmaDisplayName": {
+        "displayName": "Player",
+        "discriminator": "0000"
+      },
+      "idProviderAccounts": [
+        {
+          "idProviderType": "STEAM",
+          "accountId": "<bob-steam-id>",
+          "providerDisplayName": {
+            "displayName": "Player",
+            "discriminator": ""
+          }
+        }
+      ],
+      "pragmaSocialId": "<bob>"
+    }
+  ]
+}

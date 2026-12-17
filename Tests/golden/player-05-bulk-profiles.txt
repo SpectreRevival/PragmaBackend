@@ -1,0 +1,44 @@
+alice -> MtnPlayerDataServiceRpc.GetBulkProfileDataClientV1Request
+
+response: {
+  "bulkProfileData": [
+    {
+      "playerId": "<alice>",
+      "displayName": {
+        "displayName": "Player",
+        "discriminator": "0000"
+      },
+      "banner": {
+        "itemInstanceId": "<id1>",
+        "itemType": "",
+        "alterationData": [],
+        "attachmentItemInstanceId": "",
+        "itemCatalogId": "SpectreBannerItemDef:BannerID_Default",
+        "attachmentItemCatalogId": ""
+      },
+      "crewScore": "0",
+      "currentSoloRank": 0,
+      "highestTeamRank": 0,
+      "divisionType": ""
+    },
+    {
+      "playerId": "<bob>",
+      "displayName": {
+        "displayName": "Player",
+        "discriminator": "0000"
+      },
+      "banner": {
+        "itemInstanceId": "<id2>",
+        "itemType": "",
+        "alterationData": [],
+        "attachmentItemInstanceId": "",
+        "itemCatalogId": "SpectreBannerItemDef:BannerID_Default",
+        "attachmentItemCatalogId": ""
+      },
+      "crewScore": "0",
+      "currentSoloRank": 0,
+      "highestTeamRank": 0,
+      "divisionType": ""
+    }
+  ]
+}

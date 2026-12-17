@@ -1,0 +1,6 @@
+alice -> MtnLoadoutServiceRpc.SaveWeaponLoadoutV1Request
+
+response: {
+  "success": true,
+  "savedLoadoutId": "<id1>"
+}

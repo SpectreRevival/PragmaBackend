@@ -1,0 +1,5 @@
+alice -> MtnPlayerDataServiceRpc.SavePlayerDataForClientV1Request
+
+response: {
+  "success": true
+}
