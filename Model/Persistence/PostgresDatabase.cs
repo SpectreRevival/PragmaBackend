@@ -121,7 +121,7 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
     /// <param name="generatedSchemas">Tables and types of generated classes from other projects, such as tests.</param>
     public static void InstantiateDatabase(IConfiguration config, params GeneratedSchema[] generatedSchemas)
     {
-        inst = new(config, generatedSchemas);
+        inst = new(config, [GeneratedDatabase.Schema, .. generatedSchemas]);
     }
 
     public static bool IsInstantiated()

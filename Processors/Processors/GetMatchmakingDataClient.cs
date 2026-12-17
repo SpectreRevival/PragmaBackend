@@ -24,8 +24,8 @@ public class GetMatchmakingClientData : WebsocketPacketProcessor, IWebsocketPack
         {
             PlayerId = req.PlayerId,
             MatchmakingFlags = 1.0,
-            CasualMmr = mmData.CasualMMR,
-            RankedMmr = mmData.RankedMMR,
+            CasualMmr = mmData.CasualMmr,
+            RankedMmr = mmData.RankedMmr,
             SoloRankPoints = mmData.SoloRankPoints,
             CasualMatchesPlayedCount = mmData.CasualMatchesPlayed,
             RankedMatchesPlayedCount = mmData.RankedMatchesPlayed,
