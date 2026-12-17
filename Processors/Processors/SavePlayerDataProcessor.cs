@@ -44,7 +44,7 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
     {
         try
         {
-            return await ProcessSave(Packet);
+            return await ProcessSave(Packet, ConnectionHandler.ResolveActingPlayer(Packet.RequestPayload["playerId"]?.ToString() ?? ""));
         }
         catch (Exception)
         {
@@ -53,13 +53,18 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
         }
     }
 
-    public static async Task<SpectreWebsocketMessage> ProcessSave(SpectreWebsocketRequest Packet)
+    /// <summary>Saves for the player named in the packet. Only for trusted callers such as the game server.</summary>
+    public static Task<SpectreWebsocketMessage> ProcessSave(SpectreWebsocketRequest Packet)
+    {
+        return ProcessSave(Packet, Guid.Parse(Packet.RequestPayload["playerId"]!.GetValue<string>()));
+    }
+
+    public static async Task<SpectreWebsocketMessage> ProcessSave(SpectreWebsocketRequest Packet, Guid playerId)
     {
         JsonNode dataNode = Packet.RequestPayload["data"] ?? throw new InvalidDataException("SavePlayerData request had no data field");
         string innerJson = dataNode.GetValueKind() == JsonValueKind.String ? dataNode.GetValue<string>() : dataNode.ToJsonString();
         Packet.RequestPayload["data"] = JsonNode.Parse(innerJson);
         PlayerData packetData = Packet.GetPayloadAsMessage<PlayerData>();
-        Guid playerId = Guid.Parse(packetData.PlayerId);
         Model.ProfileData profile = await Model.ProfileData.RetrieveFromDatabase(playerId);
         Guid previousBanner = profile.BannerItemId;
         profile.BannerItemId = await ResolveCosmeticSlot(packetData.Banner, playerId, "Banner") ?? profile.BannerItemId;

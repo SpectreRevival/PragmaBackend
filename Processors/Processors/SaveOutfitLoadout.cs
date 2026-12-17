@@ -50,10 +50,8 @@ public class SaveOutfitLoadout : WebsocketPacketProcessor, IWebsocketPacketProce
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         Packets.OutfitLoadout req = Packet.GetPayloadAsMessage<Packets.OutfitLoadout>();
-        if (string.IsNullOrEmpty(req.PlayerId))
-        {
-            req.PlayerId = ConnectionHandler.PlayerId.ToString();
-        }
+        Guid playerId = ConnectionHandler.ResolveActingPlayer(req.PlayerId);
+        req.PlayerId = playerId.ToString();
         if (string.IsNullOrEmpty(req.LoadoutId))
         {
             req.LoadoutId = Guid.NewGuid().ToString();
@@ -64,7 +62,6 @@ public class SaveOutfitLoadout : WebsocketPacketProcessor, IWebsocketPacketProce
         req.FaceAccessoryData = NormalizeSlot(req.FaceAccessoryData);
         req.OutfitData = NormalizeSlot(req.OutfitData);
 
-        Guid playerId = Guid.Parse(req.PlayerId);
         foreach (Packets.OutfitData slot in new[] { req.HeadData, req.HairData, req.FaceStyleData, req.FaceAccessoryData, req.OutfitData })
         {
             if (!await ResolveSlot(slot, playerId))
@@ -74,6 +71,12 @@ public class SaveOutfitLoadout : WebsocketPacketProcessor, IWebsocketPacketProce
         }
 
         Model.OutfitLoadout saved = Model.OutfitLoadout.FromPacket(req);
+        Model.OutfitLoadout? existing = await Model.OutfitLoadout.RetrieveFromDatabase(saved.LoadoutId);
+        if (existing is not null && existing.PlayerId != playerId)
+        {
+            Log.Warning("SaveOutfitLoadout: player {PlayerId} tried to overwrite loadout {LoadoutId} they do not own", playerId, saved.LoadoutId);
+            return SpectreWebsocketMessage.From("{\"success\":false}");
+        }
         await saved.SyncToDatabase();
         Log.Information("SaveOutfitLoadout: saved loadout {LoadoutId} for {PlayerId}", saved.LoadoutId, playerId);
         JsonObject resJson = new()

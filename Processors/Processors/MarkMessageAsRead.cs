@@ -18,7 +18,11 @@ public class MarkMessageAsRead : WebsocketPacketProcessor, IWebsocketPacketProce
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         ReadMessageRequest req = Packet.GetPayloadAsMessage<ReadMessageRequest>();
-        Model.ClientMessage msg = await Model.ClientMessage.RetrieveFromDatabase(Guid.Parse(req.MessageId));
+        Model.ClientMessage? msg = await Model.ClientMessage.RetrieveFromDatabase(Guid.Parse(req.MessageId));
+        if (msg is null || !ConnectionHandler.MayActFor(msg.PlayerId))
+        {
+            throw new InvalidDataException($"Player {ConnectionHandler.PlayerId} has no message with id {req.MessageId}");
+        }
         msg.ReadTime = DateTimeOffset.UtcNow;
         await msg.SyncToDatabase();
         return SpectreWebsocketMessage.Empty();
