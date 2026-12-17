@@ -42,10 +42,12 @@ public static class TableWriter
         code.Line("}");
         code.Line();
         code.Line("// rows read from the database get their values right after this");
+        code.Line("#pragma warning disable CS8618");
         code.Line("[System.Diagnostics.CodeAnalysis.SetsRequiredMembers]");
         code.Line($"private {message.Name}(Uninitialized _)");
         code.Line("{");
         code.Line("}");
+        code.Line("#pragma warning restore CS8618");
 
         code.Line();
         using (code.Block($"public {key} GetKey()"))
