@@ -184,7 +184,37 @@ public record class WeaponLoadout : IDatabaseSyncableDefault<WeaponLoadout, Guid
 
     public static WeaponLoadout CreateDefault(Guid playerId)
     {
-        return defaultData with { PlayerId = playerId, LoadoutId = Guid.NewGuid() };
+        // the slots are mutable objects that signup fills in, so every loadout needs its own
+        return defaultData with
+        {
+            PlayerId = playerId,
+            LoadoutId = Guid.NewGuid(),
+            SemiAutoPistol = CopySlot(defaultData.SemiAutoPistol),
+            SuppressedPistol = CopySlot(defaultData.SuppressedPistol),
+            AutoPistol = CopySlot(defaultData.AutoPistol),
+            HighcalPistol = CopySlot(defaultData.HighcalPistol),
+            HeavyShotgun = CopySlot(defaultData.HeavyShotgun),
+            AutoShotgun = CopySlot(defaultData.AutoShotgun),
+            TacticalSMG = CopySlot(defaultData.TacticalSMG),
+            RapidfireSMG = CopySlot(defaultData.RapidfireSMG),
+            SuppressedSMG = CopySlot(defaultData.SuppressedSMG),
+            StandardAR = CopySlot(defaultData.StandardAR),
+            SemiAutoAR = CopySlot(defaultData.SemiAutoAR),
+            BurstAR = CopySlot(defaultData.BurstAR),
+            TacticalAR = CopySlot(defaultData.TacticalAR),
+            SuppressedAR = CopySlot(defaultData.SuppressedAR),
+            HeavyAR = CopySlot(defaultData.HeavyAR),
+            HighcalMG = CopySlot(defaultData.HighcalMG),
+            RapidfireMG = CopySlot(defaultData.RapidfireMG),
+            SemiAutoSniper = CopySlot(defaultData.SemiAutoSniper),
+            BoltActionSniper = CopySlot(defaultData.BoltActionSniper),
+            Melee = CopySlot(defaultData.Melee)
+        };
+    }
+
+    private static WeaponData CopySlot(WeaponData slot)
+    {
+        return slot with { Attachment = slot.Attachment is null ? null : slot.Attachment with { } };
     }
 
     public static WeaponLoadout FromPacket(Packets.WeaponLoadout inst)
@@ -276,8 +306,8 @@ public record class WeaponLoadout : IDatabaseSyncableDefault<WeaponLoadout, Guid
         await importer.WriteAsync(Melee);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/weapon_loadout.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/weapon_loadout.sql");
     }
 }

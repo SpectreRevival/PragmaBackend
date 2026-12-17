@@ -1,0 +1,183 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnLoadoutServiceRpc.SaveWeaponLoadoutV1Request",
+    "payload": {
+      "weaponLoadoutData": {
+        "playerId": "$player0.id",
+        "loadoutId": "$player0.loadout[attackerWeapon]",
+        "semiautoPistolData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_Pistol_SemiAuto_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Pistol_SemiAuto_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "suppressedPistolData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_Pistol_Suppressed_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Pistol_Suppressed_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "autoPistolData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_Pistol_Auto_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Pistol_Auto_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "highcalPistolData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_Pistol_HighCal_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Pistol_HighCal_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "heavyShotgunData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_Shotgun_Heavy_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Shotgun_Heavy_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "autoShotgunData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_Shotgun_Auto_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Shotgun_Auto_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "tacticalSmgData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_SMG_Tactical_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_SMG_Tactical_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "rapidfireSmgData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_SMG_RapidFire_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_SMG_RapidFire_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "suppressedSmgData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_SMG_Suppressed_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_SMG_Suppressed_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "standardArData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_AR_Standard_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_AR_Standard_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "semiautoArData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_AR_SemiAuto_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_AR_SemiAuto_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "burstArData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_AR_Burst_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_AR_Burst_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "tacticalArData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_AR_Tactical_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_AR_Tactical_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "suppressedArData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_AR_Suppressed_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_AR_Suppressed_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "heavyArData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_AR_Heavy_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_AR_Heavy_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "highcalMgData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_MG_HighCal_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_MG_HighCal_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "rapidfireMgData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_MG_RapidFire_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_MG_RapidFire_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "semiautoSniperData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_Sniper_SemiAuto_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Sniper_SemiAuto_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "boltactionSniperData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_Sniper_BoltAction_Default]",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Sniper_BoltAction_Default",
+          "attachmentItemCatalogId": ""
+        },
+        "meleeData": {
+          "itemInstanceId": "$player0.item[SpectreWeaponCosmeticItemDef:WeaponID_Knife_Default]",
+          "itemType": "",
+          "alterationData": [
+            {
+              "channelId": "Color",
+              "alterationId": "Option1"
+            }
+          ],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Knife_Default",
+          "attachmentItemCatalogId": ""
+        }
+      }
+    }
+  },
+  "response": {
+    "success": true,
+    "savedLoadoutId": "$player0.loadout[attackerWeapon]"
+  },
+  "notifications": []
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "../step.schema.json",
+  "description": "Crews are not implemented.",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetCrewByPlayerIdV1Request",
+    "payload": {
+      "playerId": "$player0.id"
+    }
+  },
+  "response": {},
+  "notifications": []
+}

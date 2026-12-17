@@ -156,9 +156,9 @@ public record class TeamTrackedProgression : TrackedProgression, IDatabaseSyncab
         await importer.WriteAsync(LastRolloverTimestamp);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/team_progression.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/team_progression.sql");
     }
 }
 
@@ -292,8 +292,8 @@ public record class IndividualTrackedProgression : TrackedProgression, IDatabase
         await importer.WriteAsync(LastRolloverTimestamp);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/individual_progression.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/individual_progression.sql");
     }
 }

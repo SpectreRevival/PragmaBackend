@@ -104,22 +104,7 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
             authSource = "SteamAuthWhitelist";
         }
 
-        NpgsqlCommand cmd = PostgresDatabase.Get().GetRaw().CreateCommand(
-            "SELECT player_id FROM profile_data WHERE account_id_provider = @account_id_provider AND provider_account_id = @provider_account_id");
-        cmd.Parameters.AddWithValue("account_id_provider", providerId);
-        cmd.Parameters.AddWithValue("provider_account_id", steamId64);
-        await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync(System.Data.CommandBehavior.SingleRow);
-        Model.ProfileData playerProfile;
-        if (!await reader.ReadAsync())
-        {
-            playerProfile = await CreateNewPlayerFromSteamId(steamId64);
-        }
-        else
-        {
-            Guid playerId = await reader.GetFieldValueAsync<Guid>(0);
-            await reader.DisposeAsync();
-            playerProfile = await Model.ProfileData.RetrieveFromDatabase(playerId);
-        }
+        Model.ProfileData playerProfile = await FindPlayer(providerId, steamId64) ?? await CreateNewPlayerFromSteamId(steamId64);
 
         // the jwt carries displayName, so the steam persona name has to be resolved and persisted before we build it.
         if (!string.IsNullOrWhiteSpace(steamApiKey))
@@ -316,130 +301,97 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
         return new Guid(hashBytes.AsSpan(0, 16));
     }
 
-    private static void FixupOutfitData(Model.OutfitData data, Guid playerId)
+    private static async Task<Model.ProfileData?> FindPlayer(string providerId, string providerAccountId)
     {
-        if (string.IsNullOrEmpty(data.ItemCatalogId))
+        await using NpgsqlCommand cmd = PostgresDatabase.CreateCommand(
+            "SELECT player_id FROM profile_data WHERE account_id_provider = @account_id_provider AND provider_account_id = @provider_account_id");
+        cmd.Parameters.AddWithValue("account_id_provider", providerId);
+        cmd.Parameters.AddWithValue("provider_account_id", providerAccountId);
+        return await cmd.ExecuteScalarAsync() is Guid playerId ? await Model.ProfileData.RetrieveFromDatabase(playerId) : null;
+    }
+
+    private static Guid OwnedItemId(Dictionary<string, Guid> itemIds, string catalogId)
+    {
+        return itemIds.TryGetValue(catalogId, out Guid instanceId)
+            ? instanceId
+            : throw new InvalidDataException($"The default inventory has no item with catalog id {catalogId}");
+    }
+
+    private static void FixupOutfitLoadout(Model.OutfitLoadout loadout, Dictionary<string, Guid> itemIds)
+    {
+        foreach (Model.OutfitData slot in new[] { loadout.Outfit, loadout.Hair, loadout.FaceStyle, loadout.FaceAccessory, loadout.Head })
         {
             // an empty slot is legitimate (the default defender wears no face style)
-            data.ItemInstanceId = Guid.Empty;
-            return;
+            slot.ItemInstanceId = string.IsNullOrEmpty(slot.ItemCatalogId) ? Guid.Empty : OwnedItemId(itemIds, slot.ItemCatalogId);
         }
-        NpgsqlCommand cmd = PostgresDatabase.CreateCommand("SELECT instance_id FROM customized_instanced_items WHERE owning_player_id=@player_id AND catalog_id=@catalog_id");
-        cmd.Parameters.AddWithValue("player_id", playerId);
-        cmd.Parameters.AddWithValue("catalog_id", data.ItemCatalogId);
-        using NpgsqlDataReader reader = cmd.ExecuteReader();
-        if (!reader.Read())
-        {
-            throw new InvalidDataException($"The player with id {playerId} doesn't own an item with catalog id {data.ItemCatalogId}");
-        }
-        data.ItemInstanceId = reader.GetGuid(0);
     }
 
-    private static void FixupOutfitLoadout(Model.OutfitLoadout loadout, Guid playerId)
+    private static void FixupWeaponLoadout(Model.WeaponLoadout loadout, Dictionary<string, Guid> itemIds)
     {
-        FixupOutfitData(loadout.Outfit, playerId);
-        FixupOutfitData(loadout.Hair, playerId);
-        FixupOutfitData(loadout.FaceStyle, playerId);
-        FixupOutfitData(loadout.FaceAccessory, playerId);
-        FixupOutfitData(loadout.Head, playerId);
-    }
-
-    private static void FixupWeaponData(Model.WeaponData data, Guid playerId)
-    {
-        NpgsqlCommand cmd = PostgresDatabase.CreateCommand("SELECT instance_id FROM customized_instanced_items WHERE owning_player_id=@player_id AND catalog_id=@catalog_id");
-        cmd.Parameters.AddWithValue("player_id", playerId);
-        cmd.Parameters.AddWithValue("catalog_id", data.ItemCatalogId);
-        using NpgsqlDataReader reader = cmd.ExecuteReader();
-        if (!reader.Read())
+        Model.WeaponData[] slots =
+        [
+            loadout.SemiAutoPistol, loadout.SuppressedPistol, loadout.AutoPistol, loadout.HighcalPistol,
+            loadout.HeavyShotgun, loadout.AutoShotgun, loadout.TacticalSMG, loadout.RapidfireSMG,
+            loadout.SuppressedSMG, loadout.StandardAR, loadout.SemiAutoAR, loadout.BurstAR,
+            loadout.TacticalAR, loadout.SuppressedAR, loadout.HeavyAR, loadout.HighcalMG,
+            loadout.RapidfireMG, loadout.SemiAutoSniper, loadout.BoltActionSniper, loadout.Melee
+        ];
+        foreach (Model.WeaponData slot in slots)
         {
-            throw new InvalidDataException($"The player with id {playerId} doesn't own an item with catalog id {data.ItemCatalogId}");
-        }
-        data.ItemInstanceId = reader.GetGuid(0);
-        if (data.Attachment != null)
-        {
-            NpgsqlCommand attachmentCmd = PostgresDatabase.CreateCommand("SELECT instance_id FROM customized_instanced_items WHERE owning_player_id=@player_id AND catalog_id=@catalog_id");
-            attachmentCmd.Parameters.AddWithValue("player_id", playerId);
-            attachmentCmd.Parameters.AddWithValue("catalog_id", data.Attachment.AttachmentItemCatalogId);
-            using NpgsqlDataReader attachmentReader = attachmentCmd.ExecuteReader();
-            if (!attachmentReader.Read())
+            slot.ItemInstanceId = OwnedItemId(itemIds, slot.ItemCatalogId);
+            if (slot.Attachment != null)
             {
-                throw new InvalidDataException($"The player with id {playerId} doesn't own an item with catalog id {data.Attachment.AttachmentItemCatalogId}");
+                slot.Attachment.AttachmentItemInstanceId = OwnedItemId(itemIds, slot.Attachment.AttachmentItemCatalogId);
             }
-            data.Attachment.AttachmentItemInstanceId = attachmentReader.GetGuid(0);
         }
     }
 
-    private static void FixupWeaponLoadout(Model.WeaponLoadout loadout, Guid playerId)
+    private static async Task BulkInsert<T>(NpgsqlConnection connection, IEnumerable<T> rows) where T : IBulkWriteable
     {
-        FixupWeaponData(loadout.SemiAutoPistol, playerId);
-        FixupWeaponData(loadout.SuppressedPistol, playerId);
-        FixupWeaponData(loadout.AutoPistol, playerId);
-        FixupWeaponData(loadout.HighcalPistol, playerId);
-        FixupWeaponData(loadout.HeavyShotgun, playerId);
-        FixupWeaponData(loadout.AutoShotgun, playerId);
-        FixupWeaponData(loadout.TacticalSMG, playerId);
-        FixupWeaponData(loadout.RapidfireSMG, playerId);
-        FixupWeaponData(loadout.SuppressedSMG, playerId);
-        FixupWeaponData(loadout.StandardAR, playerId);
-        FixupWeaponData(loadout.SemiAutoAR, playerId);
-        FixupWeaponData(loadout.BurstAR, playerId);
-        FixupWeaponData(loadout.TacticalAR, playerId);
-        FixupWeaponData(loadout.SuppressedAR, playerId);
-        FixupWeaponData(loadout.HeavyAR, playerId);
-        FixupWeaponData(loadout.HighcalMG, playerId);
-        FixupWeaponData(loadout.RapidfireMG, playerId);
-        FixupWeaponData(loadout.SemiAutoSniper, playerId);
-        FixupWeaponData(loadout.BoltActionSniper, playerId);
-        FixupWeaponData(loadout.Melee, playerId);
-    }
-
-    private static Guid GetInstanceIdByCatalogId(string catalogId, Guid owningPlayerId)
-    {
-        NpgsqlCommand cmd = PostgresDatabase.CreateCommand("SELECT instance_id FROM customized_instanced_items WHERE catalog_id=@catalog_id AND owning_player_id=@player_id");
-        cmd.Parameters.AddWithValue("catalog_id", catalogId);
-        cmd.Parameters.AddWithValue("player_id", owningPlayerId);
-        using NpgsqlDataReader reader = cmd.ExecuteReader();
-        return !reader.Read()
-            ? throw new InvalidDataException($"No item found with catalog id {catalogId} and owning player id {owningPlayerId}")
-            : reader.GetGuid(0);
+        // a connection can only run one import at a time, so it has to be finished and disposed here
+        using NpgsqlBinaryImporter importer = T.CreateBulkWriter(connection);
+        foreach (T row in rows)
+        {
+            await row.WriteToBulkWriter(importer);
+        }
+        await importer.CompleteAsync();
     }
 
     private static async Task<Model.ProfileData> CreateNewPlayerFromSteamId(string steamId)
     {
-        NpgsqlBatch batch = PostgresDatabase.CreateBatch();
         Guid playerId = PlayerIdFromSteamId(steamId);
-        using var stackableBulkWriter = Model.StackableItem.CreateBulkWriter();
-        foreach (Model.StackableItem stackableItem in DefaultInventory.Get().StackableItems)
+        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
         {
-            stackableItem.InstanceId = Guid.NewGuid();
-            stackableItem.OwningPlayerId = playerId;
-            await stackableItem.WriteToBulkWriter(stackableBulkWriter);
+            await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
+
+            // the client may retry its first login while it is still running. the second one waits here until the
+            // first commits, then finds the player. the lock is released with the transaction.
+            await using (NpgsqlCommand lockCmd = new("SELECT pg_advisory_xact_lock(hashtextextended(@player_id, 0))", connection, transaction))
+            {
+                lockCmd.Parameters.AddWithValue("player_id", playerId.ToString());
+                await lockCmd.ExecuteNonQueryAsync();
+            }
+            await using NpgsqlCommand existsCmd = new("SELECT EXISTS (SELECT 1 FROM profile_data WHERE player_id = @player_id)", connection, transaction);
+            existsCmd.Parameters.AddWithValue("player_id", playerId);
+            if (await existsCmd.ExecuteScalarAsync() is false)
+            {
+                await InsertNewPlayer(connection, transaction, playerId, steamId);
+                await transaction.CommitAsync();
+            }
         }
-        await stackableBulkWriter.CompleteAsync();
-        using var instancedItemWriter = Model.CustomizedInstancedItem.CreateBulkWriter();
-        foreach (CustomizedInstancedItem customizedInstancedItem in DefaultInventory.Get().CustomizedInstancedItems)
-        {
-            customizedInstancedItem.InstanceId = Guid.NewGuid();
-            customizedInstancedItem.OwningPlayerId = playerId;
-            await customizedInstancedItem.WriteToBulkWriter(instancedItemWriter);
-        }
-        await instancedItemWriter.CompleteAsync();
-        using var progressionItemWriter = Model.ProgressionTrackingItem.CreateBulkWriter();
-        foreach (ProgressionTrackingItem progressionTrackerItem in DefaultInventory.Get().ProgresionTrackingItems)
-        {
-            progressionTrackerItem.InstanceId = Guid.NewGuid();
-            progressionTrackerItem.OwningPlayerId = playerId;
-            await progressionTrackerItem.WriteToBulkWriter(progressionItemWriter);
-        }
-        await progressionItemWriter.CompleteAsync();
-        using var sponsorUnlockItemWriter = Model.SponsorUnlockTrackerItem.CreateBulkWriter();
-        foreach (SponsorUnlockTrackerItem sponsorTrackerItem in DefaultInventory.Get().SponsorUnlockItems)
-        {
-            sponsorTrackerItem.InstanceId = Guid.NewGuid();
-            sponsorTrackerItem.OwningPlayerId = playerId;
-            await sponsorTrackerItem.WriteToBulkWriter(sponsorUnlockItemWriter);
-        }
-        await sponsorUnlockItemWriter.CompleteAsync();
+        return await Model.ProfileData.RetrieveFromDatabase(playerId)
+            ?? throw new InvalidDataException($"Player {playerId} was not found after signing up");
+    }
+
+    private static async Task InsertNewPlayer(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid playerId, string steamId)
+    {
+        await using NpgsqlBatch batch = new(connection, transaction);
+        DefaultInventory inventory = DefaultInventory.CreateFor(playerId);
+        Dictionary<string, Guid> itemIds = inventory.CustomizedInstancedItems.ToDictionary(item => item.CatalogId, item => item.InstanceId);
+        await BulkInsert(connection, inventory.StackableItems);
+        await BulkInsert(connection, inventory.CustomizedInstancedItems);
+        await BulkInsert(connection, inventory.ProgresionTrackingItems);
+        await BulkInsert(connection, inventory.SponsorUnlockItems);
         Model.BattlepassData bpData = Model.BattlepassData.CreateDefault(playerId);
         bpData.AddSyncToBatch(batch);
         Model.ColorVisionConfig colorVisionConfig = Model.ColorVisionConfig.CreateDefault(playerId);
@@ -464,16 +416,16 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
         Model.GamepadConfig gamepadCfg = Model.GamepadConfig.CreateDefault(playerId);
         gamepadCfg.AddSyncToBatch(batch);
         Model.OutfitLoadout attackerOutfitLoadout = Model.OutfitLoadout.CreateDefault(playerId);
-        FixupOutfitLoadout(attackerOutfitLoadout, playerId);
+        FixupOutfitLoadout(attackerOutfitLoadout, itemIds);
         attackerOutfitLoadout.AddSyncToBatch(batch);
         Model.OutfitLoadout defenderOutfitLoadout = Model.OutfitLoadout.CreateDefaultDefender(playerId);
-        FixupOutfitLoadout(defenderOutfitLoadout, playerId);
+        FixupOutfitLoadout(defenderOutfitLoadout, itemIds);
         defenderOutfitLoadout.AddSyncToBatch(batch);
         Model.WeaponLoadout attackerWeaponLoadout = Model.WeaponLoadout.CreateDefault(playerId);
-        FixupWeaponLoadout(attackerWeaponLoadout, playerId);
+        FixupWeaponLoadout(attackerWeaponLoadout, itemIds);
         attackerWeaponLoadout.AddSyncToBatch(batch);
         Model.WeaponLoadout defenderWeaponLoadout = Model.WeaponLoadout.CreateDefault(playerId);
-        FixupWeaponLoadout(defenderWeaponLoadout, playerId);
+        FixupWeaponLoadout(defenderWeaponLoadout, itemIds);
         defenderWeaponLoadout.AddSyncToBatch(batch);
         Model.SubtitleUserSettings subtitleSettings = Model.SubtitleUserSettings.CreateDefault(playerId);
         subtitleSettings.AddSyncToBatch(batch);
@@ -489,15 +441,14 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
         playerProfile.LastLogin = DateTimeOffset.UtcNow;
         playerProfile.LastUpdated = DateTimeOffset.UtcNow;
         playerProfile.ProviderAccountId = steamId;
-        playerProfile.PreSprayItemId = GetInstanceIdByCatalogId("SpectreSprayItemDef:SprayID_Default_01", playerId);
-        playerProfile.MatchSprayItemId = GetInstanceIdByCatalogId("SpectreSprayItemDef:SprayID_Default_01", playerId);
-        playerProfile.PostSprayItemId = GetInstanceIdByCatalogId("SpectreSprayItemDef:SprayID_Default_01", playerId);
-        playerProfile.BannerItemId = GetInstanceIdByCatalogId("SpectreBannerItemDef:BannerID_Default", playerId);
+        playerProfile.PreSprayItemId = OwnedItemId(itemIds, "SpectreSprayItemDef:SprayID_Default_01");
+        playerProfile.MatchSprayItemId = OwnedItemId(itemIds, "SpectreSprayItemDef:SprayID_Default_01");
+        playerProfile.PostSprayItemId = OwnedItemId(itemIds, "SpectreSprayItemDef:SprayID_Default_01");
+        playerProfile.BannerItemId = OwnedItemId(itemIds, "SpectreBannerItemDef:BannerID_Default");
         playerProfile.AddSyncToBatch(batch);
         ClientMessage cyberlordKnifeMessage = cyberlordKnifeMessageDefault with { PlayerId = playerId, MessageId = Guid.NewGuid() };
         cyberlordKnifeMessage.AddSyncToBatch(batch);
         await batch.ExecuteNonQueryAsync();
-        return playerProfile;
     }
 
     public record AuthenticateHandlerRequest(string providerId, string providerToken, string gameShardId, string loginQueuePassToken);

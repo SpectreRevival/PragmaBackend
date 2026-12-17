@@ -1,0 +1,12 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnInboxServiceRpc.MarkMessageAsReadClientV1Request",
+    "payload": {
+      "messageId": "$messageId"
+    }
+  },
+  "response": {},
+  "notifications": []
+}

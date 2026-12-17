@@ -1,0 +1,162 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnLoadoutServiceRpc.FetchPlayerOutfitLoadoutsV1Request",
+    "payload": {
+      "playerId": "$player0.id"
+    }
+  },
+  "response": {
+    "message": [
+      "Loadouts: 2"
+    ],
+    "loadouts": [
+      {
+        "playerId": "$player0.id",
+        "loadoutId": "$player0.loadout[attackerOutfit]",
+        "headData": {
+          "itemInstanceId": "00000000-0000-0000-0000-000000000000",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "",
+          "attachmentItemCatalogId": ""
+        },
+        "hairData": {
+          "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HairID_Hair_0001]",
+          "itemType": "",
+          "alterationData": [
+            {
+              "channelId": "Color",
+              "alterationId": "Option4"
+            }
+          ],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "CharacterCosmeticItemSimple:HairID_Hair_0001",
+          "attachmentItemCatalogId": ""
+        },
+        "faceStyleData": {
+          "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HStylingID_DefaultStyling_001]",
+          "itemType": "",
+          "alterationData": [
+            {
+              "channelId": "Color",
+              "alterationId": "Option1"
+            }
+          ],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "CharacterCosmeticItemSimple:HStylingID_DefaultStyling_001",
+          "attachmentItemCatalogId": ""
+        },
+        "faceAccessoryData": {
+          "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HAccessoryID_F_BikerGirl]",
+          "itemType": "",
+          "alterationData": [
+            {
+              "channelId": "Color",
+              "alterationId": "Option4"
+            }
+          ],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "CharacterCosmeticItemSimple:HAccessoryID_F_BikerGirl",
+          "attachmentItemCatalogId": ""
+        },
+        "outfitData": {
+          "itemInstanceId": "$player0.item[CharacterCosmeticItemOutfit:OutfitID_F_DefaultPS]",
+          "itemType": "",
+          "alterationData": [
+            {
+              "channelId": "Color",
+              "alterationId": "Option1"
+            }
+          ],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "CharacterCosmeticItemOutfit:OutfitID_F_DefaultPS",
+          "attachmentItemCatalogId": ""
+        }
+      },
+      {
+        "playerId": "$player0.id",
+        "loadoutId": "$player0.loadout[defenderOutfit]",
+        "headData": {
+          "itemInstanceId": "$player0.item[CharacterCosmeticItemHead:HeadID_Face_001]",
+          "itemType": "",
+          "alterationData": [
+            {
+              "channelId": "SkinTone",
+              "alterationId": "Option1"
+            },
+            {
+              "channelId": "Voice",
+              "alterationId": "Option1"
+            },
+            {
+              "channelId": "LipColor",
+              "alterationId": "Option1"
+            },
+            {
+              "channelId": "EyebrowColor",
+              "alterationId": "Option1"
+            },
+            {
+              "channelId": "EyeColor",
+              "alterationId": "Option1"
+            }
+          ],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "CharacterCosmeticItemHead:HeadID_Face_001",
+          "attachmentItemCatalogId": ""
+        },
+        "hairData": {
+          "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HairID_Hair_0020]",
+          "itemType": "",
+          "alterationData": [
+            {
+              "channelId": "Color",
+              "alterationId": "Option4"
+            }
+          ],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "CharacterCosmeticItemSimple:HairID_Hair_0020",
+          "attachmentItemCatalogId": ""
+        },
+        "faceStyleData": {
+          "itemInstanceId": "00000000-0000-0000-0000-000000000000",
+          "itemType": "",
+          "alterationData": [],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "",
+          "attachmentItemCatalogId": ""
+        },
+        "faceAccessoryData": {
+          "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HAccessoryID_M_Port]",
+          "itemType": "",
+          "alterationData": [
+            {
+              "channelId": "Color",
+              "alterationId": "Option3"
+            }
+          ],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "CharacterCosmeticItemSimple:HAccessoryID_M_Port",
+          "attachmentItemCatalogId": ""
+        },
+        "outfitData": {
+          "itemInstanceId": "$player0.item[CharacterCosmeticItemOutfit:OutfitID_M_DefaultStarterPack]",
+          "itemType": "",
+          "alterationData": [
+            {
+              "channelId": "Color",
+              "alterationId": "Option1"
+            }
+          ],
+          "attachmentItemInstanceId": "",
+          "itemCatalogId": "CharacterCosmeticItemOutfit:OutfitID_M_DefaultStarterPack",
+          "attachmentItemCatalogId": ""
+        }
+      }
+    ]
+  },
+  "notifications": []
+}

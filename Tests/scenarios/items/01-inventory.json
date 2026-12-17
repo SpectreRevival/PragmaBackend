@@ -1,0 +1,219 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "InventoryRpc.GetInventoryV2Request",
+    "payload": {}
+  },
+  "response": {
+    "full": {
+      "stackables": [
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_BpCredits",
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_BpCredits]",
+          "amount": "0"
+        },
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_BpXp",
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_BpXp]",
+          "amount": "0"
+        },
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_Currency",
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_Currency]",
+          "amount": "0"
+        },
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_DailyQuestCompleted",
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_DailyQuestCompleted]",
+          "amount": "0"
+        },
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_DevToken",
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_DevToken]",
+          "amount": "0"
+        },
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_Fans",
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_Fans]",
+          "amount": "0"
+        },
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_ShadowCurrency",
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_ShadowCurrency]",
+          "amount": "0"
+        },
+        {
+          "catalogId": "SpectreCurrencyItemDefinition:CurrencyID_Xp",
+          "instanceId": "$player0.item[SpectreCurrencyItemDefinition:CurrencyID_Xp]",
+          "amount": "0"
+        }
+      ],
+      "instanced": [
+        {
+          "catalogId": "CharacterCosmeticItemHead:HeadID_Face_001",
+          "instanceId": "$player0.item[CharacterCosmeticItemHead:HeadID_Face_001]",
+          "ext": {
+            "reserved": 0,
+            "instancedCustomizationData": {
+              "instancedAlterationChannels": [
+                {
+                  "channelId": "SkinTone",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5",
+                    "Option6",
+                    "Option7",
+                    "Option8",
+                    "Option9",
+                    "Option10"
+                  ]
+                },
+                {
+                  "channelId": "Voice",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5"
+                  ]
+                },
+                {
+                  "channelId": "LipColor",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5",
+                    "Option6",
+                    "Option7",
+                    "Option8",
+                    "Option9",
+                    "Option10"
+                  ]
+                },
+                {
+                  "channelId": "EyebrowColor",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5",
+                    "Option6",
+                    "Option7",
+                    "Option8",
+                    "Option9",
+                    "Option10"
+                  ]
+                },
+                {
+                  "channelId": "EyeColor",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5",
+                    "Option6",
+                    "Option7",
+                    "Option8"
+                  ]
+                }
+              ]
+            },
+            "viewed": true
+          }
+        },
+        {
+          "catalogId": "CharacterCosmeticItemHead:HeadID_Face_002",
+          "instanceId": "$player0.item[CharacterCosmeticItemHead:HeadID_Face_002]",
+          "ext": {
+            "reserved": 0,
+            "instancedCustomizationData": {
+              "instancedAlterationChannels": [
+                {
+                  "channelId": "SkinTone",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5",
+                    "Option6",
+                    "Option7",
+                    "Option8",
+                    "Option9",
+                    "Option10"
+                  ]
+                },
+                {
+                  "channelId": "Voice",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5"
+                  ]
+                },
+                {
+                  "channelId": "LipColor",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5",
+                    "Option6",
+                    "Option7",
+                    "Option8",
+                    "Option9",
+                    "Option10"
+                  ]
+                },
+                {
+                  "channelId": "EyebrowColor",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5",
+                    "Option6",
+                    "Option7",
+                    "Option8",
+                    "Option9",
+                    "Option10"
+                  ]
+                },
+                {
+                  "channelId": "EyeColor",
+                  "ownedAlterations": [
+                    "Option1",
+                    "Option2",
+                    "Option3",
+                    "Option4",
+                    "Option5",
+                    "Option6",
+                    "Option7",
+                    "Option8"
+                  ]
+                }
+              ]
+            },
+            "viewed": true
+          }
+        },
+        "... 635 items in total, sha256 81C8829306CF6E04"
+      ],
+      "version": "0"
+    }
+  },
+  "notifications": []
+}

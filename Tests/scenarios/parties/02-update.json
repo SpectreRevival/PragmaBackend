@@ -1,0 +1,437 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "PartyRpc.UpdatePartyV1Request",
+    "payload": {
+      "partyId": "$partyId",
+      "requestExt": {
+        "pool": "ranked",
+        "lobbyMode": "standard_ranked",
+        "version": "200001",
+        "region": "eu",
+        "useTeamMmr": true
+      }
+    }
+  },
+  "response": {
+    "party": {
+      "extBroadcastParty": {
+        "pool": "ranked",
+        "standard": {
+          "mode": "Standard"
+        },
+        "lobbyMode": "standard_ranked",
+        "chatId": "party-$partyId",
+        "version": "200001",
+        "region": "eu",
+        "tag": "",
+        "profile": "",
+        "tokens": [],
+        "useTeamMmr": true,
+        "hasAcceptableRegion": true,
+        "crossPlayPreference": {
+          "platform": "CROSS_PLAY_PLATFORM_PC"
+        },
+        "removePlayers": []
+      },
+      "partyId": "$partyId",
+      "partyMembers": [
+        {
+          "ext": {
+            "version": "200000",
+            "region": "us",
+            "playerData": {
+              "attackerOutfitLoadout": {
+                "playerId": "$player0.id",
+                "loadoutId": "$player0.loadout[attackerOutfit]",
+                "headData": {
+                  "itemInstanceId": "$player0.item[CharacterCosmeticItemHead:HeadID_Face_001]",
+                  "itemType": "",
+                  "alterationData": [
+                    {
+                      "channelId": "SkinTone",
+                      "alterationId": "Option1"
+                    },
+                    {
+                      "channelId": "Voice",
+                      "alterationId": "Option1"
+                    },
+                    {
+                      "channelId": "LipColor",
+                      "alterationId": "Option1"
+                    },
+                    {
+                      "channelId": "EyebrowColor",
+                      "alterationId": "Option1"
+                    },
+                    {
+                      "channelId": "EyeColor",
+                      "alterationId": "Option1"
+                    }
+                  ],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "CharacterCosmeticItemHead:HeadID_Face_001",
+                  "attachmentItemCatalogId": ""
+                },
+                "hairData": {
+                  "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HairID_Hair_0001]",
+                  "itemType": "",
+                  "alterationData": [
+                    {
+                      "channelId": "Color",
+                      "alterationId": "Option4"
+                    }
+                  ],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "CharacterCosmeticItemSimple:HairID_Hair_0001",
+                  "attachmentItemCatalogId": ""
+                },
+                "faceStyleData": {
+                  "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HStylingID_DefaultStyling_001]",
+                  "itemType": "",
+                  "alterationData": [
+                    {
+                      "channelId": "Color",
+                      "alterationId": "Option1"
+                    }
+                  ],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "CharacterCosmeticItemSimple:HStylingID_DefaultStyling_001",
+                  "attachmentItemCatalogId": ""
+                },
+                "faceAccessoryData": {
+                  "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HAccessoryID_F_BikerGirl]",
+                  "itemType": "",
+                  "alterationData": [
+                    {
+                      "channelId": "Color",
+                      "alterationId": "Option4"
+                    }
+                  ],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "CharacterCosmeticItemSimple:HAccessoryID_F_BikerGirl",
+                  "attachmentItemCatalogId": ""
+                },
+                "outfitData": {
+                  "itemInstanceId": "$player0.item[CharacterCosmeticItemOutfit:OutfitID_F_DefaultPS]",
+                  "itemType": "",
+                  "alterationData": [
+                    {
+                      "channelId": "Color",
+                      "alterationId": "Option1"
+                    }
+                  ],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "CharacterCosmeticItemOutfit:OutfitID_F_DefaultPS",
+                  "attachmentItemCatalogId": ""
+                }
+              },
+              "defenderOutfitLoadout": {
+                "playerId": "$player0.id",
+                "loadoutId": "$player0.loadout[defenderOutfit]",
+                "headData": {
+                  "itemInstanceId": "$player0.item[CharacterCosmeticItemHead:HeadID_Face_001]",
+                  "itemType": "",
+                  "alterationData": [
+                    {
+                      "channelId": "SkinTone",
+                      "alterationId": "Option1"
+                    },
+                    {
+                      "channelId": "Voice",
+                      "alterationId": "Option1"
+                    },
+                    {
+                      "channelId": "LipColor",
+                      "alterationId": "Option1"
+                    },
+                    {
+                      "channelId": "EyebrowColor",
+                      "alterationId": "Option1"
+                    },
+                    {
+                      "channelId": "EyeColor",
+                      "alterationId": "Option1"
+                    }
+                  ],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "CharacterCosmeticItemHead:HeadID_Face_001",
+                  "attachmentItemCatalogId": ""
+                },
+                "hairData": {
+                  "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HairID_Hair_0020]",
+                  "itemType": "",
+                  "alterationData": [
+                    {
+                      "channelId": "Color",
+                      "alterationId": "Option4"
+                    }
+                  ],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "CharacterCosmeticItemSimple:HairID_Hair_0020",
+                  "attachmentItemCatalogId": ""
+                },
+                "faceStyleData": {
+                  "itemInstanceId": "00000000-0000-0000-0000-000000000000",
+                  "itemType": "",
+                  "alterationData": [],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "",
+                  "attachmentItemCatalogId": ""
+                },
+                "faceAccessoryData": {
+                  "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HAccessoryID_M_Port]",
+                  "itemType": "",
+                  "alterationData": [
+                    {
+                      "channelId": "Color",
+                      "alterationId": "Option3"
+                    }
+                  ],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "CharacterCosmeticItemSimple:HAccessoryID_M_Port",
+                  "attachmentItemCatalogId": ""
+                },
+                "outfitData": {
+                  "itemInstanceId": "$player0.item[CharacterCosmeticItemOutfit:OutfitID_M_DefaultStarterPack]",
+                  "itemType": "",
+                  "alterationData": [
+                    {
+                      "channelId": "Color",
+                      "alterationId": "Option1"
+                    }
+                  ],
+                  "attachmentItemInstanceId": "",
+                  "itemCatalogId": "CharacterCosmeticItemOutfit:OutfitID_M_DefaultStarterPack",
+                  "attachmentItemCatalogId": ""
+                }
+              },
+              "attackerWeaponLoadout": {
+                "playerId": "$player0.id",
+                "loadoutId": "$player0.loadout[attackerWeapon]"
+              },
+              "defenderWeaponLoadout": {
+                "playerId": "$player0.id",
+                "loadoutId": "$player0.loadout[defenderWeapon]"
+              },
+              "matchmakingData": {
+                "playerId": "$player0.id",
+                "casualMmr": 0,
+                "rankedMmr": 0,
+                "soloRankPoints": 0,
+                "casualMatchesPlayedCount": 0,
+                "rankedMatchesPlayedCount": 0,
+                "casualMatchesPlayedSeasonCount": 0,
+                "rankedMatchesPlayedSeasonCount": 0,
+                "rankedPlacementMatches": [],
+                "currentSoloRank": 0,
+                "highestTeamRank": 0,
+                "casualMatchesWonCount": 0,
+                "rankedMatchesWonCount": 0,
+                "priorityMatchmakingUntil": "0",
+                "restrictMatchmakingUntil": "0",
+                "matchmakingFlags": 1,
+                "mapHistory": "",
+                "country": "US",
+                "subdivision": "CO",
+                "primaryGeographicRegion": "uswest-1",
+                "secondaryGeographicRegion": "uscentral-2",
+                "address": "0.0.0.0"
+              },
+              "banner": {
+                "itemInstanceId": "$player0.item[SpectreBannerItemDef:BannerID_Default]",
+                "itemType": "",
+                "alterationData": [],
+                "attachmentItemInstanceId": "",
+                "itemCatalogId": "SpectreBannerItemDef:BannerID_Default",
+                "attachmentItemCatalogId": ""
+              }
+            },
+            "preferredTeam": "TEAM0",
+            "sharedClientData": "{\u0022accountIdProvider\u0022:\u0022STEAM\u0022,\u0022platformName\u0022:\u0022PC\u0022,\u0022crossPlayPlatformKind\u0022:\u0022CROSS_PLAY_PLATFORM_PC\u0022,\u0022currentProviderAccountId\u0022:\u0022$player0.steamId\u0022,\u0022crewId\u0022:\u0022\u0022,\u0022gamesRemainingUntilCrewJoin\u0022:10,\u0022battlePassLevel\u0022:0}",
+            "limitedInstancedInventory": [
+              {
+                "catalogId": "CharacterCosmeticItemHead:HeadID_Face_001",
+                "instanceId": "$player0.item[CharacterCosmeticItemHead:HeadID_Face_001]",
+                "ext": {
+                  "reserved": 0,
+                  "instancedCustomizationData": {
+                    "instancedAlterationChannels": [
+                      {
+                        "channelId": "SkinTone",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5",
+                          "Option6",
+                          "Option7",
+                          "Option8",
+                          "Option9",
+                          "Option10"
+                        ]
+                      },
+                      {
+                        "channelId": "Voice",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5"
+                        ]
+                      },
+                      {
+                        "channelId": "LipColor",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5",
+                          "Option6",
+                          "Option7",
+                          "Option8",
+                          "Option9",
+                          "Option10"
+                        ]
+                      },
+                      {
+                        "channelId": "EyebrowColor",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5",
+                          "Option6",
+                          "Option7",
+                          "Option8",
+                          "Option9",
+                          "Option10"
+                        ]
+                      },
+                      {
+                        "channelId": "EyeColor",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5",
+                          "Option6",
+                          "Option7",
+                          "Option8"
+                        ]
+                      }
+                    ]
+                  },
+                  "viewed": true
+                }
+              },
+              {
+                "catalogId": "CharacterCosmeticItemHead:HeadID_Face_002",
+                "instanceId": "$player0.item[CharacterCosmeticItemHead:HeadID_Face_002]",
+                "ext": {
+                  "reserved": 0,
+                  "instancedCustomizationData": {
+                    "instancedAlterationChannels": [
+                      {
+                        "channelId": "SkinTone",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5",
+                          "Option6",
+                          "Option7",
+                          "Option8",
+                          "Option9",
+                          "Option10"
+                        ]
+                      },
+                      {
+                        "channelId": "Voice",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5"
+                        ]
+                      },
+                      {
+                        "channelId": "LipColor",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5",
+                          "Option6",
+                          "Option7",
+                          "Option8",
+                          "Option9",
+                          "Option10"
+                        ]
+                      },
+                      {
+                        "channelId": "EyebrowColor",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5",
+                          "Option6",
+                          "Option7",
+                          "Option8",
+                          "Option9",
+                          "Option10"
+                        ]
+                      },
+                      {
+                        "channelId": "EyeColor",
+                        "ownedAlterations": [
+                          "Option1",
+                          "Option2",
+                          "Option3",
+                          "Option4",
+                          "Option5",
+                          "Option6",
+                          "Option7",
+                          "Option8"
+                        ]
+                      }
+                    ]
+                  },
+                  "viewed": true
+                }
+              },
+              "... 484 items in total, sha256 F6165BFBF72225F9"
+            ],
+            "rankedModeUnlocked": false
+          },
+          "playerId": "$player0.id",
+          "displayName": {
+            "displayName": "Player",
+            "discriminator": "0000"
+          },
+          "isReady": false,
+          "isLeader": true,
+          "socialId": "$player0.id"
+        }
+      ],
+      "inviteCode": "$inviteCode",
+      "preferredGameServerZones": [
+        "uscentral-1",
+        "useast-1"
+      ],
+      "version": "2"
+    }
+  },
+  "notifications": []
+}

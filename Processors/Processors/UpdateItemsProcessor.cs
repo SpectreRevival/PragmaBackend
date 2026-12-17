@@ -88,6 +88,14 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         return ret;
     }
 
+    private static void EnsureOwned([NotNull] Item? item, string instanceId, SpectreWebsocket connection)
+    {
+        if (item is null || !connection.MayActFor(item.OwningPlayerId))
+        {
+            throw new InvalidDataException($"Player {connection.PlayerId} does not own an item with instance id {instanceId}");
+        }
+    }
+
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         UpdateItemsRequest req = Packet.GetPayloadAsMessage<UpdateItemsRequest>();
@@ -117,7 +125,8 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             }
             else if (instancedItemUpdate.Ext.SetViewed)
             {
-                CustomizedInstancedItem item = await CustomizedInstancedItem.RetrieveFromDatabase(Guid.Parse(instancedItemUpdate.InstanceId));
+                CustomizedInstancedItem? item = await CustomizedInstancedItem.RetrieveFromDatabase(Guid.Parse(instancedItemUpdate.InstanceId));
+                EnsureOwned(item, instancedItemUpdate.InstanceId, ConnectionHandler);
                 InstancedDelta itemDelta = new()
                 {
                     Initial = ConvertCustomizedInstanced(item)
@@ -134,7 +143,8 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         }
         foreach (StackedItemUpdate? stackableItemUpdate in req.StackableItemsUpdates)
         {
-            Model.StackableItem item = await Model.StackableItem.RetrieveFromDatabase(Guid.Parse(stackableItemUpdate.InstanceId));
+            Model.StackableItem? item = await Model.StackableItem.RetrieveFromDatabase(Guid.Parse(stackableItemUpdate.InstanceId));
+            EnsureOwned(item, stackableItemUpdate.InstanceId, ConnectionHandler);
             Packets.StackableItem init = item.ToPacket();
             StackableDelta itemDelta = new()
             {

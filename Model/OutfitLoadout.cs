@@ -171,8 +171,8 @@ public record class OutfitLoadout : IDatabaseSyncableDefault<OutfitLoadout, Guid
         await importer.WriteAsync(Outfit);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/outfit_loadout.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/outfit_loadout.sql");
     }
 }

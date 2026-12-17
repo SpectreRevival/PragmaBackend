@@ -1,0 +1,6 @@
+# Used by the Tests project on top of docker-compose.yml. Whitelists made-up Steam ids so tests can create
+# their own accounts; only Debug builds of the backend honour the whitelist.
+services:
+  backend:
+    volumes:
+      - ./Tests/resources/backend.env.json:/app/resources/env.json:ro

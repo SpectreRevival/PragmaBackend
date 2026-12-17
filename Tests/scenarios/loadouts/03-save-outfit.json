@@ -1,0 +1,72 @@
+{
+  "$schema": "../step.schema.json",
+  "description": "An empty instance id clears the slot.",
+  "player": 0,
+  "request": {
+    "type": "MtnLoadoutServiceRpc.SaveOutfitLoadoutV1Request",
+    "payload": {
+      "playerId": "$player0.id",
+      "loadoutId": "$player0.loadout[attackerOutfit]",
+      "headData": {
+        "itemInstanceId": ""
+      },
+      "hairData": {
+        "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HairID_Hair_0001]",
+        "itemType": "",
+        "alterationData": [
+          {
+            "channelId": "Color",
+            "alterationId": "Option4"
+          }
+        ],
+        "attachmentItemInstanceId": "",
+        "itemCatalogId": "CharacterCosmeticItemSimple:HairID_Hair_0001",
+        "attachmentItemCatalogId": ""
+      },
+      "faceStyleData": {
+        "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HStylingID_DefaultStyling_001]",
+        "itemType": "",
+        "alterationData": [
+          {
+            "channelId": "Color",
+            "alterationId": "Option1"
+          }
+        ],
+        "attachmentItemInstanceId": "",
+        "itemCatalogId": "CharacterCosmeticItemSimple:HStylingID_DefaultStyling_001",
+        "attachmentItemCatalogId": ""
+      },
+      "faceAccessoryData": {
+        "itemInstanceId": "$player0.item[CharacterCosmeticItemSimple:HAccessoryID_F_BikerGirl]",
+        "itemType": "",
+        "alterationData": [
+          {
+            "channelId": "Color",
+            "alterationId": "Option4"
+          }
+        ],
+        "attachmentItemInstanceId": "",
+        "itemCatalogId": "CharacterCosmeticItemSimple:HAccessoryID_F_BikerGirl",
+        "attachmentItemCatalogId": ""
+      },
+      "outfitData": {
+        "itemInstanceId": "$player0.item[CharacterCosmeticItemOutfit:OutfitID_F_DefaultPS]",
+        "itemType": "",
+        "alterationData": [
+          {
+            "channelId": "Color",
+            "alterationId": "Option1"
+          }
+        ],
+        "attachmentItemInstanceId": "",
+        "itemCatalogId": "CharacterCosmeticItemOutfit:OutfitID_F_DefaultPS",
+        "attachmentItemCatalogId": ""
+      }
+    }
+  },
+  "response": {
+    "success": true,
+    "savedLoadoutId": "$player0.loadout[attackerOutfit]"
+  },
+  "notifications": []
+}

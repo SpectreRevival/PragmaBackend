@@ -1,0 +1,42 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnInboxServiceRpc.GetMessagesClientV1Request",
+    "payload": {}
+  },
+  "save": {
+    "messageId": "messages[0].messageId"
+  },
+  "response": {
+    "messages": [
+      {
+        "messageId": "$messageId",
+        "messageData": {
+          "playerId": "$player0.id",
+          "sentBy": [
+            {
+              "type": "bulk_message",
+              "value": "Postman"
+            }
+          ],
+          "messageType": "ITEM",
+          "campaignId": "CyberlordKnife_20250225",
+          "messageTitle": "Cyberlord Knife",
+          "messageBody": "Cyberlord Knife",
+          "instancedItemGrantAttachment": {
+            "catalogId": "SpectreWeaponCosmeticItemDef:WeaponID_Knife_Cyberlord",
+            "instanceId": "00000000-0000-0000-0000-000000000000"
+          },
+          "sentDate": "2025-02-25 16:20:24.81",
+          "sentTimestamp": "1740500424810",
+          "readDate": "",
+          "readTimestamp": "0",
+          "expirationDate": "2025-02-27 06:00:00.001",
+          "expirationTimestamp": "1740636000001"
+        }
+      }
+    ]
+  },
+  "notifications": []
+}

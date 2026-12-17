@@ -1,0 +1,31 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnBeaconServiceRpc.GetBeaconEndpointsV1Request",
+    "payload": {
+      "type": "hathora"
+    }
+  },
+  "response": {
+    "endpoints": [
+      {
+        "regionName": "uscentral-1",
+        "ipv4": "",
+        "ipv6": "",
+        "port": 443,
+        "type": "hathora",
+        "host": "1.1.1.1"
+      },
+      {
+        "regionName": "eucentral-1",
+        "ipv4": "",
+        "ipv6": "",
+        "port": 443,
+        "type": "hathora",
+        "host": "8.8.8.8"
+      }
+    ]
+  },
+  "notifications": []
+}

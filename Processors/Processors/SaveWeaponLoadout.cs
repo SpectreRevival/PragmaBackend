@@ -56,8 +56,16 @@ public class SaveWeaponLoadout : WebsocketPacketProcessor, IWebsocketPacketProce
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         SaveWeaponLoadoutMessage req = Packet.GetPayloadAsMessage<SaveWeaponLoadoutMessage>();
-        await BackfillAttachmentCatalogIds(req.WeaponLoadoutData, ConnectionHandler.PlayerId);
+        Guid playerId = ConnectionHandler.ResolveActingPlayer(req.WeaponLoadoutData.PlayerId);
+        req.WeaponLoadoutData.PlayerId = playerId.ToString();
+        await BackfillAttachmentCatalogIds(req.WeaponLoadoutData, playerId);
         Model.WeaponLoadout saved = Model.WeaponLoadout.FromPacket(req.WeaponLoadoutData);
+        Model.WeaponLoadout? existing = await Model.WeaponLoadout.RetrieveFromDatabase(saved.LoadoutId);
+        if (existing is not null && existing.PlayerId != playerId)
+        {
+            Log.Warning("SaveWeaponLoadout: player {PlayerId} tried to overwrite loadout {LoadoutId} they do not own", playerId, saved.LoadoutId);
+            return SpectreWebsocketMessage.From("{\"success\":false}");
+        }
         await saved.SyncToDatabase();
         Log.Information("SaveWeaponLoadout: saved loadout {LoadoutId} for {PlayerId}", saved.LoadoutId, saved.PlayerId);
         JsonObject resJson = new()

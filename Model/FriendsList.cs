@@ -153,8 +153,8 @@ public record class FriendsList : VersionedData, IDatabaseSyncableDefault<Friend
         await importer.WriteAsync(Version);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/friends_list.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/friends_list.sql");
     }
 }

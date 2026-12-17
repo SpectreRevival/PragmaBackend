@@ -1,0 +1,10 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "PlayerSessionRpc.HeartbeatV1Request",
+    "payload": {}
+  },
+  "response": {},
+  "notifications": []
+}

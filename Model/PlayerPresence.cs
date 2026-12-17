@@ -110,9 +110,9 @@ public record class PlayerPresence : IDatabaseSyncableDefault<PlayerPresence, Gu
         await importer.WriteAsync(LastUpdatedTime);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/player_presence.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/player_presence.sql");
     }
 }
 

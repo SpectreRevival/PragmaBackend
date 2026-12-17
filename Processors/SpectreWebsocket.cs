@@ -69,6 +69,20 @@ public partial class SpectreWebsocket
         InitTracing();
     }
 
+    /// <summary>
+    /// The player a request may act on. Clients can only act on themselves, whatever id they send.
+    /// Partner sessions are our own game servers and act on the player they name.
+    /// </summary>
+    public Guid ResolveActingPlayer(string requestedPlayerId)
+    {
+        return IsPartnerSession ? Guid.Parse(requestedPlayerId) : PlayerId;
+    }
+
+    public bool MayActFor(Guid playerId)
+    {
+        return IsPartnerSession || PlayerId == playerId;
+    }
+
     public async Task SendNotificationAsync(SpectreRpcType rpcType, string payload, CancellationToken cancellationToken = default)
     {
         await sendLock.WaitAsync(cancellationToken);

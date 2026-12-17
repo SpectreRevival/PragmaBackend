@@ -112,9 +112,9 @@ public record class StackableItem : Item, IDatabaseSyncable<StackableItem, Guid>
         await importer.WriteAsync(OwningPlayerId);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/stackable_item.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/stackable_item.sql");
     }
 }
 
@@ -256,9 +256,9 @@ public record class CustomizedInstancedItem : InstancedItem, IDatabaseSyncable<C
         await importer.WriteAsync(AlterationChannels);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/customized_instanced_item.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/customized_instanced_item.sql");
     }
 }
 
@@ -404,6 +404,7 @@ public record class ProgressionTrackingItem : InstancedItem, IDatabaseSyncable<P
         progData.ProgressByStat.Add(ProgressionByStats);
         progData.AreObjectivesCompleted = AreObjectivesCompleted;
         progData.CurrentObjectiveId = CurrentObjectiveId.ToString();
+        progData.CurrentObjectiveIndex = CurrentObjectiveIndex;
         progData.IsPremiumUnlocked = IsPremiumUnlocked;
         if (TeamId != null)
         {
@@ -470,9 +471,9 @@ public record class ProgressionTrackingItem : InstancedItem, IDatabaseSyncable<P
         await importer.WriteAsync(NumLevelsPurchased);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/progression_tracking_item.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/progression_tracking_item.sql");
     }
 }
 
@@ -586,8 +587,8 @@ public record class SponsorUnlockTrackerItem : InstancedItem, IDatabaseSyncable<
         await importer.WriteAsync(SponsorName);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/sponsor_unlock_tracker_item.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/sponsor_unlock_tracker_item.sql");
     }
 }

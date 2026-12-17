@@ -926,8 +926,8 @@ public record class PlayerConfig : VersionedData, IDatabaseSyncableDefault<Playe
         await importer.WriteAsync(Version);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/player_config.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/player_config.sql");
     }
 }

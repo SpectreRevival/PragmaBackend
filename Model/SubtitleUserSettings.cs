@@ -150,8 +150,8 @@ public record class SubtitleUserSettings : VersionedData, IDatabaseSyncableDefau
         await importer.WriteAsync(Version);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/subtitle_user_settings.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/subtitle_user_settings.sql");
     }
 }
