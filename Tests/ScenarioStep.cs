@@ -28,10 +28,10 @@ public sealed record ScenarioStep
     [Description("Values to keep from the response for this and later steps: a name, and the path of the value, for example \"partyId\": \"party.partyId\". Use it as $partyId.")]
     public Dictionary<string, string>? Save { get; init; }
 
-    [Description("Expected payload of the response. Recorded by running the tests with UPDATE_SCENARIOS=1.")]
+    [Description("Expected payload of the response. Leave it out of a new step and the test fills it in.")]
     public JsonElement Response { get; init; }
 
-    [Description("Expected notifications caused by the request, to the sender first, in order of arrival. Recorded by running the tests with UPDATE_SCENARIOS=1.")]
+    [Description("Expected notifications caused by the request, to the sender first, in order of arrival. Leave it out of a new step and the test fills it in.")]
     public ScenarioNotification[]? Notifications { get; init; }
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)

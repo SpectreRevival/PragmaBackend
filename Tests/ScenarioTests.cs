@@ -10,8 +10,9 @@ namespace Tests;
 /// Runs the scenarios in Tests/scenarios. Every folder is one test: a session of two new players that sends the
 /// requests from the step files in order of file name and checks everything the server sends back. The files describe
 /// the API the game client sees, so a refactor must leave them unchanged.
-/// <para>To add a step, write a file with "player" and "request" and run the tests with UPDATE_SCENARIOS=1, which records
-/// "response" and "notifications" in every file. Do the same after an intended change, and review the diff.</para>
+/// <para>To add a step, write a file with "player" and "request" and run the test. It adds what the server sent as
+/// "response" and "notifications". From then on they are checked and never overwritten. After an intended change,
+/// delete those two fields from the file and run the test again to record them anew.</para>
 /// <para>A folder can have a setup.sql for data that no RPC can create. It may use placeholders too.</para>
 /// </summary>
 [TestClass]
@@ -20,7 +21,9 @@ public class ScenarioTests
     private const int PlayersPerScenario = 2;
     private const long FirstSteamId = 76561199999990100;
     private const string SchemaFile = "step.schema.json";
-    private static readonly bool Update = Environment.GetEnvironmentVariable("UPDATE_SCENARIOS") == "1";
+
+    // a recording made on a build server would be thrown away without anyone having looked at it
+    private static readonly bool IsBuildServer = Environment.GetEnvironmentVariable("CI") != null || Environment.GetEnvironmentVariable("JENKINS_URL") != null;
 
     public static IEnumerable<object[]> GetScenarios()
     {
@@ -80,11 +83,13 @@ public class ScenarioTests
     public void SchemaFileMatchesTheCode()
     {
         string file = Path.Combine(ScenarioDirectory(), SchemaFile);
-        if (Update)
+        string schema = ScenarioStep.CreateSchema();
+        if (!IsBuildServer && (!File.Exists(file) || File.ReadAllText(file).ReplaceLineEndings("\n") != schema))
         {
-            File.WriteAllText(file, ScenarioStep.CreateSchema());
+            File.WriteAllText(file, schema);
+            Console.WriteLine($"Updated {SchemaFile}, commit it with your change");
         }
-        Assert.AreEqual(ScenarioStep.CreateSchema(), File.ReadAllText(file).ReplaceLineEndings("\n"), $"{SchemaFile} is out of date, run with UPDATE_SCENARIOS=1");
+        Assert.AreEqual(schema, File.ReadAllText(file).ReplaceLineEndings("\n"), $"{SchemaFile} is out of date, run the tests locally and commit it");
     }
 
     private static async Task RunStep(string file, List<TestPlayer> players, ScenarioValues values, List<string> failures)
@@ -124,14 +129,15 @@ public class ScenarioTests
         string received = $$"""{"response":{{response}},"notifications":[{{string.Join(',', await TakeNotifications(step.Player, players))}}]}""";
         string actual = values.Normalize(received);
 
-        if (Update)
-        {
-            File.WriteAllText(file, WithRecording(fileText, actual));
-            return;
-        }
         if (step.Response.ValueKind == JsonValueKind.Undefined || step.Notifications is null)
         {
-            failures.Add($"{name} has not been recorded yet, run with UPDATE_SCENARIOS=1");
+            if (IsBuildServer)
+            {
+                failures.Add($"{name} has no recorded response, run the test locally and commit the file");
+                return;
+            }
+            File.WriteAllText(file, WithRecording(fileText, actual));
+            Console.WriteLine($"Recorded what the server sent in {Path.GetFileName(Path.GetDirectoryName(file))}/{name}.json, check that it is right");
             return;
         }
 
@@ -141,7 +147,7 @@ public class ScenarioTests
         if (differences.Count > 0)
         {
             string more = differences.Count > 10 ? $"\n  ... and {differences.Count - 10} more" : "";
-            failures.Add($"{name} differs\n  {string.Join("\n  ", differences.Take(10))}{more}");
+            failures.Add($"{name} differs\n  {string.Join("\n  ", differences.Take(10))}{more}\n  if this is intended, delete \"response\" and \"notifications\" from the file and run the test again");
         }
     }
 
