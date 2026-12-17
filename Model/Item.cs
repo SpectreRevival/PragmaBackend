@@ -404,6 +404,7 @@ public record class ProgressionTrackingItem : InstancedItem, IDatabaseSyncable<P
         progData.ProgressByStat.Add(ProgressionByStats);
         progData.AreObjectivesCompleted = AreObjectivesCompleted;
         progData.CurrentObjectiveId = CurrentObjectiveId.ToString();
+        progData.CurrentObjectiveIndex = CurrentObjectiveIndex;
         progData.IsPremiumUnlocked = IsPremiumUnlocked;
         if (TeamId != null)
         {
