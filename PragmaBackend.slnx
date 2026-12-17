@@ -12,6 +12,7 @@
 	<File Path="docker-compose.yml" />
    </Folder>
   <Project Path="BackendServer/BackendServer.csproj" />
+  <Project Path="Generator/Generator.csproj" />
   <Project Path="Model/Model.csproj" />
   <Project Path="Packets/Packets.csproj" />
   <Project Path="Processors/Processors.csproj" Id="48df179f-9f23-4100-bfcb-7138188efa30" />

@@ -1,0 +1,34 @@
+using Generator.Options;
+using Generator.Reading;
+using Google.Protobuf;
+using Google.Protobuf.Compiler;
+using Google.Protobuf.Reflection;
+
+// A protoc plugin: protoc parses the files, sends them to our standard input, and writes the files we answer with.
+// Anything else written to standard output would break that, so problems go to standard error.
+
+ExtensionRegistry registry =
+[
+    OptionsExtensions.Packet, OptionsExtensions.Db,
+    OptionsExtensions.Table, OptionsExtensions.Composite, OptionsExtensions.PacketMessage, OptionsExtensions.NoPacket,
+    OptionsExtensions.PacketConstant, OptionsExtensions.PacketUnused, OptionsExtensions.DefaultsFile,
+    OptionsExtensions.DbEnum
+];
+using Stream input = Console.OpenStandardInput();
+CodeGeneratorRequest request = CodeGeneratorRequest.Parser.WithExtensionRegistry(registry).ParseFrom(input);
+
+Problems problems = new();
+List<FileDescriptorProto> requested = [.. request.ProtoFile.Where(file => request.FileToGenerate.Contains(file.Name))];
+ModelReader model = new(problems);
+model.Read([.. requested.Where(file => file.Package == "spectre")]);
+
+if (problems.Any)
+{
+    problems.WriteTo(Console.Error);
+    return 1;
+}
+
+CodeGeneratorResponse response = new() { SupportedFeatures = (ulong)CodeGeneratorResponse.Types.Feature.Proto3Optional };
+using Stream output = Console.OpenStandardOutput();
+response.WriteTo(output);
+return 0;

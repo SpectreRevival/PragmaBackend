@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+
+message PlayerMatchmakingData {
+  option (table) = "player_matchmaking_data";
+  option (defaults_file) = "PlayerMatchmakingData.json";
+
+  // The client expects these, but we don't store where players live, for privacy reasons.
+  option (packet_constant) = {name: "country", text: "US"};
+  option (packet_constant) = {name: "subdivision", text: "CO"};
+  option (packet_constant) = {name: "primaryGeographicRegion", text: "uswest-1"};
+  option (packet_constant) = {name: "secondaryGeographicRegion", text: "uscentral-2"};
+  option (packet_constant) = {name: "address", text: "0.0.0.0"};
+  option (packet_constant) = {name: "matchmakingFlags", number: 1};
+
+  Uuid player_id = 1 [(db).key = true];
+  double casual_mmr = 2;
+  double ranked_mmr = 3;
+  int64 solo_rank_points = 4;
+  int64 casual_matches_played = 5 [(packet).name = "casualMatchesPlayedCount", (db).counter = true];
+  int64 ranked_matches_played = 6 [(packet).name = "rankedMatchesPlayedCount", (db).counter = true];
+  int64 casual_matches_played_seasonal = 7 [(packet).name = "casualMatchesPlayedSeasonCount", (db).counter = true];
+  int64 ranked_matches_played_seasonal = 8 [(packet).name = "rankedMatchesPlayedSeasonCount", (db).counter = true];
+  repeated string ranked_placement_matches = 9;
+  int64 current_solo_rank = 10;
+  int64 highest_team_rank = 11;
+  int64 casual_matches_won = 12 [(packet).name = "casualMatchesWonCount", (db).counter = true];
+  int64 ranked_matches_won = 13 [(packet).name = "rankedMatchesWonCount", (db).counter = true];
+  google.protobuf.Timestamp priority_matchmaking_until = 14;
+  google.protobuf.Timestamp restrict_matchmaking_until = 15;
+  string map_history = 16;
+}

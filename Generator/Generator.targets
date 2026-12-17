@@ -1,0 +1,61 @@
+<!--
+  Runs the generator before compiling. Import it and add:
+    ModelProto   the files that describe our own classes
+    PacketProto  the packets they are converted to and from
+-->
+<Project>
+
+  <PropertyGroup>
+    <GeneratorDirectory>$(MSBuildThisFileDirectory)</GeneratorDirectory>
+    <GeneratedNamespace Condition="'$(GeneratedNamespace)' == ''">Model</GeneratedNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(GeneratorDirectory)Generator.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" PrivateAssets="all" />
+    <PackageReference Include="Grpc.Tools" Version="2.81.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <Target Name="PrepareGenerator" DependsOnTargets="ResolveProjectReferences;Protobuf_ResolvePlatform">
+    <PropertyGroup>
+      <GeneratorExecutable>$(GeneratorDirectory)bin/$(Configuration)/net10.0/Generator</GeneratorExecutable>
+      <GeneratorExecutable Condition="'$(OS)' == 'Windows_NT'">$(GeneratorExecutable).exe</GeneratorExecutable>
+      <GeneratedDirectory>$(IntermediateOutputPath)generated/</GeneratedDirectory>
+      <!-- an editor may load the project before the generator was ever built, it then shows errors until the first build -->
+      <SkipGenerator Condition="'$(DesignTimeBuild)' == 'true' and !Exists('$(GeneratorExecutable)')">true</SkipGenerator>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="RunGenerator" DependsOnTargets="PrepareGenerator" Condition="'$(SkipGenerator)' != 'true'"
+          Inputs="@(ModelProto);@(PacketProto);$(GeneratorDirectory)protos/spectre/options.proto;$(GeneratorDirectory)bin/$(Configuration)/net10.0/Generator.dll;$(MSBuildProjectFullPath)"
+          Outputs="$(IntermediateOutputPath)generated/stamp">
+    <ItemGroup>
+      <GeneratorArgument Include="--proto_path=." />
+      <GeneratorArgument Include="--proto_path=$(GeneratorDirectory)protos" />
+      <GeneratorArgument Include="@(PacketProto->'--proto_path=%(RootDir)%(Directory)'->Distinct())" />
+      <GeneratorArgument Include="--proto_path=$(Protobuf_StandardImportsPath)" />
+      <GeneratorArgument Include="--plugin=protoc-gen-spectre=$(GeneratorExecutable)" />
+      <GeneratorArgument Include="--spectre_opt=namespace=$(GeneratedNamespace)" />
+      <GeneratorArgument Include="--spectre_out=$(GeneratedDirectory)" />
+      <!-- our files are named by their path, because packets often have the same file name -->
+      <GeneratorArgument Include="@(ModelProto->'%(Identity)'->Replace('\', '/'))" />
+      <GeneratorArgument Include="@(PacketProto->'%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <RemoveDir Directories="$(GeneratedDirectory)" />
+    <MakeDir Directories="$(GeneratedDirectory)" />
+    <!-- through a file, as the command line would get too long for windows -->
+    <WriteLinesToFile File="$(IntermediateOutputPath)generator.args" Lines="@(GeneratorArgument)" Overwrite="true" />
+    <Exec Command="&quot;$(Protobuf_ProtocFullPath)&quot; @$(IntermediateOutputPath)generator.args" StandardErrorImportance="low" />
+    <Touch Files="$(GeneratedDirectory)stamp" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="IncludeGeneratedCode" DependsOnTargets="RunGenerator" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Compile Include="$(GeneratedDirectory)**/*.cs" />
+      <FileWrites Include="$(GeneratedDirectory)**/*;$(IntermediateOutputPath)generator.args" />
+    </ItemGroup>
+  </Target>
+
+</Project>
