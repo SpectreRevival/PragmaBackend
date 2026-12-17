@@ -18,7 +18,7 @@ services:
     networks:
       - pragmabackend_net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d pragmabackend"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d pragmabackend"]
       interval: 3s
       timeout: 3s
       retries: 10

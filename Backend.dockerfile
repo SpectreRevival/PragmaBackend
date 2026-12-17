@@ -3,6 +3,7 @@ WORKDIR /app
 
 COPY ./PragmaBackend.slnx ./
 COPY ./BackendServer/BackendServer.csproj ./BackendServer/
+COPY ./Generator/Generator.csproj ./Generator/Generator.targets ./Generator/
 COPY ./Model/Model.csproj ./Model/
 COPY ./Packets/Packets.csproj ./Packets/
 COPY ./Tests/Tests.csproj ./Tests/
@@ -10,6 +11,7 @@ COPY ./Processors/Processors.csproj ./Processors/
 RUN dotnet restore
 
 COPY ./BackendServer ./BackendServer
+COPY ./Generator ./Generator
 COPY ./Model/ ./Model
 COPY ./Packets ./Packets
 COPY ./Tests ./Tests

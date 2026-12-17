@@ -16,6 +16,13 @@
 		<ProjectReference Include="..\Packets\Packets.csproj"></ProjectReference>
 	</ItemGroup>
 
+	<Import Project="..\Generator\Generator.targets" />
+
+	<ItemGroup>
+		<ModelProto Include="protos\*.proto" />
+		<PacketProto Include="..\Packets\*.proto" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<None Include="commands\**\*" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="defaults\**\*" CopyToOutputDirectory="PreserveNewest" />

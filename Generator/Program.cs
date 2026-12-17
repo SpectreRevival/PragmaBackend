@@ -1,0 +1,55 @@
+using Generator.Options;
+using Generator.Reading;
+using Generator.Writing;
+using Google.Protobuf;
+using Google.Protobuf.Compiler;
+using Google.Protobuf.Reflection;
+
+// A protoc plugin: protoc parses the files, sends them to our standard input, and writes the files we answer with.
+// Anything else written to standard output would break that, so problems go to standard error.
+
+ExtensionRegistry registry =
+[
+    OptionsExtensions.Packet, OptionsExtensions.Db,
+    OptionsExtensions.Table, OptionsExtensions.Composite, OptionsExtensions.PacketMessage, OptionsExtensions.NoPacket,
+    OptionsExtensions.PacketConstant, OptionsExtensions.PacketUnused, OptionsExtensions.DefaultsFile,
+    OptionsExtensions.DbEnum
+];
+using Stream input = Console.OpenStandardInput();
+CodeGeneratorRequest request = CodeGeneratorRequest.Parser.WithExtensionRegistry(registry).ParseFrom(input);
+
+Problems problems = new();
+List<FileDescriptorProto> requested = [.. request.ProtoFile.Where(file => request.FileToGenerate.Contains(file.Name))];
+ModelReader model = new(problems);
+model.Read([.. requested.Where(file => file.Package == "spectre")]);
+PacketCatalog packets = new(requested.Where(file => file.Package != "spectre"));
+Dictionary<ModelMessage, PacketMapping?> mappings = model.Messages.ToDictionary(message => message, message => PacketMapping.Create(message, packets, model.Messages, problems));
+
+if (problems.Any)
+{
+    problems.WriteTo(Console.Error);
+    return 1;
+}
+
+CodeGeneratorResponse response = new() { SupportedFeatures = (ulong)CodeGeneratorResponse.Types.Feature.Proto3Optional };
+void AddFile(string name, string content)
+{
+    response.File.Add(new CodeGeneratorResponse.Types.File { Name = name, Content = content });
+}
+
+string classNamespace = request.Parameter.Split(',').Single(option => option.StartsWith("namespace="))["namespace=".Length..];
+ClassWriter classes = new(classNamespace);
+foreach (ModelMessage message in model.Messages)
+{
+    AddFile($"{message.Name}.g.cs", classes.Write(message, mappings[message]));
+}
+foreach (ModelEnum type in model.Enums)
+{
+    AddFile($"{type.Name}.g.cs", classes.WriteEnum(type));
+}
+
+AddFile("GeneratedDatabase.g.cs", SchemaWriter.Write(classNamespace, model.Messages, model.Enums));
+
+using Stream output = Console.OpenStandardOutput();
+response.WriteTo(output);
+return 0;

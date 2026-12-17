@@ -1,0 +1,68 @@
+using Generator.Options;
+
+namespace Generator.Reading;
+
+public enum ValueKind
+{
+    Bool,
+    Int32,
+    Int64,
+    Double,
+    Text,
+    Id,
+    Time,
+    Message,
+    Enum
+}
+
+/// <summary>One of our classes, as described by a message in Model/protos.</summary>
+public sealed record ModelMessage
+{
+    public required string Name { get; init; }
+    public required SourceLocation Location { get; init; }
+    public required string? Table { get; init; }
+    public required string? Composite { get; init; }
+
+    /// <summary>Name of the message in Packets, or null if it is never sent.</summary>
+    public required string? PacketName { get; init; }
+    public required IReadOnlyList<PacketConstant> PacketConstants { get; init; }
+    public required IReadOnlyList<string> PacketUnused { get; init; }
+    public required string? DefaultsFile { get; init; }
+    public required IReadOnlyList<ModelField> Fields { get; init; }
+
+    public bool IsStored => Table != null || Composite != null;
+    public IEnumerable<ModelField> Keys => Fields.Where(f => f.IsKey);
+}
+
+public sealed record ModelField
+{
+    /// <summary>Name of the C# property.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Name in the .proto file, which is also the name of the column.</summary>
+    public required string Column { get; init; }
+    public required SourceLocation Location { get; init; }
+    public required ValueKind Kind { get; init; }
+
+    /// <summary>Name of the message or enum, for those kinds.</summary>
+    public required string? TypeName { get; init; }
+    public required bool IsRepeated { get; init; }
+
+    /// <summary>A map from text to text.</summary>
+    public required bool IsMap { get; init; }
+    public required bool IsOptional { get; init; }
+    public required bool IsKey { get; init; }
+    public required bool IsCounter { get; init; }
+
+    /// <summary>Where it is in the packet, or null if it is not sent.</summary>
+    public required string? PacketPath { get; init; }
+    public required bool IsLenient { get; init; }
+}
+
+public sealed record ModelEnum
+{
+    public required string Name { get; init; }
+    public required SourceLocation Location { get; init; }
+    public required string? DbName { get; init; }
+    public required IReadOnlyList<(string Name, int Number)> Values { get; init; }
+}

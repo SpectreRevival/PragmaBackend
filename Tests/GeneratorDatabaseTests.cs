@@ -1,0 +1,206 @@
+using FluentAssertions;
+using Model.Persistence;
+using Npgsql;
+using Tests.Generated;
+
+namespace Tests;
+
+/// <summary>Tests the table code generated for protos/Everything.proto against the database.</summary>
+[TestClass]
+public class GeneratorDatabaseTests
+{
+    private static Everything CreateRow()
+    {
+        Part part = new() { PartId = Guid.NewGuid(), Details = [new Detail { Text = "detail" }] };
+        return new Everything
+        {
+            Id = Guid.NewGuid(),
+            BigNumber = 9007199254740993,
+            NumberAsDouble = 1,
+            CreatedAt = DateTimeOffset.FromUnixTimeMilliseconds(1740507440512),
+            Tags = ["a"],
+            FriendIds = [Guid.NewGuid()],
+            Stats = new() { ["kills"] = "3" },
+            MainPart = part,
+            Parts = [part, part with { Details = [] }],
+            TeamId = Guid.NewGuid(),
+            LastPart = part,
+            Mood = Mood.Angry,
+            OtherMood = Mood.Calm,
+            Settings = part,
+            Viewed = true,
+            Note = "note",
+            Small = 2,
+            Enabled = true,
+            Bought = false,
+            Secret = "secret"
+        };
+    }
+
+    private static async Task<NpgsqlConnection> Connect()
+    {
+        return await PostgresDatabase.OpenConnectionAsync();
+    }
+
+    [TestMethod]
+    public async Task RowsCanBeReadBack()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        await row.Insert(connection);
+
+        Everything? read = await Everything.Retrieve(connection, row.Id);
+        read.Should().BeEquivalentTo(row);
+        Assert.IsTrue(read!.IsStored());
+    }
+
+    [TestMethod]
+    public async Task OptionalColumnsCanBeEmpty()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        row.TeamId = null;
+        row.LastPart = null;
+        await row.Insert(connection);
+
+        Everything read = (await Everything.Retrieve(connection, row.Id))!;
+        Assert.IsNull(read.TeamId);
+        Assert.IsNull(read.LastPart);
+    }
+
+    [TestMethod]
+    public async Task ChangesToDifferentColumnsAreAllKept()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        await row.Insert(connection);
+
+        Everything first = (await Everything.Retrieve(connection, row.Id))!;
+        Everything second = (await Everything.Retrieve(connection, row.Id))!;
+        first.Note = "changed by the first";
+        second.Tags = ["changed", "by the second"];
+        await first.Update(connection);
+        await second.Update(connection);
+
+        Everything read = (await Everything.Retrieve(connection, row.Id))!;
+        Assert.AreEqual("changed by the first", read.Note);
+        CollectionAssert.AreEqual(new[] { "changed", "by the second" }, read.Tags);
+    }
+
+    [TestMethod]
+    public async Task ChangingTheSameColumnTwiceIsAConflict()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        await row.Insert(connection);
+
+        Everything first = (await Everything.Retrieve(connection, row.Id))!;
+        Everything second = (await Everything.Retrieve(connection, row.Id))!;
+        first.Note = "first";
+        second.Note = "second";
+        await first.Update(connection);
+        await Assert.ThrowsExactlyAsync<RowConflictException>(() => second.Update(connection));
+        Assert.AreEqual("first", (await Everything.Retrieve(connection, row.Id))!.Note);
+    }
+
+    [TestMethod]
+    public async Task ChangesInsideListsAreSaved()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        await row.Insert(connection);
+
+        // changed in place, which a copy made when loading must not see
+        row.Tags[0] = "changed in place";
+        row.Stats["kills"] = "4";
+        row.Parts[0].Details[0] = new Detail { Text = "changed in place" };
+        await row.Update(connection);
+
+        Everything read = (await Everything.Retrieve(connection, row.Id))!;
+        Assert.AreEqual("changed in place", read.Tags[0]);
+        Assert.AreEqual("4", read.Stats["kills"]);
+        Assert.AreEqual("changed in place", read.Parts[0].Details[0].Text);
+    }
+
+    [TestMethod]
+    public async Task ModifyRetriesUntilItWins()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        await row.Insert(connection);
+
+        // ten writers each add one by reading and writing the same column; none of them may get lost
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
+        {
+            await using NpgsqlConnection own = await Connect();
+            await Everything.Modify(own, row.Id, r => r.Note += "x");
+        }));
+        Assert.AreEqual("note" + new string('x', 10), (await Everything.Retrieve(connection, row.Id))!.Note);
+    }
+
+    [TestMethod]
+    public async Task IncrementAddsInTheDatabase()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        await row.Insert(connection);
+
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(async _ =>
+        {
+            await using NpgsqlConnection own = await Connect();
+            await Everything.Increment(own, row.Id, bigNumber: 2, small: 1);
+        }));
+        Everything read = (await Everything.Retrieve(connection, row.Id))!;
+        Assert.AreEqual(9007199254740993 + 40, read.BigNumber);
+        Assert.AreEqual(22, read.Small);
+        Assert.IsFalse(await Everything.Increment(connection, Guid.NewGuid(), small: 1));
+    }
+
+    [TestMethod]
+    public async Task UpsertReplacesAndInsertDoesNot()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        await row.Upsert(connection);
+        Everything replacement = CreateRow();
+        replacement.Id = row.Id;
+        replacement.Note = "replaced";
+        await replacement.Upsert(connection);
+        Assert.AreEqual("replaced", (await Everything.Retrieve(connection, row.Id))!.Note);
+
+        await Assert.ThrowsAsync<PostgresException>(() => CreateRow().With(r => r.Id = row.Id).Insert(connection));
+    }
+
+    [TestMethod]
+    public async Task BulkWritesAndBatchesWork()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything[] rows = [CreateRow(), CreateRow()];
+        using (NpgsqlBinaryImporter importer = Everything.CreateBulkWriter(connection))
+        {
+            foreach (Everything row in rows)
+            {
+                await row.WriteToBulkWriter(importer);
+            }
+            await importer.CompleteAsync();
+        }
+        Everything batched = CreateRow();
+        await using NpgsqlBatch batch = new(connection);
+        batch.BatchCommands.Add(batched.CreateBatchSyncCommand().Single());
+        await batch.ExecuteNonQueryAsync();
+
+        foreach (Everything row in rows.Append(batched))
+        {
+            (await Everything.Retrieve(connection, row.Id)).Should().BeEquivalentTo(row);
+        }
+    }
+}
+
+internal static class RowExtensions
+{
+    public static T With<T>(this T row, Action<T> change)
+    {
+        change(row);
+        return row;
+    }
+}

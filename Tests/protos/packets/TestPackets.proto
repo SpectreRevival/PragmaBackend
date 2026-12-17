@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package TestPackets;
+
+message Everything {
+  string id = 1;
+  string bigNumber = 2;
+  double numberAsDouble = 3;
+  string createdAt = 4;
+  repeated string tags = 5;
+  repeated string friendIds = 6;
+  map<string, string> stats = 7;
+  Part mainPart = 8;
+  repeated Part parts = 9;
+  optional string teamId = 10;
+  optional Part lastPart = 11;
+  Mood mood = 12;
+  string moodText = 13;
+  string settings = 14;
+  Extra ext = 15;
+  string version = 16;
+  string notNeeded = 17;
+  double small = 18;
+  bool enabled = 19;
+  optional bool bought = 20;
+}
+
+enum Mood {
+  MOOD_CALM = 0;
+  MOOD_ANGRY = 1;
+}
+
+message Part {
+  string partId = 1;
+  repeated Detail details = 2;
+}
+
+message Detail {
+  string text = 1;
+}
+
+message Extra {
+  bool viewed = 1;
+  oneof data {
+    ExtraDetails details = 2;
+    string other = 3;
+  }
+}
+
+message ExtraDetails {
+  string note = 1;
+}

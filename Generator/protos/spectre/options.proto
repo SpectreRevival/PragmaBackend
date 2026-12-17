@@ -1,0 +1,66 @@
+// The rules you can put in the files in Model/protos. See Generator/README.md for an introduction.
+syntax = "proto3";
+
+package spectre;
+
+import "google/protobuf/descriptor.proto";
+
+option csharp_namespace = "Generator.Options";
+
+// Field type for ids. It becomes a Guid, and text in packets.
+// For times use google.protobuf.Timestamp. It becomes a DateTimeOffset, and unix milliseconds in packets.
+message Uuid {
+}
+
+// How a field is sent. Without it, player_id is sent as playerId.
+message Packet {
+  // Name in the packet if it is different. Can be a path into nested messages, such as "ext.viewed".
+  string name = 1;
+  // The field is never sent.
+  bool omit = 2;
+  // Empty or unreadable text is accepted and becomes the empty value. Without it, reading the packet fails.
+  bool lenient = 3;
+}
+
+message Db {
+  // Part of the primary key.
+  bool key = 1;
+  // A number that several writers add to. Generates a parameter in Increment, which adds in the database.
+  bool counter = 2;
+}
+
+// A packet field that always has the same value and is not stored.
+message PacketConstant {
+  string name = 1;
+  oneof value {
+    string text = 2;
+    double number = 3;
+    bool flag = 4;
+  }
+}
+
+extend google.protobuf.FieldOptions {
+  Packet packet = 50000;
+  Db db = 50001;
+}
+
+extend google.protobuf.MessageOptions {
+  // Stored in this table.
+  string table = 50000;
+  // Stored inside a column of a table, as this composite type.
+  string composite = 50001;
+  // Name of the message in Packets if it is different.
+  string packet_message = 50002;
+  // Never sent or received, so there is no message in Packets.
+  bool no_packet = 50003;
+  repeated PacketConstant packet_constant = 50004;
+  // Packet fields that we neither fill in nor read.
+  repeated string packet_unused = 50005;
+  // File in Model/defaults with the values of a new row. Generates CreateDefault.
+  string defaults_file = 50006;
+}
+
+extend google.protobuf.EnumOptions {
+  // Name of the enum type in the database.
+  string db_enum = 50000;
+}

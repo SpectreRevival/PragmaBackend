@@ -63,7 +63,7 @@ public class TestEnvironment
             Console.WriteLine("Backend not healthy yet, waiting...");
         }
         Console.WriteLine("got healthy status, initializing connection to test db");
-        PostgresDatabase.InstantiateDatabase(config);
+        PostgresDatabase.InstantiateDatabase(config, Generated.GeneratedDatabase.Schema);
         Console.WriteLine("db connection established, running tests");
         AssertionConfiguration.Current.Equivalency.Modify(options => options
     .Using<DateTimeOffset?>(ctx =>
