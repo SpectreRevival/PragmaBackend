@@ -41,6 +41,16 @@ public class SignupTests
         }
     }
 
+    [TestMethod]
+    public async Task SigningUpTwiceAtOnceCreatesOneSetOfItems()
+    {
+        Guid[] players = await Task.WhenAll(SignUp(37), SignUp(37), SignUp(37));
+        Assert.HasCount(1, players.Distinct());
+        await AssertHasExactlyTheDefaultItems(players[0]);
+        Assert.AreEqual(2L, await Count("SELECT count(*) FROM weapon_loadouts WHERE player_id = @player", players[0]));
+        Assert.AreEqual(2L, await Count("SELECT count(*) FROM outfit_loadouts WHERE player_id = @player", players[0]));
+    }
+
     private static async Task AssertHasExactlyTheDefaultItems(Guid player)
     {
         DefaultInventory defaults = DefaultInventory.Get();
