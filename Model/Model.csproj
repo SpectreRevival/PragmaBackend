@@ -16,10 +16,13 @@
 		<ProjectReference Include="..\Packets\Packets.csproj"></ProjectReference>
 	</ItemGroup>
 
+	<PropertyGroup>
+		<RpcNamesFile>..\BackendServer\resources\rpctypes.json</RpcNamesFile>
+	</PropertyGroup>
 	<Import Project="..\Generator\Generator.targets" />
 
 	<ItemGroup>
-		<ModelProto Include="protos\*.proto" />
+		<ModelProto Include="protos\**\*.proto" />
 		<PacketProto Include="..\Packets\*.proto" />
 	</ItemGroup>
 

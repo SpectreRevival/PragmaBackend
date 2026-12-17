@@ -1,7 +1,10 @@
 <!--
   Runs the generator before compiling. Import it and add:
-    ModelProto   the files that describe our own classes
+    ModelProto   the files that describe our own classes and rpcs
     PacketProto  the packets they are converted to and from
+  Optional properties:
+    GeneratedNamespace  namespace of the generated classes
+    RpcNamesFile        rpctypes.json, to check that every rpc is one the game knows
 -->
 <Project>
 
@@ -29,7 +32,7 @@
   </Target>
 
   <Target Name="RunGenerator" Condition="'$(SkipGenerator)' != 'true'"
-          Inputs="@(ModelProto);@(PacketProto);$(GeneratorDirectory)protos/spectre/options.proto;$(GeneratorDirectory)bin/$(Configuration)/net10.0/Generator.dll;$(MSBuildProjectFullPath)"
+          Inputs="@(ModelProto);@(PacketProto);$(RpcNamesFile);$(GeneratorDirectory)protos/spectre/options.proto;$(GeneratorDirectory)bin/$(Configuration)/net10.0/Generator.dll;$(MSBuildProjectFullPath)"
           Outputs="$(IntermediateOutputPath)generated/stamp">
     <ItemGroup>
       <GeneratorArgument Include="--proto_path=." />
@@ -38,6 +41,7 @@
       <GeneratorArgument Include="--proto_path=$(Protobuf_StandardImportsPath)" />
       <GeneratorArgument Include="--plugin=protoc-gen-spectre=$(GeneratorExecutable)" />
       <GeneratorArgument Include="--spectre_opt=namespace=$(GeneratedNamespace)" />
+      <GeneratorArgument Include="--spectre_opt=rpc_names=$([System.IO.Path]::GetFullPath('$(RpcNamesFile)'))" Condition="'$(RpcNamesFile)' != ''" />
       <GeneratorArgument Include="--spectre_out=$(GeneratedDirectory)" />
       <!-- our files are named by their path, because packets often have the same file name -->
       <GeneratorArgument Include="@(ModelProto->'%(Identity)'->Replace('\', '/'))" />
