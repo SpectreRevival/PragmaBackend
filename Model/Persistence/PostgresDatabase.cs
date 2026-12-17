@@ -13,7 +13,6 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
     private static PostgresDatabase? inst;
     private static readonly ConcurrentDictionary<string, string> CommandTextCache = new();
     private readonly IConfiguration config;
-    private readonly NpgsqlConnection _connection;
 
     public PostgresDatabase(IConfiguration config)
     {
@@ -92,16 +91,6 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
         builder.MapComposite<ClientMessageSender>("clientmessagesender");
         builder.MapComposite<OverrideInput>("overrideinput");
         _dataSource = builder.Build();
-        if (connectTimeout == 0)
-        {
-            _connection = _dataSource.OpenConnection();
-        }
-        else
-        {
-            CancellationTokenSource src = new(TimeSpan.FromSeconds(connectTimeout));
-            ValueTask<NpgsqlConnection> openConnectionTask = _dataSource.OpenConnectionAsync(src.Token);
-            _connection = openConnectionTask.ConfigureAwait(true).GetAwaiter().GetResult();
-        }
     }
 
     public NpgsqlDataSource GetRaw()
@@ -129,11 +118,6 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
         return inst != null;
     }
 
-    public static NpgsqlConnection GetActiveConnection()
-    {
-        return Get()._connection;
-    }
-
     /** 
      * @brief Loads a SQL command from a path relative to the commands base directory
      */
@@ -150,14 +134,15 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
         return sqlCommandText;
     }
 
-    public static NpgsqlBinaryImporter LoadBinaryImporter(string relPath)
+    /// <summary>Starts a bulk import. Disposing the importer does not close the connection, so the caller has to.</summary>
+    public static NpgsqlBinaryImporter LoadBinaryImporter(NpgsqlConnection connection, string relPath)
     {
-        return Get().GetRaw().OpenConnection().BeginBinaryImport(LoadCommandAsString(relPath));
+        return connection.BeginBinaryImport(LoadCommandAsString(relPath));
     }
 
-    public static NpgsqlBinaryExporter LoadBinaryExporter(string relPath)
+    public static ValueTask<NpgsqlConnection> OpenConnectionAsync()
     {
-        return Get().GetRaw().OpenConnection().BeginBinaryExport(LoadCommandAsString(relPath));
+        return Get().GetRaw().OpenConnectionAsync();
     }
 
     public static NpgsqlCommand LoadCommandFromFile(string relPath)

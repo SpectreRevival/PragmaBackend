@@ -238,8 +238,8 @@ public record class PlayerMatchmakingData : IDatabaseSyncableDefault<PlayerMatch
         await importer.WriteAsync(MapHistory);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/player_matchmaking_data.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/player_matchmaking_data.sql");
     }
 }

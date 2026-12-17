@@ -113,9 +113,8 @@ public record class BattlepassData : IDatabaseSyncableDefault<BattlepassData, Gu
         await importer.WriteAsync(BattlepassLevel);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.GetActiveConnection().BeginBinaryImport(
-            PostgresDatabase.LoadCommandAsString("binarywriter/battlepass_data.sql"));
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/battlepass_data.sql");
     }
 }

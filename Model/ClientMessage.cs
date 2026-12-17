@@ -225,8 +225,8 @@ public record class ClientMessage : IDatabaseSyncable<ClientMessage, Guid>, IEqu
         await importer.WriteAsync(ExpirationTime);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/client_messages.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/client_messages.sql");
     }
 }

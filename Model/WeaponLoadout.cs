@@ -276,8 +276,8 @@ public record class WeaponLoadout : IDatabaseSyncableDefault<WeaponLoadout, Guid
         await importer.WriteAsync(Melee);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/weapon_loadout.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/weapon_loadout.sql");
     }
 }

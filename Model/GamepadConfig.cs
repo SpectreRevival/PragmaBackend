@@ -335,8 +335,8 @@ public record class GamepadConfig : VersionedData, IDatabaseSyncableDefault<Game
         await importer.WriteAsync(Version);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/gamepad_config.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/gamepad_config.sql");
     }
 }

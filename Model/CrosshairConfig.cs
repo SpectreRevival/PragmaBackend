@@ -239,8 +239,8 @@ public record class CrosshairConfig : VersionedData, IDatabaseSyncableDefault<Cr
         await importer.WriteAsync(Version);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/crosshair_config.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/crosshair_config.sql");
     }
 }

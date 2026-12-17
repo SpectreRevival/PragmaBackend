@@ -268,8 +268,8 @@ public record class ProfileData : IDatabaseSyncableDefault<ProfileData, Guid>, I
         await importer.WriteAsync(GamesRemainingUntilCrewJoin);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/profile_data.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/profile_data.sql");
     }
 }

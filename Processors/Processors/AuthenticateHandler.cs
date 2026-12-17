@@ -404,42 +404,46 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
             : reader.GetGuid(0);
     }
 
+    private static async Task BulkInsert<T>(NpgsqlConnection connection, IEnumerable<T> rows) where T : IBulkWriteable
+    {
+        // a connection can only run one import at a time, so it has to be finished and disposed here
+        using NpgsqlBinaryImporter importer = T.CreateBulkWriter(connection);
+        foreach (T row in rows)
+        {
+            await row.WriteToBulkWriter(importer);
+        }
+        await importer.CompleteAsync();
+    }
+
     private static async Task<Model.ProfileData> CreateNewPlayerFromSteamId(string steamId)
     {
         NpgsqlBatch batch = PostgresDatabase.CreateBatch();
         Guid playerId = PlayerIdFromSteamId(steamId);
-        using var stackableBulkWriter = Model.StackableItem.CreateBulkWriter();
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         foreach (Model.StackableItem stackableItem in DefaultInventory.Get().StackableItems)
         {
             stackableItem.InstanceId = Guid.NewGuid();
             stackableItem.OwningPlayerId = playerId;
-            await stackableItem.WriteToBulkWriter(stackableBulkWriter);
         }
-        await stackableBulkWriter.CompleteAsync();
-        using var instancedItemWriter = Model.CustomizedInstancedItem.CreateBulkWriter();
+        await BulkInsert(connection, DefaultInventory.Get().StackableItems);
         foreach (CustomizedInstancedItem customizedInstancedItem in DefaultInventory.Get().CustomizedInstancedItems)
         {
             customizedInstancedItem.InstanceId = Guid.NewGuid();
             customizedInstancedItem.OwningPlayerId = playerId;
-            await customizedInstancedItem.WriteToBulkWriter(instancedItemWriter);
         }
-        await instancedItemWriter.CompleteAsync();
-        using var progressionItemWriter = Model.ProgressionTrackingItem.CreateBulkWriter();
+        await BulkInsert(connection, DefaultInventory.Get().CustomizedInstancedItems);
         foreach (ProgressionTrackingItem progressionTrackerItem in DefaultInventory.Get().ProgresionTrackingItems)
         {
             progressionTrackerItem.InstanceId = Guid.NewGuid();
             progressionTrackerItem.OwningPlayerId = playerId;
-            await progressionTrackerItem.WriteToBulkWriter(progressionItemWriter);
         }
-        await progressionItemWriter.CompleteAsync();
-        using var sponsorUnlockItemWriter = Model.SponsorUnlockTrackerItem.CreateBulkWriter();
+        await BulkInsert(connection, DefaultInventory.Get().ProgresionTrackingItems);
         foreach (SponsorUnlockTrackerItem sponsorTrackerItem in DefaultInventory.Get().SponsorUnlockItems)
         {
             sponsorTrackerItem.InstanceId = Guid.NewGuid();
             sponsorTrackerItem.OwningPlayerId = playerId;
-            await sponsorTrackerItem.WriteToBulkWriter(sponsorUnlockItemWriter);
         }
-        await sponsorUnlockItemWriter.CompleteAsync();
+        await BulkInsert(connection, DefaultInventory.Get().SponsorUnlockItems);
         Model.BattlepassData bpData = Model.BattlepassData.CreateDefault(playerId);
         bpData.AddSyncToBatch(batch);
         Model.ColorVisionConfig colorVisionConfig = Model.ColorVisionConfig.CreateDefault(playerId);

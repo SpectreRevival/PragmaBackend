@@ -220,8 +220,8 @@ public record class Party : VersionedData, IDatabaseSyncable<Party, Guid>, IEqua
         await importer.WriteAsync(CrossplayPlatform);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/party.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/party.sql");
     }
 }

@@ -200,8 +200,8 @@ public record class ColorVisionConfig : VersionedData, IDatabaseSyncableDefault<
         await importer.WriteAsync(Version);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/color_vision_config.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/color_vision_config.sql");
     }
 }

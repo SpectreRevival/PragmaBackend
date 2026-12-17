@@ -104,8 +104,8 @@ public record class LegacySeasonData : IDatabaseSyncableDefault<LegacySeasonData
         await importer.WriteAsync(CurrentSoloRank);
     }
 
-    public static NpgsqlBinaryImporter CreateBulkWriter()
+    public static NpgsqlBinaryImporter CreateBulkWriter(NpgsqlConnection connection)
     {
-        return PostgresDatabase.LoadBinaryImporter("binarywriter/legacy_season_data.sql");
+        return PostgresDatabase.LoadBinaryImporter(connection, "binarywriter/legacy_season_data.sql");
     }
 }
