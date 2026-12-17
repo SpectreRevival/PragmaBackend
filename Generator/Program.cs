@@ -21,6 +21,8 @@ Problems problems = new();
 List<FileDescriptorProto> requested = [.. request.ProtoFile.Where(file => request.FileToGenerate.Contains(file.Name))];
 ModelReader model = new(problems);
 model.Read([.. requested.Where(file => file.Package == "spectre")]);
+PacketCatalog packets = new(requested.Where(file => file.Package != "spectre"));
+Dictionary<ModelMessage, PacketMapping?> mappings = model.Messages.ToDictionary(message => message, message => PacketMapping.Create(message, packets, model.Messages, problems));
 
 if (problems.Any)
 {
