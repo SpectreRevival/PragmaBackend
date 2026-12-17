@@ -96,6 +96,8 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
         profile.PlayerFlags = (int)Math.Round(packetData.PlayerFlags);
 
         Model.PlayerConfig playerCfg = Model.PlayerConfig.FromPacket(packetData.Data, playerId);
+        // this unlocks ranked, so it is up to the server. the client always sends it back, modified or not.
+        playerCfg.UnlockAllPlayModes = (await Model.PlayerConfig.RetrieveFromDatabase(playerId))?.UnlockAllPlayModes ?? false;
         await playerCfg.SyncToDatabase();
         await Model.CrosshairConfig.FromPacket(packetData.Data.CrosshairConfig, playerId).SyncToDatabase();
         await Model.SubtitleUserSettings.FromPacket(packetData.Data.SubtitleUserSettings, playerId).SyncToDatabase();

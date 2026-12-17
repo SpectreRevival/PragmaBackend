@@ -55,6 +55,19 @@ public class OwnershipTests
     }
 
     [TestMethod]
+    public async Task PlayersCannotUnlockRankedByThemselves()
+    {
+        (TestPlayer victim, TestPlayer attacker) = await Connect();
+        await using TestPlayer v = victim;
+        await using TestPlayer a = attacker;
+
+        await attacker.SendAsync("MtnPlayerDataServiceRpc.SavePlayerDataForClientV1Request",
+            await SaveRequest(attacker, settings => settings["unlockAllPlayModes"] = true));
+
+        Assert.IsFalse((await PlayerConfig.RetrieveFromDatabase(attacker.PlayerId))!.UnlockAllPlayModes);
+    }
+
+    [TestMethod]
     [DataRow("MtnLoadoutServiceRpc.FetchPlayerWeaponLoadoutsV1Request", "weaponLoadoutData", "MtnLoadoutServiceRpc.SaveWeaponLoadoutV1Request", "weapon_loadouts")]
     [DataRow("MtnLoadoutServiceRpc.FetchPlayerOutfitLoadoutsV1Request", "loadouts", "MtnLoadoutServiceRpc.SaveOutfitLoadoutV1Request", "outfit_loadouts")]
     public async Task LoadoutsCannotBeOverwrittenByOthers(string fetchRpc, string listField, string saveRpc, string table)
