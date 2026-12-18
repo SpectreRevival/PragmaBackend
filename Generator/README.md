@@ -103,6 +103,8 @@ await row.Update(connection);
 ```
 
 - `Retrieve`: loads a row, or returns null.
+- `RetrieveForUpdate`: the same, and locks the row until the transaction ends, so others changing it wait.
+- `Delete(connection, key)`: removes a row, and says whether there was one.
 - `RetrieveWhere(connection, "owning_player_id = $1", playerId)`: loads every row that matches. Pass values as
   parameters, never inside the condition.
 - `Insert`: adds a row, and fails if one with the same key exists.

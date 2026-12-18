@@ -23,9 +23,23 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
         return stored != null;
     }
 
-    public static async Task<TRow?> Retrieve(NpgsqlConnection connection, TKey key)
+    public static Task<TRow?> Retrieve(NpgsqlConnection connection, TKey key)
     {
-        await using NpgsqlCommand command = new(Table.SelectSql, connection);
+        return Retrieve(connection, key, Table.SelectSql);
+    }
+
+    /// <summary>
+    /// Loads the row and locks it until the transaction ends: anyone else locking or changing it waits until then.
+    /// Only inside a transaction.
+    /// </summary>
+    public static Task<TRow?> RetrieveForUpdate(NpgsqlConnection connection, TKey key)
+    {
+        return Retrieve(connection, key, Table.SelectSql + " FOR UPDATE");
+    }
+
+    private static async Task<TRow?> Retrieve(NpgsqlConnection connection, TKey key, string sql)
+    {
+        await using NpgsqlCommand command = new(sql, connection);
         Table.AddKey(command.Parameters, key);
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
         if (!await reader.ReadAsync())
