@@ -12,8 +12,12 @@ public interface ISessionConnection
     /// <summary>The backend the connection is for, GAME or SOCIAL, as its token says.</summary>
     string BackendType { get; }
 
-    /// <summary>Queues the notification without waiting. False if the connection is closed or too far behind.</summary>
-    bool TrySendNotification(SpectreRpcType type, string payload);
+    /// <summary>
+    /// Queues the notification without waiting. False if the connection is closed or too far behind. afterReceived
+    /// runs once the client has sent something after it was written, which shows the client was still reading it; if
+    /// the connection ends first, it never runs.
+    /// </summary>
+    bool TrySendNotification(SpectreRpcType type, string payload, Func<Task>? afterReceived = null);
 
     /// <summary>Closes the connection, because the player opened a newer one for the same backend.</summary>
     void CloseReplaced();
@@ -52,11 +56,14 @@ public static class SessionManager
         {
             pending.Cancel();
         }
+        // what was sent while they were away
+        _ = ReliableNotifications.DeliverPendingAsync(connection.PlayerId);
     }
 
     /// <summary>Returns true if that was the player's last connection. A connection that was replaced changes nothing.</summary>
     public static bool Unregister(ISessionConnection connection)
     {
+        ReliableNotifications.Release(connection);
         if (!ConnectionsByPlayer.TryGetValue(connection.PlayerId, out ConcurrentDictionary<string, ISessionConnection>? connections)
             || !connections.TryRemove(new KeyValuePair<string, ISessionConnection>(connection.BackendType, connection)))
         {
@@ -144,9 +151,32 @@ public static class SessionManager
         return Task.FromResult(delivered);
     }
 
-    public static Task<bool> SendToPlayerAsync(Guid playerId, WebsocketNotification notification)
+    /// <summary>A reliable notification is stored first, and sent when the player is connected; see ReliableNotifications.</summary>
+    public static async Task<bool> SendToPlayerAsync(Guid playerId, WebsocketNotification notification)
     {
-        return SendToPlayerAsync(playerId, notification.GetRpcType(), notification.GetData());
+        if (notification.Reliable)
+        {
+            await ReliableNotifications.SendAsync(playerId, notification);
+            return true;
+        }
+        return await SendToPlayerAsync(playerId, notification.GetRpcType(), notification.GetData());
+    }
+
+    /// <summary>
+    /// The one connection a reliable notification is sent on, so it arrives once: the one of its service's backend,
+    /// or while that is not known, the GAME connection if there is one.
+    /// </summary>
+    internal static ISessionConnection? ReliableTarget(Guid playerId, SpectreRpcType type)
+    {
+        if (!ConnectionsByPlayer.TryGetValue(playerId, out ConcurrentDictionary<string, ISessionConnection>? connections))
+        {
+            return null;
+        }
+        if (BackendOfService.TryGetValue(ServiceOf(type), out string? backend))
+        {
+            return connections.TryGetValue(backend, out ISessionConnection? connection) ? connection : null;
+        }
+        return connections.TryGetValue("GAME", out ISessionConnection? game) ? game : connections.Values.FirstOrDefault();
     }
 
     /// <summary>The service of a request or notification type: PartyRpc for PartyRpc.CreateV1Request.</summary>

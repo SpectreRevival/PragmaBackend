@@ -36,11 +36,19 @@ public abstract class RpcProcessor<TRequest, TResponse> : WebsocketPacketProcess
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         RpcResult result = await Run(Packet.RequestPayload.ToJsonString(), ConnectionHandler);
-        WebsocketNotification[] toSender = [.. result.Notifications.Where(n => n.Player == ConnectionHandler.PlayerId).Select(n => n.Notification)];
-        Func<Task>[] toOthers = [.. result.Notifications
-            .Where(n => n.Player != ConnectionHandler.PlayerId)
-            .Select(n => (Func<Task>)(() => SessionManager.SendToPlayerAsync(n.Player, n.Notification)))];
-        return SpectreWebsocketMessage.From(result.Response, toSender, toOthers);
+        WebsocketNotification[] toSender = [.. result.Notifications
+            .Where(n => n.Player == ConnectionHandler.PlayerId && !n.Notification.Reliable).Select(n => n.Notification)];
+        Func<Task>[] afterResponse =
+        [
+            .. result.Notifications
+                .Where(n => n.Player != ConnectionHandler.PlayerId && !n.Notification.Reliable)
+                .Select(n => (Func<Task>)(() => SessionManager.SendToPlayerAsync(n.Player, n.Notification.GetRpcType(), n.Notification.GetData()))),
+            // reliable ones were stored with the change; send what each player has waiting
+            .. result.Notifications
+                .Where(n => n.Notification.Reliable).Select(n => n.Player).Distinct()
+                .Select(player => (Func<Task>)(() => ReliableNotifications.DeliverPendingAsync(player)))
+        ];
+        return SpectreWebsocketMessage.From(result.Response, toSender, afterResponse);
     }
 
     /// <summary>Handles one request without a socket. Public for tests.</summary>

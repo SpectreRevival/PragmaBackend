@@ -62,3 +62,17 @@ message PlayerParty {
   Uuid player_id = 1 [(db).key = true];
   Uuid party_id = 2;
 }
+
+// An invitation to a party, waiting for the invitee's answer. Stored, as the notification that announces it is
+// reliable: it may reach the invitee after a restart. The foreign key that removes the invitations of a deleted party
+// is in commands/init/1/PartyInviteForeignKey.sql.
+message PartyInvite {
+  option (table) = "party_invites";
+  option (no_packet) = true;
+
+  Uuid invite_id = 1 [(db).key = true];
+  Uuid party_id = 2;
+  Uuid inviter_player_id = 3;
+  Uuid invitee_player_id = 4;
+  string blob = 5;
+}

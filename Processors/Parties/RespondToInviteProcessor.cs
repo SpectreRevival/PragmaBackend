@@ -27,15 +27,7 @@ public class RespondToInviteProcessor : WebsocketPacketProcessor, IWebsocketPack
 
         Guid inviteId = Guid.Parse(inviteIdString);
         bool accepted = PartyRequests.ReadBoolField(Packet.RequestPayload, false, "accepted", "accept", "bAccept");
-        if (!PartyInvites.Pending.TryRemove(inviteId, out PartyInvites.PendingPartyInvite? invite))
-        {
-            throw new InvalidDataException($"No pending party invite found for id {inviteId}");
-        }
-
-        if (invite.InviteePlayerId != ConnectionHandler.PlayerId)
-        {
-            throw new InvalidDataException($"Player {ConnectionHandler.PlayerId} cannot respond to invite {inviteId}");
-        }
+        Model.PartyInvite invite = await PartyInvites.TakeAsync(inviteId, ConnectionHandler.PlayerId);
 
         JsonObject responseNotification = new()
         {
@@ -43,15 +35,14 @@ public class RespondToInviteProcessor : WebsocketPacketProcessor, IWebsocketPack
             ["accepted"] = accepted,
             ["inviteeInfo"] = await PartyJson.CreatePlayerInfoJson(ConnectionHandler.PlayerId)
         };
+        // the inviter hears the answer even if they are offline now
+        WebsocketNotification answer = new(responseNotification, PartyInvites.InviteResponseNotificationType) { Reliable = true };
 
         if (!accepted)
         {
             return SpectreWebsocketMessage.From(new JsonObject(), postResponseActions:
             [
-                async () => await SessionManager.SendToPlayerAsync(
-                    invite.InviterPlayerId,
-                    PartyInvites.InviteResponseNotificationType,
-                    responseNotification.ToJsonString())
+                async () => await SessionManager.SendToPlayerAsync(invite.InviterPlayerId, answer)
             ]);
         }
 
@@ -60,10 +51,7 @@ public class RespondToInviteProcessor : WebsocketPacketProcessor, IWebsocketPack
         string partyJson = await PartyJson.BuildPartyJson(party);
         return SpectreWebsocketMessage.From(partyJson, postResponseActions:
         [
-            async () => await SessionManager.SendToPlayerAsync(
-                invite.InviterPlayerId,
-                PartyInvites.InviteResponseNotificationType,
-                responseNotification.ToJsonString()),
+            async () => await SessionManager.SendToPlayerAsync(invite.InviterPlayerId, answer),
             async () => await PartyJson.NotifyOtherMembersBestEffort(party, ConnectionHandler.PlayerId, partyJson)
         ]);
     }

@@ -18,8 +18,8 @@ public class DatabaseSyncTest()
             .Where(t => t.IsClass && !t.IsAbstract)
             .Where(t => t.GetInterfaces()
             .Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == interfaceType))
-            // a membership needs its party to exist (foreign key); PartyServiceTests covers it
-            .Where(t => t != typeof(PlayerParty))
+            // memberships and invitations need their party to exist (foreign key); PartyMembershipTests and NotificationRoutingTests cover them
+            .Where(t => t != typeof(PlayerParty) && t != typeof(PartyInvite))
             .ToList();
         foreach (Type implementingType in implementingTypes)
         {

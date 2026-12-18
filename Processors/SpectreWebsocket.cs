@@ -26,7 +26,9 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
     private static readonly int MAX_BUFFER_SIZE = 32 * 1024 * 1024;
 
     /// <summary>What is sent, in order. One writer sends it, so a slow client never holds up whoever sends to it.</summary>
-    private sealed record Outgoing(string Body, SpectreRpcType? NotificationType = null, string? Payload = null);
+    private sealed record Outgoing(string Body, SpectreRpcType? NotificationType = null, string? Payload = null, Func<Task>? AfterReceived = null);
+    // sent, and waiting for the client to send something after them: see TrySendNotification
+    private readonly ConcurrentQueue<Func<Task>> awaitingReceipt = new();
     private readonly Channel<Outgoing> outbox = Channel.CreateBounded<Outgoing>(
         new BoundedChannelOptions(MaxQueuedMessages) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
 
@@ -99,9 +101,9 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
         Socket.Abort();
     }
 
-    public bool TrySendNotification(SpectreRpcType type, string payload)
+    public bool TrySendNotification(SpectreRpcType type, string payload, Func<Task>? afterReceived = null)
     {
-        return Enqueue(new Outgoing("\"notification\":{\"type\":\"" + type.ToString() + "\",\"payload\":" + payload + "}}", type, payload));
+        return Enqueue(new Outgoing("\"notification\":{\"type\":\"" + type.ToString() + "\",\"payload\":" + payload + "}}", type, payload, afterReceived));
     }
 
     /// <summary>Queues a notification for this connection; it is sent after everything queued before it.</summary>
@@ -150,6 +152,10 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
                 {
                     TraceNotification(message.NotificationType.ToString(), sequence, message.Payload!);
                 }
+                if (message.AfterReceived is not null)
+                {
+                    awaitingReceipt.Enqueue(message.AfterReceived);
+                }
             }
         }
         catch (Exception ex)
@@ -157,6 +163,27 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
             // whatever went wrong, nothing more can be sent, so the connection ends and the receive loop with it
             Log.Warning("Stopped sending to player {PlayerId}: {Message}", PlayerId, ex.Message);
             Socket.Abort();
+        }
+    }
+
+    /// <summary>The client sent something, so what was sent to it before was read by a live connection.</summary>
+    private void ConfirmReceived()
+    {
+        while (awaitingReceipt.TryDequeue(out Func<Task>? afterReceived))
+        {
+            _ = RunAfterReceivedAsync(afterReceived);
+        }
+    }
+
+    private async Task RunAfterReceivedAsync(Func<Task> afterReceived)
+    {
+        try
+        {
+            await afterReceived();
+        }
+        catch (Exception ex)
+        {
+            Log.Warning("After sending to player {PlayerId}: {Message}", PlayerId, ex.Message);
         }
     }
 
@@ -183,6 +210,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
                     memStream.Write(recv, 0, result.Count);
                 } while (!result.EndOfMessage);
                 memStream.Seek(0, SeekOrigin.Begin);
+                ConfirmReceived();
                 if (result.MessageType == WebSocketMessageType.Text)
                 {
                     string rawText = Encoding.UTF8.GetString(memStream.ToArray());

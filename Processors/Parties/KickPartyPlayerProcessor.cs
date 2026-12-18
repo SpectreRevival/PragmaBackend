@@ -54,8 +54,9 @@ public class KickPartyPlayerProcessor : WebsocketPacketProcessor, IWebsocketPack
             ["partyId"] = partyIdString,
             ["removalReason"] = "KICKED"
         };
+        // the kicked player learns it even if they are offline now
         await SessionManager.SendToPlayerAsync(targetId,
-            new SpectreRpcType("PartyRpc.RemovedV1Notification"), removedNotif.ToJsonString());
+            new WebsocketNotification(removedNotif, new SpectreRpcType("PartyRpc.RemovedV1Notification")) { Reliable = true });
 
         Model.Party updated = await PartyStore.GetOrThrow(partyId);
         return await PartyJson.CreatePartyMessage(updated);

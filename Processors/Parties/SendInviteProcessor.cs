@@ -39,8 +39,6 @@ public class SendInviteProcessor : WebsocketPacketProcessor, IWebsocketPacketPro
             blob = PartyRequests.ReadStringField(extData, "blob") ?? "";
         }
 
-        PartyInvites.Pending[inviteId] =
-            new PartyInvites.PendingPartyInvite(inviteId, partyId, ConnectionHandler.PlayerId, inviteeId, blob);
         JsonObject response = new() { ["inviteId"] = inviteId.ToString() };
 
         JsonObject notification = new()
@@ -51,12 +49,26 @@ public class SendInviteProcessor : WebsocketPacketProcessor, IWebsocketPacketPro
             ["extPartyInviteData"] = new JsonObject { ["blob"] = blob }
         };
 
+        // the invitation and the notification that announces it are stored together, and it reaches the invitee
+        // whenever they are connected
+        WebsocketNotification received = new(notification, PartyInvites.InviteReceivedNotificationType) { Reliable = true };
+        await PartyStore.InTransaction(async connection =>
+        {
+            await new Model.PartyInvite
+            {
+                InviteId = inviteId,
+                PartyId = partyId,
+                InviterPlayerId = ConnectionHandler.PlayerId,
+                InviteePlayerId = inviteeId,
+                Blob = blob
+            }.Insert(connection);
+            await ReliableNotifications.Store(connection, inviteeId, received);
+            return true;
+        });
+
         return SpectreWebsocketMessage.From(response, postResponseActions:
         [
-            async () => await SessionManager.SendToPlayerAsync(
-                inviteeId,
-                PartyInvites.InviteReceivedNotificationType,
-                notification.ToJsonString())
+            () => ReliableNotifications.DeliverPendingAsync(inviteeId)
         ]);
     }
 }

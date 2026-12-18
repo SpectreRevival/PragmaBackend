@@ -1,3 +1,5 @@
+using Model.Persistence;
+using Npgsql;
 using Processors;
 using Processors.Sessions;
 
@@ -14,9 +16,15 @@ public class SessionManagerTests
         public List<string> Received { get; } = [];
         public bool Closed { get; private set; }
 
-        public bool TrySendNotification(SpectreRpcType type, string payload)
+        public List<Task> AfterSent { get; } = [];
+
+        public bool TrySendNotification(SpectreRpcType type, string payload, Func<Task>? afterSent = null)
         {
             Received.Add(type.ToString());
+            if (afterSent is not null)
+            {
+                AfterSent.Add(afterSent());
+            }
             return true;
         }
 
@@ -109,5 +117,48 @@ public class SessionManagerTests
         await Task.Delay(1500);
         Assert.AreEqual(0, earlier);
         Assert.AreEqual(1, later);
+    }
+
+    private static async Task<int> StoredFor(Guid player)
+    {
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        return (await Model.PendingNotification.RetrieveWhere(connection, "player_id = $1", player)).Count;
+    }
+
+    [TestMethod]
+    public async Task ReliableNotificationsWaitForTheNextLoginAndArriveInOrder()
+    {
+        Guid player = Guid.NewGuid();
+        string[] types = ["PartyRpc.InviteReceivedV1Notification", "PartyRpc.RemovedV1Notification", "PartyRpc.InviteResponseV1Notification"];
+        foreach (string type in types)
+        {
+            await SessionManager.SendToPlayerAsync(player, new WebsocketNotification("{}", new SpectreRpcType(type)) { Reliable = true });
+        }
+        Assert.AreEqual(3, await StoredFor(player), "kept while the player is offline");
+
+        FakeConnection connection = new(player, "GAME");
+        SessionManager.Register(connection);
+        try
+        {
+            for (int i = 0; i < 50 && connection.Received.Count < 3; i++)
+            {
+                await Task.Delay(100);
+            }
+            CollectionAssert.AreEqual(types, connection.Received);
+            await Task.WhenAll(connection.AfterSent);
+            Assert.AreEqual(0, await StoredFor(player), "deleted once sent");
+        }
+        finally
+        {
+            SessionManager.Unregister(connection);
+        }
+    }
+
+    [TestMethod]
+    public async Task UnreliableNotificationsToAnOfflinePlayerAreDropped()
+    {
+        Guid player = Guid.NewGuid();
+        Assert.IsFalse(await SessionManager.SendToPlayerAsync(player, new WebsocketNotification("{}", new SpectreRpcType("PartyRpc.PartyDetailsV1Notification"))));
+        Assert.AreEqual(0, await StoredFor(player));
     }
 }

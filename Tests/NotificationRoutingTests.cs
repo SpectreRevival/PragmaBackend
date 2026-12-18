@@ -54,4 +54,40 @@ public class NotificationRoutingTests
         await fresh.SendAsync("PlayerSessionRpc.HeartbeatV1Request", new JsonObject());
         await Assert.ThrowsAsync<System.Net.WebSockets.WebSocketException>(async () => await stale.SendAsync("PlayerSessionRpc.HeartbeatV1Request", new JsonObject()));
     }
+
+    [TestMethod]
+    public async Task AnInviteToAnOfflinePlayerArrivesWhenTheyConnect()
+    {
+        Guid invitee = TestPlayer.PlayerIdFromToken(await TestPlayer.SignInAsync(MemberSteamId));
+        await using TestPlayer leader = await TestPlayer.ConnectAsync(LeaderSteamId);
+        JsonNode party = JsonNode.Parse(await leader.SendAsync("PartyRpc.CreateV1Request", new JsonObject()))!["party"]!;
+        try
+        {
+            JsonNode sent = JsonNode.Parse(await leader.SendAsync("PartyRpc.SendInviteV1Request", new JsonObject
+            {
+                ["partyId"] = party["partyId"]!.GetValue<string>(),
+                ["inviteePlayerId"] = invitee.ToString()
+            }))!;
+            string inviteId = sent["inviteId"]!.GetValue<string>();
+
+            await using TestPlayer member = await TestPlayer.ConnectAsync(MemberSteamId);
+            // what waited is sent right after connecting, but may come after the answer to the first request
+            List<string> received = [];
+            for (int i = 0; i < 20 && !received.Any(n => n.Contains(inviteId)); i++)
+            {
+                received.AddRange(await member.TakeNotificationsAsync());
+                await Task.Delay(100);
+            }
+            Assert.AreEqual(1, received.Count(n => n.Contains("PartyRpc.InviteReceivedV1Notification") && n.Contains(inviteId)), string.Join("\n", received));
+
+            // the stored invitation can still be answered
+            JsonNode joined = JsonNode.Parse(await member.SendAsync("PartyRpc.RespondToInviteV1Request", new JsonObject { ["inviteId"] = inviteId, ["accepted"] = true }))!;
+            Assert.AreEqual(2, joined["party"]!["partyMembers"]!.AsArray().Count);
+            await member.SendAsync("PartyRpc.LeaveV1Request", new JsonObject());
+        }
+        finally
+        {
+            await leader.SendAsync("PartyRpc.LeaveV1Request", new JsonObject());
+        }
+    }
 }
