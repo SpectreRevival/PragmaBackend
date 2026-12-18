@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+// The ranked season of the first version of the game, which is sent to the game with the legacy player data.
+message LegacySeasonData {
+  option (table) = "legacy_season_data";
+  option (defaults_file) = "LegacySeasonData.json";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  int64 solo_ranked_points = 2 [(packet).name = "soloRankPoints"];
+  int64 current_solo_rank = 3;
+}

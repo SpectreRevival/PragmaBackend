@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// A season of the battlepass. It is not stored: the active one is read from staticdata/ActiveSeason.json, see
+// SeasonEntry.cs.
+message SeasonEntry {
+  int32 season_number = 1;
+  google.protobuf.Timestamp start_time = 2 [(packet).name = "startTimestampMillis"];
+  google.protobuf.Timestamp end_time = 3 [(packet).name = "endTimestampMillis"];
+  google.protobuf.Timestamp first_week_start = 4 [(packet).name = "firstWeekStartTimestampMillis"];
+  google.protobuf.Timestamp last_week_end = 5 [(packet).name = "lastWeekEndTimestampMillis"];
+  int32 number_of_weeks_in_season = 6;
+}
