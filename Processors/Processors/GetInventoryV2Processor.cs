@@ -44,7 +44,7 @@ public class GetInventoryV2Processor : WebsocketPacketProcessor, IWebsocketPacke
         Model.TeamTrackedProgression teamProg = (await Model.TeamTrackedProgression.Retrieve(connection, ConnectionHandler.PlayerId))!;
         res.Instanced.Add(teamProg.ToProgressionTrackerItem());
         Model.IndividualTrackedProgression individualProg = (await Model.IndividualTrackedProgression.Retrieve(connection, ConnectionHandler.PlayerId))!;
-        res.Instanced.Add(await individualProg.ToProgressionTrackerItem());
+        res.Instanced.Add(await individualProg.ToProgressionTrackerItem(connection));
         res.Version = (await Model.ProfileData.Retrieve(connection, ConnectionHandler.PlayerId))!.InventoryVersion.ToString();
         resFinal.Full = res;
         return SpectreWebsocketMessage.From(resFinal);

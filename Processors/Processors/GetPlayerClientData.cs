@@ -57,7 +57,7 @@ public class GetPlayerClientData : WebsocketPacketProcessor, IWebsocketPacketPro
         res.Banner = await GetFlatInstancedItem(connection, profile.BannerItemId);
         res.MatchmakingData = mmData.ToPacket();
         Model.PlayerConfig cfg = (await Model.PlayerConfig.Retrieve(connection, playerId))!;
-        res.Data = await cfg.ToPacketFull(playerId);
+        res.Data = await cfg.ToPacketFull(connection, playerId);
         finalRes.Data = res;
         JsonFormatter outFormatter = new(
             new JsonFormatter.Settings(true)

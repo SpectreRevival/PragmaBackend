@@ -40,14 +40,14 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         return ret;
     }
 
-    private static async Task<Packets.InstancedItem> ConvertIndividualProg(IndividualTrackedProgression prog)
+    private static async Task<Packets.InstancedItem> ConvertIndividualProg(NpgsqlConnection connection, IndividualTrackedProgression prog)
     {
         Packets.InstancedItem ret = new()
         {
             InstanceId = prog.PlayerId.ToString(),
             CatalogId = "MtnManualItem:ProgressionTracker"
         };
-        ret.Ext.TrackedProgression = await prog.AssemblePacketIndividualProgression();
+        ret.Ext.TrackedProgression = await prog.AssemblePacketIndividualProgression(connection);
         return ret;
     }
 
@@ -73,14 +73,14 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             if (instancedItemUpdate.Ext.ProgressionTrackerUpdate != null)
             {
                 IndividualTrackedProgression prog = (await IndividualTrackedProgression.Retrieve(connection, ConnectionHandler.PlayerId))!;
-                Packets.InstancedItem init = await ConvertIndividualProg(prog);
+                Packets.InstancedItem init = await ConvertIndividualProg(connection, prog);
                 InstancedDelta itemDelta = new()
                 {
                     Initial = init
                 };
                 Guid endorsement = Guid.Parse(instancedItemUpdate.Ext.ProgressionTrackerUpdate.NewActiveEndorsement);
                 prog = await IndividualTrackedProgression.Modify(connection, prog.PlayerId, p => p.ActiveEndorsement = endorsement);
-                Packets.InstancedItem final = await ConvertIndividualProg(prog);
+                Packets.InstancedItem final = await ConvertIndividualProg(connection, prog);
                 segment.Instanced.Add(final);
                 itemDelta.CatalogId = "MtnManualItem:ProgressionTracker";
                 itemDelta.Operation = "UPDATED";

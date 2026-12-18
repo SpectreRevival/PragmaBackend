@@ -56,7 +56,7 @@ public class GetLoginDataProcessor : WebsocketPacketProcessor, IWebsocketPacketP
             NextNewDayRolloverTimestamp = DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeMilliseconds().ToString()
         };
         Model.PlayerConfig playerCfg = (await Model.PlayerConfig.Retrieve(connection, playerId))!;
-        playerData.Data = await playerCfg.ToPacketFull(playerId);
+        playerData.Data = await playerCfg.ToPacketFull(connection, playerId);
 
         ext.PlayerData = playerData;
         loginData.Ext = ext;
