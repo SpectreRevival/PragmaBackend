@@ -1,4 +1,6 @@
 ﻿using Model;
+using Model.Persistence;
+using Npgsql;
 using Packets;
 using System.Diagnostics.CodeAnalysis;
 
@@ -120,9 +122,11 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             itemDelta.Operation = "UPDATED";
             delta.Stackables.Add(itemDelta);
         }
-        Model.ProfileData? profileData = await Model.ProfileData.RetrieveFromDatabase(ConnectionHandler.PlayerId);
-        profileData.InventoryVersion++;
-        await profileData.SyncToDatabase();
+        // added in the database, so two updates at once both count
+        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+        {
+            await Model.ProfileData.Increment(connection, ConnectionHandler.PlayerId, inventoryVersion: 1);
+        }
         // TODO: Send InventoryUpdated notification
         return SpectreWebsocketMessage.From(res);
     }

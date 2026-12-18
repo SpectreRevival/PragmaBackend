@@ -32,7 +32,7 @@ message ProfileData {
   int32 player_flags = 14;
   int64 crew_score = 15;
   string division_type = 18; // todo enum
-  int64 inventory_version = 19;
+  int64 inventory_version = 19 [(db).counter = true];
   Uuid crew_id = 20;
   string account_id_provider = 21; // todo enum
   string platform_name = 22;
