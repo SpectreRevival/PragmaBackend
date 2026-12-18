@@ -9,19 +9,29 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
+using Processors.Sessions;
 
 namespace Processors;
 
-public partial class SpectreWebsocket : Rpcs.IRpcSession
+public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
 {
-    private static readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, SpectreWebsocket>> ConnectionsByPlayerId = new();
+    // how long a player who lost every connection keeps their party, in case they come back
+    private static readonly TimeSpan DisconnectGracePeriod = TimeSpan.FromSeconds(60);
+    // a client this far behind isn't reading; it is disconnected rather than held in memory
+    private const int MaxQueuedMessages = 1024;
+
     public required Guid PlayerId { get; init; }
     public bool IsPartnerSession { get; }
     public Guid ConnectionId { get; } = Guid.NewGuid();
     private WebSocket Socket { get; init; }
-    private int sequenceId = 0;
-    private readonly SemaphoreSlim sendLock = new(1, 1);
     private static readonly int MAX_BUFFER_SIZE = 32 * 1024 * 1024;
+
+    /// <summary>What is sent, in order. One writer sends it, so a slow client never holds up whoever sends to it.</summary>
+    private sealed record Outgoing(string Body, SpectreRpcType? NotificationType = null, string? Payload = null);
+    private readonly Channel<Outgoing> outbox = Channel.CreateBounded<Outgoing>(
+        new BoundedChannelOptions(MaxQueuedMessages) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
+    private readonly ConcurrentDictionary<string, bool> handledServices = new();
 
     partial void ResolveSessionIdentity(JwtSecurityToken jwt, ref Guid playerId, ref bool isPartnerSession);
     partial void InitTracing();
@@ -66,7 +76,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession
         PlayerId = sessionPlayerId;
         if (!IsPartnerSession)
         {
-            ConnectionsByPlayerId.GetOrAdd(PlayerId, _ => new ConcurrentDictionary<Guid, SpectreWebsocket>())[ConnectionId] = this;
+            SessionManager.Register(this);
         }
         InitTracing();
     }
@@ -85,70 +95,68 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession
         return IsPartnerSession || PlayerId == playerId;
     }
 
-    public async Task SendNotificationAsync(SpectreRpcType rpcType, string payload, CancellationToken cancellationToken = default)
+    public bool Handles(string service)
     {
-        await sendLock.WaitAsync(cancellationToken);
-        int seq = 0;
+        return handledServices.ContainsKey(service);
+    }
+
+    public bool TrySendNotification(SpectreRpcType type, string payload)
+    {
+        return Enqueue(new Outgoing("\"notification\":{\"type\":\"" + type.ToString() + "\",\"payload\":" + payload + "}}", type, payload));
+    }
+
+    /// <summary>Queues a notification for this connection; it is sent after everything queued before it.</summary>
+    public Task SendNotificationAsync(SpectreRpcType rpcType, string payload, CancellationToken cancellationToken = default)
+    {
+        TrySendNotification(rpcType, payload);
+        return Task.CompletedTask;
+    }
+
+    public Task SendNotificationAsync(WebsocketNotification notif, CancellationToken cancellationToken = default)
+    {
+        return SendNotificationAsync(notif.GetRpcType(), notif.GetData(), cancellationToken);
+    }
+
+    private void SendResponse(SpectreWebsocketRequest request, SpectreWebsocketMessage payload)
+    {
+        Enqueue(new Outgoing("\"response\":{\"requestId\":" + request.RequestId.ToString() + ",\"type\":\"" + request.RpcType.GetResponseType().ToString() + "\",\"payload\":" + payload.GetData() + "}}"));
+    }
+
+    private bool Enqueue(Outgoing message)
+    {
+        if (outbox.Writer.TryWrite(message))
+        {
+            return true;
+        }
+        if (Socket.State == WebSocketState.Open)
+        {
+            Log.Warning("Disconnecting player {PlayerId}: {Count} messages are waiting to be sent", PlayerId, MaxQueuedMessages);
+            Socket.Abort();
+        }
+        return false;
+    }
+
+    /// <summary>Sends what is queued, numbering it in the order it is sent.</summary>
+    private async Task WriteQueuedAsync(CancellationToken cancellationToken)
+    {
+        int sequenceId = 0;
         try
         {
-            seq = sequenceId;
-            string fullMessage = "{\"sequenceNumber\":" + sequenceId.ToString() + ",\"notification\":{\"type\":\"" + rpcType.ToString() + "\",\"payload\":" + payload + "}}";
-            await Socket.SendAsync(Encoding.UTF8.GetBytes(fullMessage), WebSocketMessageType.Text, true, cancellationToken);
-            sequenceId++;
-        }
-        finally
-        {
-            sendLock.Release();
-        }
-        TraceNotification(rpcType.ToString(), seq, payload);
-    }
-
-    public async Task SendNotificationAsync(WebsocketNotification notif, CancellationToken cancellationToken = default)
-    {
-        await SendNotificationAsync(notif.GetRpcType(), notif.GetData(), cancellationToken);
-    }
-
-    public static async Task<bool> SendNotificationToPlayerAsync(Guid playerId, SpectreRpcType rpcType, string payload, CancellationToken cancellationToken = default)
-    {
-        if (!ConnectionsByPlayerId.TryGetValue(playerId, out ConcurrentDictionary<Guid, SpectreWebsocket>? connections))
-        {
-            return false;
-        }
-
-        bool delivered = false;
-        foreach (KeyValuePair<Guid, SpectreWebsocket> pair in connections)
-        {
-            try
+            await foreach (Outgoing message in outbox.Reader.ReadAllAsync(cancellationToken))
             {
-                await pair.Value.SendNotificationAsync(rpcType, payload, cancellationToken);
-                delivered = true;
-            }
-            catch (Exception ex) when (ex is WebSocketException or ObjectDisposedException or OperationCanceledException)
-            {
-                Log.Warning("Dropping stale websocket notification target {ConnectionId} for player {PlayerId}: {Message}", pair.Key, playerId, ex.Message);
-                UnregisterConnection(playerId, pair.Key, pair.Value);
+                int sequence = sequenceId++;
+                string fullMessage = "{\"sequenceNumber\":" + sequence.ToString() + "," + message.Body;
+                await Socket.SendAsync(Encoding.UTF8.GetBytes(fullMessage), WebSocketMessageType.Text, true, cancellationToken);
+                if (message.NotificationType is not null)
+                {
+                    TraceNotification(message.NotificationType.ToString(), sequence, message.Payload!);
+                }
             }
         }
-        return delivered;
-    }
-
-    public static async Task<bool> SendNotificationToPlayerAsync(Guid playerId, WebsocketNotification notif, CancellationToken cancellationToken = default)
-    {
-        return await SendNotificationToPlayerAsync(playerId, notif.GetRpcType(), notif.GetData(), cancellationToken);
-    }
-
-    private async Task SendResponseAsync(SpectreWebsocketRequest request, SpectreWebsocketMessage payload, CancellationToken cancellationToken)
-    {
-        await sendLock.WaitAsync(cancellationToken);
-        try
+        catch (Exception ex) when (ex is WebSocketException or ObjectDisposedException or OperationCanceledException)
         {
-            string fullMessage = "{\"sequenceNumber\":" + sequenceId.ToString() + ",\"response\":{\"requestId\":" + request.RequestId.ToString() + ",\"type\":\"" + request.RpcType.GetResponseType().ToString() + "\",\"payload\":" + payload.GetData() + "}}";
-            await Socket.SendAsync(Encoding.UTF8.GetBytes(fullMessage), WebSocketMessageType.Text, true, cancellationToken);
-            sequenceId++;
-        }
-        finally
-        {
-            sendLock.Release();
+            Log.Warning("Stopped sending to player {PlayerId}: {Message}", PlayerId, ex.Message);
+            Socket.Abort();
         }
     }
 
@@ -157,6 +165,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession
         byte[] recv = new byte[MAX_BUFFER_SIZE];
 
         TraceConnect();
+        Task writer = WriteQueuedAsync(cancellationToken);
         try
         {
             while (Socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
@@ -189,13 +198,15 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession
                     }
 
                     TraceRequestReceived(wsReq.RpcType.ToString(), wsReq.RequestId);
+                    // notifications of this service go to this connection from now on
+                    handledServices.TryAdd(SessionManager.ServiceOf(wsReq.RpcType), true);
                     WebsocketPacketProcessor? processor = WebsocketPacketProcessor.GetProcessorForRequestType(wsReq.RpcType);
                     if (processor is null)
                     {
                         string error = $"No websocket processor recognized for rpc type {wsReq.RpcType}";
                         Log.Warning("{Message}", error);
                         TraceProcessorError(wsReq.RpcType.ToString(), wsReq.RequestId, error);
-                        await TrySendFallbackResponseAsync(wsReq, cancellationToken);
+                        SendResponse(wsReq, SpectreWebsocketMessage.From("{}"));
                         continue;
                     }
 
@@ -208,25 +219,19 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession
                     {
                         Log.Warning(ex, "Processor for {RpcType} request {RequestId} failed for player {PlayerId}", wsReq.RpcType, wsReq.RequestId, PlayerId);
                         TraceProcessorError(wsReq.RpcType.ToString(), wsReq.RequestId, ex.Message);
-                        await TrySendFallbackResponseAsync(wsReq, cancellationToken);
+                        SendResponse(wsReq, SpectreWebsocketMessage.From("{}"));
                         continue;
                     }
                     TraceAfterProcess();
 
-                    await SendResponseAsync(wsReq, messageOut, cancellationToken);
+                    SendResponse(wsReq, messageOut);
                     TraceAfterResponse();
 
+                    // queued after the response, so they arrive after it
                     WebsocketNotification[] postSendNotifications = messageOut.GetNotifications();
                     foreach (WebsocketNotification notif in postSendNotifications)
                     {
-                        try
-                        {
-                            await SendNotificationAsync(notif.GetRpcType(), notif.GetData());
-                        }
-                        catch (Exception ex) when (ex is WebSocketException or ObjectDisposedException or OperationCanceledException)
-                        {
-                            Log.Warning("Post-response notification {RpcType} failed for player {PlayerId}: {Message}", notif.GetRpcType(), PlayerId, ex.Message);
-                        }
+                        TrySendNotification(notif.GetRpcType(), notif.GetData());
                     }
 
                     try
@@ -252,61 +257,21 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession
         }
         finally
         {
-            bool wasLastConnection = !IsPartnerSession && UnregisterConnection(PlayerId, ConnectionId, this);
+            outbox.Writer.TryComplete();
+            await writer;
+            bool wasLastConnection = !IsPartnerSession && SessionManager.Unregister(this);
             if (wasLastConnection)
             {
                 await RegisterOfflineAsync();
-                _ = CleanupPartiesAfterDisconnectAsync(PlayerId);
+                Guid playerId = PlayerId;
+                SessionManager.AfterGracePeriod(playerId, DisconnectGracePeriod, async () =>
+                {
+                    Log.Information("PARTYDIAG: evicting disconnected player {PlayerId} from parties", playerId);
+                    await global::Processors.Party.PartyService.LeaveCurrentParty(playerId);
+                });
             }
             TraceDisconnect();
-            sendLock.Dispose();
         }
-    }
-
-    private async Task TrySendFallbackResponseAsync(SpectreWebsocketRequest request, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await SendResponseAsync(request, SpectreWebsocketMessage.From("{}"), cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            Log.Warning("Failed to send fallback response for {RpcType} request {RequestId}: {Message}", request.RpcType, request.RequestId, ex.Message);
-        }
-    }
-
-    private static async Task CleanupPartiesAfterDisconnectAsync(Guid playerId)
-    {
-        await Task.Delay(TimeSpan.FromSeconds(60)); // Waiting in case they reconnect
-        if (ConnectionsByPlayerId.ContainsKey(playerId))
-        {
-            return;
-        }
-        try
-        {
-            Log.Information("PARTYDIAG: evicting disconnected player {PlayerId} from parties", playerId);
-            await global::Processors.Party.PartyService.LeaveCurrentParty(playerId);
-        }
-        catch (Exception ex)
-        {
-            Log.Warning("Party cleanup after disconnect failed for {PlayerId}: {Message}", playerId, ex.Message);
-        }
-    }
-
-    private static bool UnregisterConnection(Guid playerId, Guid connectionId, SpectreWebsocket connection)
-    {
-        if (!ConnectionsByPlayerId.TryGetValue(playerId, out ConcurrentDictionary<Guid, SpectreWebsocket>? connections))
-        {
-            return false;
-        }
-
-        connections.TryRemove(new KeyValuePair<Guid, SpectreWebsocket>(connectionId, connection));
-        if (!connections.IsEmpty)
-        {
-            return false;
-        }
-
-        return ConnectionsByPlayerId.TryRemove(new KeyValuePair<Guid, ConcurrentDictionary<Guid, SpectreWebsocket>>(playerId, connections));
     }
 
     private async Task RegisterOfflineAsync()

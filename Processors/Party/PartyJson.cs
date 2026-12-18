@@ -5,6 +5,7 @@ using Packets;
 using Serilog;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Processors.Sessions;
 
 namespace Processors.Party;
 
@@ -76,7 +77,7 @@ public static class PartyJson
 
             try
             {
-                await SpectreWebsocket.SendNotificationToPlayerAsync(member.PlayerId, notification);
+                await SessionManager.SendToPlayerAsync(member.PlayerId, notification);
             }
             catch (Exception ex)
             {

@@ -1,5 +1,6 @@
 using Google.Protobuf;
 using System.Diagnostics.CodeAnalysis;
+using Processors.Sessions;
 
 namespace Processors.Rpcs;
 
@@ -38,7 +39,7 @@ public abstract class RpcProcessor<TRequest, TResponse> : WebsocketPacketProcess
         WebsocketNotification[] toSender = [.. result.Notifications.Where(n => n.Player == ConnectionHandler.PlayerId).Select(n => n.Notification)];
         Func<Task>[] toOthers = [.. result.Notifications
             .Where(n => n.Player != ConnectionHandler.PlayerId)
-            .Select(n => (Func<Task>)(() => SpectreWebsocket.SendNotificationToPlayerAsync(n.Player, n.Notification)))];
+            .Select(n => (Func<Task>)(() => SessionManager.SendToPlayerAsync(n.Player, n.Notification)))];
         return SpectreWebsocketMessage.From(result.Response, toSender, toOthers);
     }
 

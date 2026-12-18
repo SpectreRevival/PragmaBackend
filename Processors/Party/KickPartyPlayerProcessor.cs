@@ -1,6 +1,7 @@
 using Serilog;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
+using Processors.Sessions;
 
 namespace Processors.Party;
 
@@ -50,7 +51,7 @@ public class KickPartyPlayerProcessor : WebsocketPacketProcessor, IWebsocketPack
             ["partyId"] = partyIdString,
             ["removalReason"] = "KICKED"
         };
-        await SpectreWebsocket.SendNotificationToPlayerAsync(targetId,
+        await SessionManager.SendToPlayerAsync(targetId,
             new SpectreRpcType("PartyRpc.RemovedV1Notification"), removedNotif.ToJsonString());
 
         Model.Party updated = await PartyService.GetPartyOrThrow(partyIdString);

@@ -1,5 +1,6 @@
 using Model.Persistence;
 using Packets;
+using Processors.Sessions;
 
 namespace Processors.Party;
 
@@ -23,7 +24,7 @@ public static partial class PartyMatchmaking
                 {
                     continue;
                 }
-                await SpectreWebsocket.SendNotificationToPlayerAsync(member.PlayerId, enteredMatchmaking);
+                await SessionManager.SendToPlayerAsync(member.PlayerId, enteredMatchmaking);
             }
             return [enteredMatchmaking];
         }
@@ -41,7 +42,7 @@ public static partial class PartyMatchmaking
 
             foreach (WebsocketNotification notification in memberNotifications)
             {
-                await SpectreWebsocket.SendNotificationToPlayerAsync(member.PlayerId, notification);
+                await SessionManager.SendToPlayerAsync(member.PlayerId, notification);
             }
         }
 

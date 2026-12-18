@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
+using Processors.Sessions;
 
 namespace Processors.Party;
 
@@ -55,7 +56,7 @@ public class SendInviteProcessor : WebsocketPacketProcessor, IWebsocketPacketPro
 
         return SpectreWebsocketMessage.From(response, postResponseActions:
         [
-            async () => await SpectreWebsocket.SendNotificationToPlayerAsync(
+            async () => await SessionManager.SendToPlayerAsync(
                 inviteeId,
                 PartyService.InviteReceivedNotificationType,
                 notification.ToJsonString())

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
+using Processors.Sessions;
 
 namespace Processors.Party;
 
@@ -47,7 +48,7 @@ public class RespondToInviteProcessor : WebsocketPacketProcessor, IWebsocketPack
         {
             return SpectreWebsocketMessage.From(new JsonObject(), postResponseActions:
             [
-                async () => await SpectreWebsocket.SendNotificationToPlayerAsync(
+                async () => await SessionManager.SendToPlayerAsync(
                     invite.InviterPlayerId,
                     PartyService.InviteResponseNotificationType,
                     responseNotification.ToJsonString())
@@ -59,7 +60,7 @@ public class RespondToInviteProcessor : WebsocketPacketProcessor, IWebsocketPack
         string partyJson = await PartyJson.BuildPartyJson(party);
         return SpectreWebsocketMessage.From(partyJson, postResponseActions:
         [
-            async () => await SpectreWebsocket.SendNotificationToPlayerAsync(
+            async () => await SessionManager.SendToPlayerAsync(
                 invite.InviterPlayerId,
                 PartyService.InviteResponseNotificationType,
                 responseNotification.ToJsonString()),

@@ -1,5 +1,6 @@
 using Model;
 using System.Text.Json.Nodes;
+using Processors.Sessions;
 
 namespace Processors;
 
@@ -22,7 +23,7 @@ internal static class FriendPresenceNotifications
                 continue;
             }
 
-            await SpectreWebsocket.SendNotificationToPlayerAsync(friendId, notification);
+            await SessionManager.SendToPlayerAsync(friendId, notification);
         }
     }
 
