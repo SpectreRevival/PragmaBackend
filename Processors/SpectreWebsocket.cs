@@ -57,25 +57,23 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
         }
         string rawJwt = bearer[7..].Trim();
         JwtSecurityToken jwt = new JwtSecurityTokenHandler().ReadJwtToken(rawJwt);
-        Guid sessionPlayerId = Guid.Empty;
-        bool isPartnerSession = false;
-        Hooks.ServerHooks.SessionIdentity?.Resolve(jwt, ref sessionPlayerId, ref isPartnerSession);
-        IsPartnerSession = isPartnerSession;
-        if (!IsPartnerSession)
-        {
-            Guid? possiblePID = Guid.Parse(jwt.Claims.FirstOrDefault(c => c.Type == "pragmaPlayerId")?.Value ?? throw new InvalidDataException("failed to get value for pragmaPlayerId claim"));
-            if (possiblePID == null)
-            {
-                throw new InvalidDataException("No valid GUID on pragmaPlayerId claim");
-            }
-            sessionPlayerId = (Guid)possiblePID;
-        }
-        PlayerId = sessionPlayerId;
+        // our game servers are recognised by the hook; everyone else is the player the token names
+        Hooks.SessionIdentity identity = Hooks.ServerHooks.SessionIdentity?.Resolve(jwt)
+            ?? new Hooks.SessionIdentity(PlayerIdFromToken(jwt), false);
+        IsPartnerSession = identity.IsPartnerSession;
+        PlayerId = identity.PlayerId;
         if (!IsPartnerSession)
         {
             SessionManager.Register(this);
         }
         InitTracing();
+    }
+
+    private static Guid PlayerIdFromToken(JwtSecurityToken jwt)
+    {
+        string claim = jwt.Claims.FirstOrDefault(c => c.Type == "pragmaPlayerId")?.Value
+            ?? throw new InvalidDataException("failed to get value for pragmaPlayerId claim");
+        return Guid.TryParse(claim, out Guid playerId) ? playerId : throw new InvalidDataException("No valid GUID on pragmaPlayerId claim");
     }
 
     /// <summary>

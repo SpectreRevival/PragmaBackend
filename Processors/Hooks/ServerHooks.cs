@@ -3,14 +3,17 @@ using System.IdentityModel.Tokens.Jwt;
 
 namespace Processors.Hooks;
 
+/// <summary>Who a connection belongs to: a player, or one of our game servers acting for the players it names.</summary>
+public sealed record SessionIdentity(Guid PlayerId, bool IsPartnerSession);
+
 /// <summary>Decides who a connection belongs to, for connections that are not players, such as our game servers.</summary>
 public interface ISessionIdentityResolver
 {
     /// <summary>
-    /// Called with the token of every new connection. For one of our game servers, set isPartnerSession to true and
-    /// playerId as needed; for a player, change nothing, and the player id is read from the token's pragmaPlayerId.
+    /// Called with the token of every new connection. Returns who it is for one of our game servers, or null for a
+    /// player, whose id is then read from the token's pragmaPlayerId.
     /// </summary>
-    void Resolve(JwtSecurityToken jwt, ref Guid playerId, ref bool isPartnerSession);
+    SessionIdentity? Resolve(JwtSecurityToken jwt);
 }
 
 /// <summary>How a party is sent to a game.</summary>
