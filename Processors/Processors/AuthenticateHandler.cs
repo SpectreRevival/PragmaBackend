@@ -105,22 +105,27 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
             authSource = "SteamAuthWhitelist";
         }
 
-        Model.ProfileData playerProfile = await FindPlayer(providerId, steamId64) ?? await CreateNewPlayerFromSteamId(steamId64);
-
         // the jwt carries displayName, so the steam persona name has to be resolved and persisted before we build it.
+        // resolved before the connection is opened, so that it is not held during the call to steam.
+        string? personaName = null;
         if (!string.IsNullOrWhiteSpace(steamApiKey))
         {
-            string? personaName = await ResolveSteamPersonaName(steamId64, steamApiKey);
-            if (!string.IsNullOrEmpty(personaName) && personaName != playerProfile.DisplayName.PlayerName)
-            {
-                await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
-                playerProfile = await Model.ProfileData.Modify(connection, playerProfile.PlayerId,
-                    p => p.DisplayName = p.DisplayName with { PlayerName = personaName });
-            }
+            personaName = await ResolveSteamPersonaName(steamId64, steamApiKey);
         }
         else
         {
             Log.Warning("STEAM_WEB_API_KEY not configured; using stored display name");
+        }
+
+        Model.ProfileData playerProfile;
+        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+        {
+            playerProfile = await FindPlayer(connection, providerId, steamId64) ?? await CreateNewPlayerFromSteamId(connection, steamId64);
+            if (!string.IsNullOrEmpty(personaName) && personaName != playerProfile.DisplayName.PlayerName)
+            {
+                playerProfile = await Model.ProfileData.Modify(connection, playerProfile.PlayerId,
+                    p => p.DisplayName = p.DisplayName with { PlayerName = personaName });
+            }
         }
 
         Log.Information(
@@ -303,9 +308,8 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
         return new Guid(hashBytes.AsSpan(0, 16));
     }
 
-    private static async Task<Model.ProfileData?> FindPlayer(string providerId, string providerAccountId)
+    private static async Task<Model.ProfileData?> FindPlayer(NpgsqlConnection connection, string providerId, string providerAccountId)
     {
-        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         List<Model.ProfileData> profiles = await Model.ProfileData.RetrieveWhere(connection, "account_id_provider = $1 AND provider_account_id = $2", providerId, providerAccountId);
         return profiles.FirstOrDefault();
     }
@@ -374,30 +378,33 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
         await importer.CompleteAsync();
     }
 
-    private static async Task<Model.ProfileData> CreateNewPlayerFromSteamId(string steamId)
+    private static async Task<Model.ProfileData> CreateNewPlayerFromSteamId(NpgsqlConnection connection, string steamId)
     {
         Guid playerId = PlayerIdFromSteamId(steamId);
-        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
-        {
-            await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
-
-            // the client may retry its first login while it is still running. the second one waits here until the
-            // first commits, then finds the player. the lock is released with the transaction.
-            await using (NpgsqlCommand lockCmd = new("SELECT pg_advisory_xact_lock(hashtextextended(@player_id, 0))", connection, transaction))
-            {
-                lockCmd.Parameters.AddWithValue("player_id", playerId.ToString());
-                await lockCmd.ExecuteNonQueryAsync();
-            }
-            await using NpgsqlCommand existsCmd = new("SELECT EXISTS (SELECT 1 FROM profile_data WHERE player_id = @player_id)", connection, transaction);
-            existsCmd.Parameters.AddWithValue("player_id", playerId);
-            if (await existsCmd.ExecuteScalarAsync() is false)
-            {
-                await InsertNewPlayer(connection, transaction, playerId, steamId);
-                await transaction.CommitAsync();
-            }
-        }
-        return await Model.ProfileData.RetrieveFromDatabase(playerId)
+        await InsertNewPlayerUnlessExists(connection, playerId, steamId);
+        return await Model.ProfileData.Retrieve(connection, playerId)
             ?? throw new InvalidDataException($"Player {playerId} was not found after signing up");
+    }
+
+    // in a transaction of its own, which has ended when this returns
+    private static async Task InsertNewPlayerUnlessExists(NpgsqlConnection connection, Guid playerId, string steamId)
+    {
+        await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
+
+        // the client may retry its first login while it is still running. the second one waits here until the
+        // first commits, then finds the player. the lock is released with the transaction.
+        await using (NpgsqlCommand lockCmd = new("SELECT pg_advisory_xact_lock(hashtextextended(@player_id, 0))", connection, transaction))
+        {
+            lockCmd.Parameters.AddWithValue("player_id", playerId.ToString());
+            await lockCmd.ExecuteNonQueryAsync();
+        }
+        await using NpgsqlCommand existsCmd = new("SELECT EXISTS (SELECT 1 FROM profile_data WHERE player_id = @player_id)", connection, transaction);
+        existsCmd.Parameters.AddWithValue("player_id", playerId);
+        if (await existsCmd.ExecuteScalarAsync() is false)
+        {
+            await InsertNewPlayer(connection, transaction, playerId, steamId);
+            await transaction.CommitAsync();
+        }
     }
 
     private static async Task InsertNewPlayer(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid playerId, string steamId)

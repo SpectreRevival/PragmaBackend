@@ -1,4 +1,6 @@
 ﻿using Model;
+using Model.Persistence;
+using Npgsql;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Processors.Processors;
@@ -18,7 +20,8 @@ public class FetchDisplayName : WebsocketPacketProcessor, IWebsocketPacketProces
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         FetchDisplayNameReq req = Packet.GetPayloadAsMessage<FetchDisplayNameReq>();
-        ProfileData playerProfileData = await Model.ProfileData.RetrieveFromDatabase(Guid.Parse(req.PragmaPlayerId));
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        ProfileData playerProfileData = (await Model.ProfileData.Retrieve(connection, Guid.Parse(req.PragmaPlayerId)))!;
         return SpectreWebsocketMessage.From(playerProfileData.DisplayName.ToPacket());
     }
 }

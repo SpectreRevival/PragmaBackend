@@ -1,5 +1,7 @@
 using Google.Protobuf;
 using Model;
+using Model.Persistence;
+using Npgsql;
 using Packets;
 using System.Diagnostics.CodeAnalysis;
 
@@ -20,8 +22,9 @@ public class GetLoginDataProcessor : WebsocketPacketProcessor, IWebsocketPacketP
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         Guid playerId = ConnectionHandler.PlayerId;
-        Model.ProfileData profileData = await Model.ProfileData.RetrieveFromDatabase(playerId);
-        Model.PlayerMatchmakingData mmData = await Model.PlayerMatchmakingData.RetrieveFromDatabase(playerId);
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        Model.ProfileData profileData = (await Model.ProfileData.Retrieve(connection, playerId))!;
+        Model.PlayerMatchmakingData mmData = (await Model.PlayerMatchmakingData.Retrieve(connection, playerId))!;
 
         LoginDataResponse res = new();
         LoginData loginData = new();
@@ -46,13 +49,13 @@ public class GetLoginDataProcessor : WebsocketPacketProcessor, IWebsocketPacketP
             ServerData = "{}",
             PlayerServiceData = new PlayerServiceData(),
             MatchmakingData = mmData.ToPacket(),
-            Banner = await GetPlayerClientData.GetFlatInstancedItem(profileData.BannerItemId),
-            PreSpray = await GetPlayerClientData.GetFlatInstancedItem(profileData.PreSprayItemId),
-            MatchSpray = await GetPlayerClientData.GetFlatInstancedItem(profileData.MatchSprayItemId),
-            PostSpray = await GetPlayerClientData.GetFlatInstancedItem(profileData.PostSprayItemId),
+            Banner = await GetPlayerClientData.GetFlatInstancedItem(connection, profileData.BannerItemId),
+            PreSpray = await GetPlayerClientData.GetFlatInstancedItem(connection, profileData.PreSprayItemId),
+            MatchSpray = await GetPlayerClientData.GetFlatInstancedItem(connection, profileData.MatchSprayItemId),
+            PostSpray = await GetPlayerClientData.GetFlatInstancedItem(connection, profileData.PostSprayItemId),
             NextNewDayRolloverTimestamp = DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeMilliseconds().ToString()
         };
-        Model.PlayerConfig playerCfg = await Model.PlayerConfig.RetrieveFromDatabase(playerId);
+        Model.PlayerConfig playerCfg = (await Model.PlayerConfig.Retrieve(connection, playerId))!;
         playerData.Data = await playerCfg.ToPacketFull(playerId);
 
         ext.PlayerData = playerData;

@@ -23,31 +23,29 @@ public class GetInventoryV2Processor : WebsocketPacketProcessor, IWebsocketPacke
         Inventory resFinal = new();
         FullInventory res = new();
         // one query per kind of item, on one connection, instead of one per item
-        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        const string ownedByPlayer = "owning_player_id = $1";
+        foreach (Model.StackableItem item in await Model.StackableItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId))
         {
-            const string ownedByPlayer = "owning_player_id = $1";
-            foreach (Model.StackableItem item in await Model.StackableItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId))
-            {
-                res.Stackables.Add(item.ToPacket());
-            }
-            foreach (CustomizedInstancedItem item in await CustomizedInstancedItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId))
-            {
-                res.Instanced.Add(item.ToPacket());
-            }
-            foreach (ProgressionTrackingItem item in await ProgressionTrackingItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId))
-            {
-                res.Instanced.Add(item.ToPacket());
-            }
-            foreach (SponsorUnlockTrackerItem item in await SponsorUnlockTrackerItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId))
-            {
-                res.Instanced.Add(item.ToPacket());
-            }
+            res.Stackables.Add(item.ToPacket());
         }
-        Model.TeamTrackedProgression teamProg = await Model.TeamTrackedProgression.RetrieveFromDatabase(ConnectionHandler.PlayerId);
+        foreach (CustomizedInstancedItem item in await CustomizedInstancedItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId))
+        {
+            res.Instanced.Add(item.ToPacket());
+        }
+        foreach (ProgressionTrackingItem item in await ProgressionTrackingItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId))
+        {
+            res.Instanced.Add(item.ToPacket());
+        }
+        foreach (SponsorUnlockTrackerItem item in await SponsorUnlockTrackerItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId))
+        {
+            res.Instanced.Add(item.ToPacket());
+        }
+        Model.TeamTrackedProgression teamProg = (await Model.TeamTrackedProgression.Retrieve(connection, ConnectionHandler.PlayerId))!;
         res.Instanced.Add(teamProg.ToProgressionTrackerItem());
-        Model.IndividualTrackedProgression individualProg = await Model.IndividualTrackedProgression.RetrieveFromDatabase(ConnectionHandler.PlayerId);
+        Model.IndividualTrackedProgression individualProg = (await Model.IndividualTrackedProgression.Retrieve(connection, ConnectionHandler.PlayerId))!;
         res.Instanced.Add(await individualProg.ToProgressionTrackerItem());
-        res.Version = (await Model.ProfileData.RetrieveFromDatabase(ConnectionHandler.PlayerId)).InventoryVersion.ToString();
+        res.Version = (await Model.ProfileData.Retrieve(connection, ConnectionHandler.PlayerId))!.InventoryVersion.ToString();
         resFinal.Full = res;
         return SpectreWebsocketMessage.From(resFinal);
     }

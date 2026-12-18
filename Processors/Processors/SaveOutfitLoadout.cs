@@ -1,3 +1,5 @@
+using Model.Persistence;
+using Npgsql;
 using Serilog;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
@@ -29,14 +31,14 @@ public class SaveOutfitLoadout : WebsocketPacketProcessor, IWebsocketPacketProce
 
     // the client saves slots by instance id and never sends a catalog id, which left every
     // stored slot with an empty catalog; resolve it from the owned item instead
-    private static async Task<bool> ResolveSlot(Packets.OutfitData slot, Guid playerId)
+    private static async Task<bool> ResolveSlot(NpgsqlConnection connection, Packets.OutfitData slot, Guid playerId)
     {
         if (!Guid.TryParse(slot.ItemInstanceId, out Guid instanceId) || instanceId == Guid.Empty)
         {
             return true;
         }
 
-        Model.CustomizedInstancedItem? item = await Model.CustomizedInstancedItem.RetrieveFromDatabase(instanceId);
+        Model.CustomizedInstancedItem? item = await Model.CustomizedInstancedItem.Retrieve(connection, instanceId);
         if (item is null || item.OwningPlayerId != playerId)
         {
             Log.Warning("SaveOutfitLoadout: player {PlayerId} tried to equip instance {InstanceId} they do not own", playerId, instanceId);
@@ -62,22 +64,23 @@ public class SaveOutfitLoadout : WebsocketPacketProcessor, IWebsocketPacketProce
         req.FaceAccessoryData = NormalizeSlot(req.FaceAccessoryData);
         req.OutfitData = NormalizeSlot(req.OutfitData);
 
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         foreach (Packets.OutfitData slot in new[] { req.HeadData, req.HairData, req.FaceStyleData, req.FaceAccessoryData, req.OutfitData })
         {
-            if (!await ResolveSlot(slot, playerId))
+            if (!await ResolveSlot(connection, slot, playerId))
             {
                 return SpectreWebsocketMessage.From("{\"success\":false}");
             }
         }
 
         Model.OutfitLoadout saved = Model.OutfitLoadout.FromPacket(req);
-        Model.OutfitLoadout? existing = await Model.OutfitLoadout.RetrieveFromDatabase(saved.LoadoutId);
+        Model.OutfitLoadout? existing = await Model.OutfitLoadout.Retrieve(connection, saved.LoadoutId);
         if (existing is not null && existing.PlayerId != playerId)
         {
             Log.Warning("SaveOutfitLoadout: player {PlayerId} tried to overwrite loadout {LoadoutId} they do not own", playerId, saved.LoadoutId);
             return SpectreWebsocketMessage.From("{\"success\":false}");
         }
-        await saved.SyncToDatabase();
+        await saved.Upsert(connection);
         Log.Information("SaveOutfitLoadout: saved loadout {LoadoutId} for {PlayerId}", saved.LoadoutId, playerId);
         JsonObject resJson = new()
         {

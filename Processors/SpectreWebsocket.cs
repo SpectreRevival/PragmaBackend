@@ -276,7 +276,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
                 p.BasicStatus = Model.PlayerBasicPresence.Offline;
                 p.LastUpdatedTime = DateTimeOffset.UtcNow;
             }, () => Model.PlayerPresence.CreateDefault(PlayerId));
-            await FriendPresenceNotifications.SendPresenceUpdateToFriends(PlayerId, presence);
+            await FriendPresenceNotifications.SendPresenceUpdateToFriends(connection, PlayerId, presence);
         }
         catch (Exception ex)
         {
