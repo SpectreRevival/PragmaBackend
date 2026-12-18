@@ -165,6 +165,14 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
         }
     }
 
+    /// <summary>Deletes the row with this key. Returns false if there was none.</summary>
+    public static async Task<bool> Delete(NpgsqlConnection connection, TKey key)
+    {
+        await using NpgsqlCommand command = new($"DELETE FROM {Table.Name} WHERE {Table.KeyCondition(1)}", connection);
+        Table.AddKey(command.Parameters, key);
+        return await command.ExecuteNonQueryAsync() > 0;
+    }
+
     /// <summary>Saves through a connection of its own: updates the row if it was loaded, and upserts it otherwise.</summary>
     public async Task SyncToDatabase()
     {
