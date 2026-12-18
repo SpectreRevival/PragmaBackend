@@ -89,7 +89,6 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
         builder.MapEnum<ObjectiveContributionSourceType>("objectivecontributionsourcetype");
         builder.MapComposite<ObjectiveContribution>("objectivecontribution");
         builder.MapComposite<ClientMessageSender>("clientmessagesender");
-        builder.MapComposite<OverrideInput>("overrideinput");
         foreach (GeneratedSchema schema in generatedSchemas)
         {
             schema.RegisterTypes(builder);

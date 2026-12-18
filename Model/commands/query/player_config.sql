@@ -1,1 +1,0 @@
-SELECT * FROM player_config WHERE player_id = @player_id LIMIT 1;
