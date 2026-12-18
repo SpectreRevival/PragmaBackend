@@ -1,6 +1,9 @@
 using FluentAssertions;
+
 using Model.Persistence;
+
 using Npgsql;
+
 using Tests.Generated;
 
 namespace Tests;

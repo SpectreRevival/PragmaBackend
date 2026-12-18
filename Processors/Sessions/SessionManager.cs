@@ -1,5 +1,6 @@
-using Serilog;
 using System.Collections.Concurrent;
+
+using Serilog;
 
 namespace Processors.Sessions;
 

@@ -1,11 +1,17 @@
-using Google.Protobuf;
-using Model.Persistence;
-using Npgsql;
-using Packets;
-using Serilog;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+
+using Google.Protobuf;
+
+using Model.Persistence;
+
+using Npgsql;
+
+using Packets;
+
 using Processors.Sessions;
+
+using Serilog;
 
 namespace Processors.Parties;
 

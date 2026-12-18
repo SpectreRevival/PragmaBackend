@@ -1,5 +1,6 @@
-using Packets;
 using System.IdentityModel.Tokens.Jwt;
+
+using Packets;
 
 namespace Processors.Hooks;
 

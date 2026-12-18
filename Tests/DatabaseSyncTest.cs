@@ -1,10 +1,13 @@
-﻿using Model;
-using Model.Persistence;
-using Npgsql;
-using System.Collections;
+﻿using System.Collections;
 using System.Reflection;
+
 using FluentAssertions;
 using FluentAssertions.Extensions;
+
+using Model;
+using Model.Persistence;
+
+using Npgsql;
 
 namespace Tests;
 
@@ -219,7 +222,7 @@ public class DatabaseSyncTest()
         historyData.TeamData.ForEach(teamData => teamData.MatchId = historyData.MatchId);
         historyData.TeamData.ForEach(teamData => teamData.PlayerData.ForEach(playerData => playerData.MatchId = historyData.MatchId));
         historyData.TeamData.ForEach(teamData => teamData.PlayerData.ForEach(playerData => playerData.TeamNumber = historyData.TeamData[0].TeamNumber));
-        for(int i = 0; i < historyData.TeamData.Length; i++)
+        for (int i = 0; i < historyData.TeamData.Length; i++)
         {
             historyData.TeamData[i].TeamNumber = i;
             historyData.TeamData[i].PlayerData.ForEach(playerData => playerData.TeamNumber = i);

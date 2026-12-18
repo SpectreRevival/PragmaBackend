@@ -1,7 +1,9 @@
+using System.Text.Json.Nodes;
+
 using Model;
 using Model.Persistence;
+
 using Npgsql;
-using System.Text.Json.Nodes;
 
 namespace Tests;
 

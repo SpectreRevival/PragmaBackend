@@ -1,6 +1,7 @@
-﻿using Model;
-using System.Collections;
+﻿using System.Collections;
 using System.Reflection;
+
+using Model;
 
 namespace Tests;
 

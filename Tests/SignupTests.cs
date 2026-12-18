@@ -1,5 +1,6 @@
 using Model;
 using Model.Persistence;
+
 using Npgsql;
 
 namespace Tests;

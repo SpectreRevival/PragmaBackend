@@ -1,5 +1,6 @@
-using Google.Protobuf.Reflection;
 using System.Text.Json;
+
+using Google.Protobuf.Reflection;
 
 namespace Generator.Reading;
 

@@ -1,4 +1,5 @@
 using Google.Protobuf.Reflection;
+
 using Label = Google.Protobuf.Reflection.FieldDescriptorProto.Types.Label;
 
 namespace Generator.Reading;

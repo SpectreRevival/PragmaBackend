@@ -1,5 +1,7 @@
 using Model.Persistence;
+
 using Npgsql;
+
 using Serilog;
 
 namespace Processors.Parties;

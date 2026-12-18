@@ -1,14 +1,19 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using System.Net.WebSockets;
+
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+
 using Model.Persistence;
+
 using Packets;
+
 using Processors;
 using Processors.Processors;
+
 using Serilog;
 using Serilog.Sinks.SystemConsole.Themes;
-using System.Net.WebSockets;
 
 string AppDataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
 

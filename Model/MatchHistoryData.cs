@@ -1,7 +1,9 @@
-using Model.Persistence;
-using Npgsql;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+
+using Model.Persistence;
+
+using Npgsql;
 
 namespace Model;
 

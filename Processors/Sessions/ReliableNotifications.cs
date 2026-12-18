@@ -1,7 +1,10 @@
-using Model.Persistence;
-using Npgsql;
-using Serilog;
 using System.Collections.Concurrent;
+
+using Model.Persistence;
+
+using Npgsql;
+
+using Serilog;
 
 namespace Processors.Sessions;
 

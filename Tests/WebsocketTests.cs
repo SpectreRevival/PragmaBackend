@@ -1,12 +1,14 @@
-﻿using Processors.Processors;
-using Serilog;
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+
+using Processors.Processors;
+
+using Serilog;
 
 namespace Tests;
 
@@ -56,7 +58,7 @@ public class WebsocketTests
         string[] skippedWsTests = File.ReadAllLines(Path.Combine(Path.Combine(AppContext.BaseDirectory, "testrequests"), "wsSkipTests.txt"));
         WebsocketTestData? testData = JsonDocument.Parse(File.ReadAllText(testDataFile)).Deserialize<WebsocketTestData>();
         Assert.IsNotNull(testData);
-        if(testData.responsePayloadFromFile != null)
+        if (testData.responsePayloadFromFile != null)
         {
             testData.responsePayload = JsonObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, testData.responsePayloadFromFile))).AsObject();
         }

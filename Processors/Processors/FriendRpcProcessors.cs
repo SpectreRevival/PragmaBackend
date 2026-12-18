@@ -1,8 +1,11 @@
-using Model.Persistence;
-using Npgsql;
-using Packets;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
+
+using Model.Persistence;
+
+using Npgsql;
+
+using Packets;
 
 namespace Processors.Processors;
 

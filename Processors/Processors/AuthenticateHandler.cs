@@ -1,13 +1,17 @@
-﻿using Microsoft.AspNetCore.Http;
-using Model;
-using Model.Persistence;
-using Npgsql;
-using Serilog;
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+
+using Microsoft.AspNetCore.Http;
+
+using Model;
+using Model.Persistence;
+
+using Npgsql;
+
+using Serilog;
 
 namespace Processors.Processors;
 

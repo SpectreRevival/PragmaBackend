@@ -1,9 +1,10 @@
-using Google.Protobuf;
 using System.Globalization;
 using System.Numerics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+
+using Google.Protobuf;
 
 namespace Model;
 

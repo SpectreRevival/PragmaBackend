@@ -1,4 +1,5 @@
 using Processors.Rpcs;
+
 using Tests.Generated;
 
 namespace Tests.Rpcs.TestRpc;

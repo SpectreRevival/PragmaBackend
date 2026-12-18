@@ -1,5 +1,7 @@
 using FluentAssertions;
+
 using Google.Protobuf;
+
 using Tests.Generated;
 
 namespace Tests;

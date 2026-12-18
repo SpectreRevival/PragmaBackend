@@ -1,9 +1,12 @@
-using FluentAssertions;
-﻿using Model;
-using Model.Persistence;
-using Npgsql;
 using System.Collections;
 using System.Reflection;
+
+using FluentAssertions;
+
+using Model;
+using Model.Persistence;
+
+using Npgsql;
 
 namespace Tests;
 
@@ -190,7 +193,7 @@ public class BulkWriteableTest()
         object obj2 = CreateFromConstructor(syncableClass);
         object obj3 = CreateFromConstructor(syncableClass);
         MethodInfo? createWriterMethod = obj1.GetType().GetMethod("CreateBulkWriter", BindingFlags.Public | BindingFlags.Static,
-            binder: null, types: [typeof(NpgsqlConnection)], modifiers: null );
+            binder: null, types: [typeof(NpgsqlConnection)], modifiers: null);
         await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         using NpgsqlBinaryImporter writer = (NpgsqlBinaryImporter)createWriterMethod.Invoke(null, [connection]);
         MethodInfo? writeToWriterMethod = obj1.GetType().GetMethod("WriteToBulkWriter", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
