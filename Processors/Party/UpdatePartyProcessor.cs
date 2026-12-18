@@ -24,6 +24,7 @@ public class UpdatePartyProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         Model.Party party = await PartyService.WithPartyLock(Guid.Parse(request.PartyId), async () =>
         {
             Model.Party locked = await PartyService.GetPartyOrThrow(request.PartyId);
+            PartyService.EnsureMember(locked, ConnectionHandler);
             PartyService.ApplyPartyUpdate(locked, request.RequestExt ?? new PartyUpdate());
             await locked.SyncToDatabase();
             return locked;

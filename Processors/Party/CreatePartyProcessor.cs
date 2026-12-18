@@ -20,7 +20,6 @@ public class CreatePartyProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         SpectreWebsocket ConnectionHandler)
     {
         Log.Information("PARTYDIAG: CreateV1 from {PlayerId}", ConnectionHandler.PlayerId);
-        await PartyService.RemovePlayerFromParties(ConnectionHandler.PlayerId, null);
         Model.Party party =
             await PartyService.CreateParty(Packet.GetPayloadAsMessage<CreatePartyRequest>(), ConnectionHandler.PlayerId);
         return await PartyJson.CreatePartyMessage(party);

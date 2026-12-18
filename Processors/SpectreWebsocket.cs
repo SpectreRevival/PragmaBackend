@@ -285,7 +285,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession
         try
         {
             Log.Information("PARTYDIAG: evicting disconnected player {PlayerId} from parties", playerId);
-            await global::Processors.Party.PartyService.RemovePlayerFromParties(playerId, null);
+            await global::Processors.Party.PartyService.LeaveCurrentParty(playerId);
         }
         catch (Exception ex)
         {

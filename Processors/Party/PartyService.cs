@@ -18,7 +18,8 @@ public static class PartyService
     private const string InviteCodeChars = "ABCDEFGHIJgKLMNOPQRSTUVWXYZ";
     private const int InviteCodeLength = 6;
 
-    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> PartyLocks = new();
+    // a fixed set of locks, picked by party id, so that locks of deleted parties don't pile up
+    private static readonly SemaphoreSlim[] PartyLocks = [.. Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1))];
     public static readonly ConcurrentDictionary<Guid, PendingPartyInvite> PendingInvites = new();
 
     public static readonly SpectreRpcType InviteReceivedNotificationType =
@@ -44,9 +45,26 @@ public static class PartyService
         return party;
     }
 
+    /// <summary>The party the player is in, if any.</summary>
+    public static async Task<Guid?> FindPartyOf(Guid playerId)
+    {
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        return (await Model.PlayerParty.Retrieve(connection, playerId))?.PartyId;
+    }
+
+    /// <summary>Requests that change a party come from its members, or from our game servers.</summary>
+    public static void EnsureMember(Model.Party party, SpectreWebsocket connection)
+    {
+        if (!connection.IsPartnerSession && !Array.Exists(party.Members, m => m.PlayerId == connection.PlayerId))
+        {
+            throw new InvalidDataException($"Player {connection.PlayerId} is not in party {party.PartyId}");
+        }
+    }
+
+    /// <summary>Runs one change of a party at a time. Everything that changes a party or who is in it goes through here.</summary>
     public static async Task<T> WithPartyLock<T>(Guid partyId, Func<Task<T>> action)
     {
-        SemaphoreSlim partyLock = PartyLocks.GetOrAdd(partyId, _ => new SemaphoreSlim(1, 1));
+        SemaphoreSlim partyLock = PartyLocks[(partyId.GetHashCode() & int.MaxValue) % PartyLocks.Length];
         await partyLock.WaitAsync();
         try
         {
@@ -58,13 +76,25 @@ public static class PartyService
         }
     }
 
+    /// <summary>The party and the player_party rows are changed together, so they always agree.</summary>
+    private static async Task<T> InTransaction<T>(Func<NpgsqlConnection, Task<T>> work)
+    {
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
+        T result = await work(connection);
+        await transaction.CommitAsync();
+        return result;
+    }
+
     public static async Task<Model.Party> JoinPartyById(Guid partyId, Guid joinerId, JoinRequest joinExt)
     {
-        await RemovePlayerFromParties(joinerId, partyId);
+        await LeaveCurrentParty(joinerId, partyId);
+        bool rankedModeUnlocked = await IsRankedModeUnlocked(joinerId);
 
-        return await WithPartyLock(partyId, async () =>
+        return await WithPartyLock(partyId, () => InTransaction(async connection =>
         {
-            Model.Party party = await GetPartyOrThrow(partyId.ToString());
+            Model.Party party = await Model.Party.Retrieve(connection, partyId)
+                ?? throw new InvalidDataException($"No party found for id {partyId}");
             if (Array.Exists(party.Members, m => m.PlayerId == joinerId))
             {
                 return party;
@@ -76,63 +106,87 @@ public static class PartyService
                 IsReady = false,
                 IsLeader = false,
                 PreferredTeam = StringOrDefault(joinExt.PreferredTeam, DefaultPreferredTeam),
-                RankedModeUnlocked = await IsRankedModeUnlocked(joinerId),
+                RankedModeUnlocked = rankedModeUnlocked,
                 PartyMemberVersion = ParseVersionOrDefault(joinExt.Version, ParseVersionOrDefault(party.PartyExtVersion, 0)),
                 Region = joinExt.Region
             };
 
             party.Members = [.. party.Members, member];
             party.Version++;
-            await party.SyncToDatabase();
+            await party.Update(connection);
+            // fails if the player joined another party in the meantime, which rolls this join back
+            await new Model.PlayerParty { PlayerId = joinerId, PartyId = partyId }.Insert(connection);
             return party;
-        });
+        }));
     }
 
-    // public so websocket disconnect cleanup can evict dead sessions from their parties
-    public static async Task RemovePlayerFromParties(Guid playerId, Guid? exceptPartyId)
+    /// <summary>Takes the player out of the party they are in, unless it is exceptPartyId.</summary>
+    public static async Task LeaveCurrentParty(Guid playerId, Guid? exceptPartyId = null)
     {
-        List<Guid> partyIds = await Model.Party.FindPartyIdsContainingPlayer(playerId);
-        Log.Information("PARTYDIAG: RemovePlayerFromParties player {PlayerId}, except {Except}, found {Count} party(ies)", playerId, exceptPartyId, partyIds.Count);
-        foreach (Guid partyId in partyIds)
+        Guid? partyId = await FindPartyOf(playerId);
+        Log.Information("PARTYDIAG: LeaveCurrentParty player {PlayerId}, except {Except}, in party {PartyId}", playerId, exceptPartyId, partyId);
+        if (partyId is Guid current && current != exceptPartyId)
         {
-            if (exceptPartyId is Guid keep && partyId == keep)
+            await RemoveFromParty(playerId, current);
+        }
+    }
+
+    /// <summary>
+    /// Takes the player out of this party. The party is deleted with its last member; if the leader leaves, the next
+    /// member leads. Returns false if the player was not in it.
+    /// </summary>
+    public static async Task<bool> RemoveFromParty(Guid playerId, Guid partyId)
+    {
+        // Removed is false if the player was not in it; Remaining is null if the party was deleted
+        (bool Removed, Model.Party? Remaining) result = await WithPartyLock(partyId, () => InTransaction<(bool, Model.Party?)>(async connection =>
+        {
+            Model.Party? party = await Model.Party.Retrieve(connection, partyId);
+            Model.PartyMember? leaving = party is null ? null : Array.Find(party.Members, m => m.PlayerId == playerId);
+            if (party is null || leaving is null)
             {
-                continue;
+                return (false, null);
             }
 
-            await WithPartyLock(partyId, async () =>
+            Model.PartyMember[] remaining = [.. party.Members.Where(m => m.PlayerId != playerId)];
+            if (remaining.Length == 0)
             {
-                Model.Party? party = await Model.Party.RetrieveFromDatabase(partyId);
-                Model.PartyMember? leaving = party is null ? null : Array.Find(party.Members, m => m.PlayerId == playerId);
-                if (party is null || leaving is null)
-                {
-                    return true;
-                }
+                Log.Information("PARTYDIAG: DELETING party {PartyId} (last member {PlayerId} left)", partyId, playerId);
+                // the player_party rows go with it
+                await Model.Party.Delete(connection, partyId);
+                return (true, null);
+            }
 
-                Model.PartyMember[] remaining = party.Members.Where(m => m.PlayerId != playerId).ToArray();
-                if (remaining.Length == 0)
-                {
-                    Log.Information("PARTYDIAG: DELETING party {PartyId} (last member {PlayerId} left)", partyId, playerId);
-                    await Model.Party.DeleteFromDatabase(partyId);
-                    return true;
-                }
+            if (leaving.IsLeader && !Array.Exists(remaining, m => m.IsLeader))
+            {
+                remaining[0] = remaining[0] with { IsLeader = true };
+            }
 
-                if (leaving.IsLeader && !Array.Exists(remaining, m => m.IsLeader))
-                {
-                    remaining[0] = remaining[0] with { IsLeader = true };
-                }
+            party.Members = remaining;
+            party.Version++;
+            await party.Update(connection);
+            await Model.PlayerParty.Delete(connection, playerId);
+            return (true, party);
+        }));
 
-                party.Members = remaining;
-                party.Version++;
-                await party.SyncToDatabase();
-                await PartyJson.NotifyOtherMembersBestEffort(party, playerId, await PartyJson.BuildPartyJson(party));
-                return true;
-            });
+        if (result.Remaining is Model.Party remainingParty)
+        {
+            // the player has left whatever happens here, so a failure must not fail the request
+            try
+            {
+                await PartyJson.NotifyOtherMembersBestEffort(remainingParty, playerId, await PartyJson.BuildPartyJson(remainingParty));
+            }
+            catch (Exception ex)
+            {
+                Log.Warning("Failed to tell the members of party {PartyId} that {PlayerId} left: {Message}", partyId, playerId, ex.Message);
+            }
         }
+        return result.Removed;
     }
 
     public static async Task<Model.Party> CreateParty(CreatePartyRequest request, Guid playerId)
     {
+        await LeaveCurrentParty(playerId);
+
         CreateRequest createRequest = request.CreateRequestExt ?? new CreateRequest();
         JoinRequest joinRequest = request.PlayerJoinRequestExt ?? new JoinRequest();
         string extVersion = StringOrDefault(createRequest.Version, DefaultPartyExtVersion);
@@ -174,7 +228,13 @@ public static class PartyService
             CrossplayPlatform = StringOrDefault(createRequest.CrossPlayPreference?.Platform, DefaultCrossplayPlatform)
         };
 
-        await party.SyncToDatabase();
+        await WithPartyLock(party.PartyId, () => InTransaction(async connection =>
+        {
+            await party.Insert(connection);
+            // fails if the player joined another party in the meantime, which rolls the new party back
+            await new Model.PlayerParty { PlayerId = playerId, PartyId = party.PartyId }.Insert(connection);
+            return true;
+        }));
         return party;
     }
 

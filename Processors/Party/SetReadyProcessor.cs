@@ -22,6 +22,7 @@ public class SetReadyProcessor : WebsocketPacketProcessor, IWebsocketPacketProce
         Model.Party party = await PartyService.WithPartyLock(Guid.Parse(request.PartyId), async () =>
         {
             Model.Party locked = await PartyService.GetPartyOrThrow(request.PartyId);
+            PartyService.EnsureMember(locked, ConnectionHandler);
             PartyService.ApplyReadyState(locked, ConnectionHandler.PlayerId, request.Ready);
             await locked.SyncToDatabase();
             return locked;

@@ -42,3 +42,15 @@ message PartyMember {
   int64 party_member_version = 6;
   string region = 7;
 }
+
+// The party a player is in. The key makes sure a player is in one party at most, and finding it doesn't search every
+// party's members. It is changed together with Party.members, in one transaction (see PartyService). The foreign key
+// that removes the rows of a deleted party is in commands/init/1/PlayerPartyForeignKey.sql.
+message PlayerParty {
+  option (table) = "player_party";
+  option (no_packet) = true;
+  option (index) = {name: "idx_player_party_by_party", columns: ["party_id"]};
+
+  Uuid player_id = 1 [(db).key = true];
+  Uuid party_id = 2;
+}

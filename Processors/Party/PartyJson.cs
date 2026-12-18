@@ -25,8 +25,8 @@ public static class PartyJson
 
     public static async Task<SpectreWebsocketMessage> CreatePartySyncMessage(Guid playerId)
     {
-        List<Guid> partyIds = await Model.Party.FindPartyIdsContainingPlayer(playerId);
-        Model.Party? party = partyIds.Count == 0 ? null : await Model.Party.RetrieveFromDatabase(partyIds[0]);
+        Guid? partyId = await PartyService.FindPartyOf(playerId);
+        Model.Party? party = partyId is Guid id ? await Model.Party.RetrieveFromDatabase(id) : null;
         Log.Information("PARTYDIAG: party sync/init for {PlayerId}: {Result}", playerId, party is null ? "NOT in party" : $"in party {party.PartyId} v{party.Version} pool={party.QueuePool}");
         if (party is null)
         {

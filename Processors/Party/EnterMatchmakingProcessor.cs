@@ -20,6 +20,7 @@ public class EnterMatchmakingProcessor : WebsocketPacketProcessor, IWebsocketPac
     {
         EnterMatchmakingRequest request = Packet.GetPayloadAsMessage<EnterMatchmakingRequest>();
         Model.Party party = await PartyService.GetPartyOrThrow(request.PartyId);
+        PartyService.EnsureMember(party, ConnectionHandler);
         WebsocketNotification[] postNotifs = await PartyMatchmaking.QueueMatchmakingNotifications(party, ConnectionHandler);
         return await PartyJson.CreatePartyMessage(party, postNotifs);
     }

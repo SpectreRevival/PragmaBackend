@@ -39,7 +39,11 @@ public class KickPartyPlayerProcessor : WebsocketPacketProcessor, IWebsocketPack
         }
 
         Log.Information("PARTYDIAG: KickV1 leader {LeaderId} kicking {TargetId} from {PartyId}", ConnectionHandler.PlayerId, targetId, partyIdString);
-        await PartyService.RemovePlayerFromParties(targetId, null);
+        // only from this party: the leader of one party can't take a player out of another
+        if (!await PartyService.RemoveFromParty(targetId, party.PartyId))
+        {
+            throw new InvalidDataException($"Kick target {targetId} is not in party {party.PartyId}");
+        }
 
         JsonObject removedNotif = new()
         {
