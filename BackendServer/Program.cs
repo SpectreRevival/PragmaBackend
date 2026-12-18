@@ -67,8 +67,20 @@ backendApp.Map("{*path}", async (HttpContext context, string? path) =>
     return await handler.HandleAsync(context);
 });
 
-// parties outlive a restart: make them consistent, and give their members time to connect again
-await Processors.Party.PartyStartup.RunAsync();
+// parties outlive a restart: make them consistent now, and give their members time to connect again once they can
+await Processors.Party.PartyStartup.RepairAsync();
+backendApp.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+{
+    try
+    {
+        await Processors.Party.PartyStartup.StartGracePeriodsAsync();
+    }
+    catch (Exception ex)
+    {
+        Log.Error(ex, "Could not start the grace period of the party members");
+    }
+}));
+Log.Information("Hooks found: {Hooks}", Processors.Hooks.ServerHooks.Describe());
 
 HTTPPacketHandler.InstantiateSingletons();
 WebsocketPacketProcessor.InstantiateSingletons();

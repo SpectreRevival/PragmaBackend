@@ -36,6 +36,12 @@ public static class ServerHooks
     public static ISessionIdentityResolver? SessionIdentity { get; } = Find<ISessionIdentityResolver>();
     public static IMatchmakingHooks? Matchmaking { get; } = Find<IMatchmakingHooks>();
 
+    /// <summary>Which implementations were found, for the log at startup: a missing one does nothing, silently.</summary>
+    public static string Describe()
+    {
+        return $"session identity: {SessionIdentity?.GetType().FullName ?? "none"}, matchmaking: {Matchmaking?.GetType().FullName ?? "none"}";
+    }
+
     private static T? Find<T>() where T : class
     {
         Type[] implementations = [.. typeof(ServerHooks).Assembly.GetTypes()

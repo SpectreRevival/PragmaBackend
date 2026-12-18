@@ -10,9 +10,9 @@ namespace Processors.Party;
 /// </summary>
 public static class PartyStartup
 {
-    public static async Task RunAsync()
+    /// <summary>Call once the server takes connections, so the grace period counts from when players can come back.</summary>
+    public static async Task StartGracePeriodsAsync()
     {
-        await RepairAsync();
         await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         List<Model.PlayerParty> members = await Model.PlayerParty.RetrieveWhere(connection, "TRUE");
         foreach (Model.PlayerParty member in members)
