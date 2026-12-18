@@ -135,18 +135,29 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
     }
 
     /// <summary>Loads the row, applies the change and saves it, starting over if someone else changed the same columns.</summary>
-    public static async Task<TRow> Modify(NpgsqlConnection connection, TKey key, Action<TRow> change)
+    public static Task<TRow> Modify(NpgsqlConnection connection, TKey key, Action<TRow> change)
+    {
+        return Modify(connection, key, change, null);
+    }
+
+    /// <summary>
+    /// Like Modify, but a row that does not exist yet is created with createIfMissing, changed, and inserted. If someone
+    /// else inserts it first, the change is applied to theirs. Not inside a transaction: Postgres aborts a transaction
+    /// whose insert fails, so the retry could not run.
+    /// </summary>
+    public static async Task<TRow> Modify(NpgsqlConnection connection, TKey key, Action<TRow> change, Func<TRow>? createIfMissing)
     {
         for (int attempt = 1; ; attempt++)
         {
-            TRow row = await Retrieve(connection, key) ?? throw new KeyNotFoundException($"there is no {typeof(TRow).Name} {key}");
+            TRow? stored = await Retrieve(connection, key);
+            TRow row = stored ?? createIfMissing?.Invoke() ?? throw new KeyNotFoundException($"there is no {typeof(TRow).Name} {key}");
             change(row);
             try
             {
-                await row.Update(connection);
+                await (stored is null ? row.Insert(connection) : row.Update(connection));
                 return row;
             }
-            catch (RowConflictException) when (attempt < ModifyAttempts)
+            catch (Exception conflict) when (attempt < ModifyAttempts && conflict is RowConflictException or PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
             {
                 // writers that collided would otherwise collide again
                 await Task.Delay(Random.Shared.Next(attempt * 5));

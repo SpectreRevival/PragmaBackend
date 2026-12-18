@@ -139,6 +139,27 @@ public class GeneratorDatabaseTests
     }
 
     [TestMethod]
+    public async Task ModifyCreatesAMissingRowOnce()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Guid id = Guid.NewGuid();
+        Everything Create()
+        {
+            Everything created = CreateRow();
+            created.Id = id;
+            return created;
+        }
+
+        // ten writers find no row; one inserts it, and the others must apply their change to that row
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
+        {
+            await using NpgsqlConnection own = await Connect();
+            await Everything.Modify(own, id, r => r.Note += "x", Create);
+        }));
+        Assert.AreEqual("note" + new string('x', 10), (await Everything.Retrieve(connection, id))!.Note);
+    }
+
+    [TestMethod]
     public async Task IncrementAddsInTheDatabase()
     {
         await using NpgsqlConnection connection = await Connect();
