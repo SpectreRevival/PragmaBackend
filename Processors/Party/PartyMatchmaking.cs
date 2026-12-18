@@ -1,19 +1,16 @@
 using Model.Persistence;
 using Packets;
+using Processors.Hooks;
 using Processors.Sessions;
 
 namespace Processors.Party;
 
-/// <summary>Sending the players of a party to a game. BeginDeferredMatchmaking and ApplyGameServerOverrides are hooks that other code can implement.</summary>
-public static partial class PartyMatchmaking
+/// <summary>Sending the players of a party to a game. Code outside this repository can change how, with IMatchmakingHooks.</summary>
+public static class PartyMatchmaking
 {
-    static partial void BeginDeferredMatchmaking(Model.Party party, SpectreWebsocket connection, ref bool deferred);
-
     public static async Task<WebsocketNotification[]> QueueMatchmakingNotifications(Model.Party party, SpectreWebsocket connection)
     {
-        bool deferred = false;
-        BeginDeferredMatchmaking(party, connection, ref deferred);
-        if (deferred)
+        if (ServerHooks.Matchmaking?.BeginDeferredMatchmaking(party, connection) == true)
         {
             WebsocketNotification enteredMatchmaking = new(
                 "{}",
@@ -79,8 +76,6 @@ public static partial class PartyMatchmaking
         ];
     }
 
-    static partial void ApplyGameServerOverrides(GameConnectionDetails details);
-
     public static GameConnectionDetails CreateGameConnectionDetails()
     {
         GameConnectionDetails details = new()
@@ -94,7 +89,7 @@ public static partial class PartyMatchmaking
                 MatchData = GetEnvString("SPECTRE_GAME_MATCH_DATA", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
             }
         };
-        ApplyGameServerOverrides(details);
+        ServerHooks.Matchmaking?.ApplyGameServerOverrides(details);
         return details;
     }
 

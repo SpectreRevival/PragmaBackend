@@ -33,7 +33,6 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
         new BoundedChannelOptions(MaxQueuedMessages) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
     private readonly ConcurrentDictionary<string, bool> handledServices = new();
 
-    partial void ResolveSessionIdentity(JwtSecurityToken jwt, ref Guid playerId, ref bool isPartnerSession);
     partial void InitTracing();
     partial void TraceConnect();
     partial void TraceRequestReceived(string rpcType, int requestId);
@@ -62,7 +61,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
         JwtSecurityToken jwt = new JwtSecurityTokenHandler().ReadJwtToken(rawJwt);
         Guid sessionPlayerId = Guid.Empty;
         bool isPartnerSession = false;
-        ResolveSessionIdentity(jwt, ref sessionPlayerId, ref isPartnerSession);
+        Hooks.ServerHooks.SessionIdentity?.Resolve(jwt, ref sessionPlayerId, ref isPartnerSession);
         IsPartnerSession = isPartnerSession;
         if (!IsPartnerSession)
         {
