@@ -1,3 +1,5 @@
+using Model.Persistence;
+using Npgsql;
 using Packets;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
@@ -19,21 +21,18 @@ public class GetFriendListAndRegisterOnlineProcessor : WebsocketPacketProcessor,
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet,
         SpectreWebsocket ConnectionHandler)
     {
-        Model.FriendsList? existingFriends = await Model.FriendsList.RetrieveFromDatabase(ConnectionHandler.PlayerId);
-        Model.FriendsList friends = existingFriends ?? Model.FriendsList.CreateDefault(ConnectionHandler.PlayerId);
-
-        if (existingFriends == null)
-        {
-            await friends.SyncToDatabase();
-        }
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        // created on first use; Modify makes sure a second request at the same time doesn't overwrite it
+        Model.FriendsList friends = await Model.FriendsList.Modify(connection, ConnectionHandler.PlayerId, _ => { },
+            () => Model.FriendsList.CreateDefault(ConnectionHandler.PlayerId));
 
         GetFriendsListAndRegisterOnlineResponse response = new() { FriendList = friends.ToPacket() };
 
-        Model.PlayerPresence presence = await Model.PlayerPresence.RetrieveFromDatabase(ConnectionHandler.PlayerId)
-                                        ?? Model.PlayerPresence.CreateDefault(ConnectionHandler.PlayerId);
-        presence.BasicStatus = Model.PlayerBasicPresence.Online;
-        presence.LastUpdatedTime = DateTimeOffset.UtcNow;
-        await presence.SyncToDatabase();
+        Model.PlayerPresence presence = await Model.PlayerPresence.Modify(connection, ConnectionHandler.PlayerId, p =>
+        {
+            p.BasicStatus = Model.PlayerBasicPresence.Online;
+            p.LastUpdatedTime = DateTimeOffset.UtcNow;
+        }, () => Model.PlayerPresence.CreateDefault(ConnectionHandler.PlayerId));
         await FriendPresenceNotifications.SendPresenceUpdateToFriends(ConnectionHandler.PlayerId, presence);
 
         return SpectreWebsocketMessage.From(response);
@@ -55,12 +54,13 @@ public class FriendSetPresenceProcessor : WebsocketPacketProcessor, IWebsocketPa
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet,
         SpectreWebsocket ConnectionHandler)
     {
-        Model.PlayerPresence presence = await Model.PlayerPresence.RetrieveFromDatabase(ConnectionHandler.PlayerId)
-                                        ?? Model.PlayerPresence.CreateDefault(ConnectionHandler.PlayerId);
-
-        presence.BasicStatus = ParseBasicPresence(Packet.RequestPayload);
-        presence.LastUpdatedTime = DateTimeOffset.UtcNow;
-        await presence.SyncToDatabase();
+        Model.PlayerBasicPresence status = ParseBasicPresence(Packet.RequestPayload);
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        Model.PlayerPresence presence = await Model.PlayerPresence.Modify(connection, ConnectionHandler.PlayerId, p =>
+        {
+            p.BasicStatus = status;
+            p.LastUpdatedTime = DateTimeOffset.UtcNow;
+        }, () => Model.PlayerPresence.CreateDefault(ConnectionHandler.PlayerId));
         await FriendPresenceNotifications.SendPresenceUpdateToFriends(ConnectionHandler.PlayerId, presence);
 
         return SpectreWebsocketMessage.From(new JsonObject { ["response"] = "Ok" });

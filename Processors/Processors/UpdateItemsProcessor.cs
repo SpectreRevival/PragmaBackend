@@ -77,8 +77,11 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
                 {
                     Initial = init
                 };
-                prog.ActiveEndorsement = Guid.Parse(instancedItemUpdate.Ext.ProgressionTrackerUpdate.NewActiveEndorsement);
-                await prog.SyncToDatabase();
+                Guid endorsement = Guid.Parse(instancedItemUpdate.Ext.ProgressionTrackerUpdate.NewActiveEndorsement);
+                await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+                {
+                    prog = await IndividualTrackedProgression.Modify(connection, prog.PlayerId, p => p.ActiveEndorsement = endorsement);
+                }
                 Packets.InstancedItem final = await ConvertIndividualProg(prog);
                 segment.Instanced.Add(final);
                 itemDelta.CatalogId = "MtnManualItem:ProgressionTracker";
@@ -94,8 +97,10 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
                 {
                     Initial = ConvertCustomizedInstanced(item)
                 };
-                item.Viewed = true;
-                await item.SyncToDatabase();
+                await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+                {
+                    item = await CustomizedInstancedItem.Modify(connection, item.InstanceId, i => i.Viewed = true);
+                }
                 Packets.InstancedItem final = ConvertCustomizedInstanced(item);
                 segment.Instanced.Add(final);
                 itemDelta.CatalogId = item.CatalogId;
@@ -113,8 +118,11 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             {
                 Initial = init
             };
-            item.Amount = long.Parse(stackableItemUpdate.NewAmount);
-            await item.SyncToDatabase();
+            long amount = long.Parse(stackableItemUpdate.NewAmount);
+            await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+            {
+                item = await Model.StackableItem.Modify(connection, item.InstanceId, i => i.Amount = amount);
+            }
             Packets.StackableItem final = item.ToPacket();
             segment.Stackables.Add(final);
             itemDelta.CatalogId = item.CatalogId;

@@ -113,8 +113,9 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
             string? personaName = await ResolveSteamPersonaName(steamId64, steamApiKey);
             if (!string.IsNullOrEmpty(personaName) && personaName != playerProfile.DisplayName.PlayerName)
             {
-                playerProfile.DisplayName = playerProfile.DisplayName with { PlayerName = personaName };
-                await playerProfile.SyncToDatabase();
+                await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+                playerProfile = await Model.ProfileData.Modify(connection, playerProfile.PlayerId,
+                    p => p.DisplayName = p.DisplayName with { PlayerName = personaName });
             }
         }
         else

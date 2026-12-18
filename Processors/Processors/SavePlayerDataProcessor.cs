@@ -1,4 +1,6 @@
 ﻿using Model;
+using Model.Persistence;
+using Npgsql;
 using Packets;
 using Serilog;
 using System.Diagnostics.CodeAnalysis;
@@ -65,35 +67,16 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
         string innerJson = dataNode.GetValueKind() == JsonValueKind.String ? dataNode.GetValue<string>() : dataNode.ToJsonString();
         Packet.RequestPayload["data"] = JsonNode.Parse(innerJson);
         PlayerData packetData = Packet.GetPayloadAsMessage<PlayerData>();
-        Model.ProfileData profile = await Model.ProfileData.RetrieveFromDatabase(playerId);
-        Guid previousBanner = profile.BannerItemId;
-        profile.BannerItemId = await ResolveCosmeticSlot(packetData.Banner, playerId, "Banner") ?? profile.BannerItemId;
-        profile.PreSprayItemId = await ResolveCosmeticSlot(packetData.PreSpray, playerId, "PreSpray") ?? profile.PreSprayItemId;
-        profile.MatchSprayItemId = await ResolveCosmeticSlot(packetData.MatchSpray, playerId, "MatchSpray") ?? profile.MatchSprayItemId;
-        profile.PostSprayItemId = await ResolveCosmeticSlot(packetData.PostSpray, playerId, "PostSpray") ?? profile.PostSprayItemId;
-        bool bannerChanged = profile.BannerItemId != previousBanner;
-
-        if (packetData.AttackerOutfitLoadoutId != "")
-        {
-            profile.AttackerOutfitLoadoutId = Guid.Parse(packetData.AttackerOutfitLoadoutId);
-        }
-
-        if (packetData.AttackerWeaponLoadoutId != "")
-        {
-            profile.AttackerWeaponLoadoutId = Guid.Parse(packetData.AttackerWeaponLoadoutId);
-        }
-
-        if (packetData.DefenderOutfitLoadoutId != "")
-        {
-            profile.DefenderOutfitLoadoutId = Guid.Parse(packetData.DefenderOutfitLoadoutId);
-        }
-
-        if (packetData.DefenderWeaponLoadoutId != "")
-        {
-            profile.DefenderWeaponLoadoutId = Guid.Parse(packetData.DefenderWeaponLoadoutId);
-        }
-
-        profile.PlayerFlags = (int)Math.Round(packetData.PlayerFlags);
+        // the slots are checked first, since Modify can't wait; an empty or unknown slot keeps what is stored
+        Guid? banner = await ResolveCosmeticSlot(packetData.Banner, playerId, "Banner");
+        Guid? preSpray = await ResolveCosmeticSlot(packetData.PreSpray, playerId, "PreSpray");
+        Guid? matchSpray = await ResolveCosmeticSlot(packetData.MatchSpray, playerId, "MatchSpray");
+        Guid? postSpray = await ResolveCosmeticSlot(packetData.PostSpray, playerId, "PostSpray");
+        Guid? attackerOutfit = packetData.AttackerOutfitLoadoutId != "" ? Guid.Parse(packetData.AttackerOutfitLoadoutId) : null;
+        Guid? attackerWeapon = packetData.AttackerWeaponLoadoutId != "" ? Guid.Parse(packetData.AttackerWeaponLoadoutId) : null;
+        Guid? defenderOutfit = packetData.DefenderOutfitLoadoutId != "" ? Guid.Parse(packetData.DefenderOutfitLoadoutId) : null;
+        Guid? defenderWeapon = packetData.DefenderWeaponLoadoutId != "" ? Guid.Parse(packetData.DefenderWeaponLoadoutId) : null;
+        int playerFlags = (int)Math.Round(packetData.PlayerFlags);
 
         Model.PlayerConfig playerCfg = Model.PlayerConfig.FromPacket(packetData.Data, playerId);
         // this unlocks ranked, so it is up to the server. the client always sends it back, modified or not.
@@ -104,7 +87,22 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
         await Model.ColorVisionConfig.FromPacket(packetData.Data.ColorVisionConfig, playerId).SyncToDatabase();
         await Model.GamepadConfig.FromPacket(packetData.Data.GamepadConfig, playerId).SyncToDatabase();
 
-        await profile.SyncToDatabase();
+        // the game and the game server can both save at once; Modify applies this on top of whatever the other wrote
+        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+        {
+            await Model.ProfileData.Modify(connection, playerId, profile =>
+            {
+                profile.BannerItemId = banner ?? profile.BannerItemId;
+                profile.PreSprayItemId = preSpray ?? profile.PreSprayItemId;
+                profile.MatchSprayItemId = matchSpray ?? profile.MatchSprayItemId;
+                profile.PostSprayItemId = postSpray ?? profile.PostSprayItemId;
+                profile.AttackerOutfitLoadoutId = attackerOutfit ?? profile.AttackerOutfitLoadoutId;
+                profile.AttackerWeaponLoadoutId = attackerWeapon ?? profile.AttackerWeaponLoadoutId;
+                profile.DefenderOutfitLoadoutId = defenderOutfit ?? profile.DefenderOutfitLoadoutId;
+                profile.DefenderWeaponLoadoutId = defenderWeapon ?? profile.DefenderWeaponLoadoutId;
+                profile.PlayerFlags = playerFlags;
+            });
+        }
 
         Log.Information("SavePlayerData: saved for {PlayerId}", playerId);
         return SpectreWebsocketMessage.From("{\"success\":true}");

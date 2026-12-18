@@ -1,4 +1,6 @@
-﻿using Packets;
+﻿using Model.Persistence;
+using Npgsql;
+using Packets;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Processors.Processors;
@@ -23,8 +25,8 @@ public class MarkMessageAsRead : WebsocketPacketProcessor, IWebsocketPacketProce
         {
             throw new InvalidDataException($"Player {ConnectionHandler.PlayerId} has no message with id {req.MessageId}");
         }
-        msg.ReadTime = DateTimeOffset.UtcNow;
-        await msg.SyncToDatabase();
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        await Model.ClientMessage.Modify(connection, msg.MessageId, m => m.ReadTime = DateTimeOffset.UtcNow);
         return SpectreWebsocketMessage.Empty();
     }
 }
