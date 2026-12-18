@@ -250,7 +250,7 @@ public record class IndividualTrackedProgression : TrackedProgression, IDatabase
         packet.ActiveEventQuests.AddRange(ActiveEventQuests.Select(q => q.ToString()));
         packet.LastRolloverTimestamp = LastRolloverTimestamp.ToUnixTimeMilliseconds().ToString();
         BattlepassData bpData = await BattlepassData.RetrieveFromDatabase(PlayerId);
-        packet.BpTrackerData = bpData.ToPacket();
+        packet.BpTrackerData = bpData.ToPacketWithSeason();
         return packet;
     }
 

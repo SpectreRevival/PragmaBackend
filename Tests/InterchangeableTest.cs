@@ -224,7 +224,8 @@ public class InterchangeableTest()
         object? key = getKeyMethod.Invoke(modelobj1, new object[] { });
         object? packetObj1 = toPacketMethod.Invoke(modelobj1, new object[] { });
         object? recreatedObj1 = fromPacketMethod.Invoke(null, new object[] { packetObj1, key });
-        modelobj1.Should().BeEquivalentTo(recreatedObj1);
+        // the level of the battlepass is not in its packet
+        modelobj1.Should().BeEquivalentTo(recreatedObj1, options => options.Excluding(member => member.Name == "BattlepassLevel"));
         modelobj2.Should().NotBeEquivalentTo(recreatedObj1);
     }
 }

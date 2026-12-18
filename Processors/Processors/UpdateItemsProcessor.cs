@@ -41,22 +41,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
     private static async Task<Packets.BattlepassData> ConvertAndCreateBpTrackerItem(Guid playerId)
     {
         Model.BattlepassData bpData = await Model.BattlepassData.RetrieveFromDatabase(playerId);
-        Packets.BattlepassData packet = new();
-        foreach (Guid activePass in bpData.ActiveBattlePasses)
-        {
-            packet.ActiveBattlePasses.Add(activePass.ToString());
-        }
-        foreach (Guid quest in bpData.BattlepassQuests)
-        {
-            packet.BpQuests.Add(quest.ToString());
-        }
-        foreach (Guid activeQuest in bpData.ActiveBattlepassQuests)
-        {
-            packet.ActiveBpQuests.Add(activeQuest.ToString());
-        }
-        packet.DebugSeasonOffsetMillis = "0";
-        packet.SeasonEntry = Model.SeasonEntry.GetActive().ToPacket();
-        return packet;
+        return bpData.ToPacketWithSeason();
     }
 
     private static async Task<Packets.InstancedItem> ConvertIndividualProg(IndividualTrackedProgression prog)
