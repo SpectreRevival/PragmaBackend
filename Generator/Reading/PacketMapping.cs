@@ -51,6 +51,14 @@ public sealed class PacketMapping
                 Constants.Add(new MappedConstant(constant, location));
             }
         }
+        foreach (ModelField field in message.Fields.Where(f => f.CustomPacketFields.Count > 0))
+        {
+            foreach (string path in field.CustomPacketFields)
+            {
+                Locate(path, field.Location, $"{message.Name}.{field.ProtoName} custom");
+            }
+            CustomFields.Add(field);
+        }
         foreach (string unused in message.PacketUnused)
         {
             Locate(unused, message.Location, $"{message.Name} packet_unused");
@@ -61,6 +69,9 @@ public sealed class PacketMapping
     public PacketMessage Packet { get; }
     public List<MappedField> Fields { get; } = [];
     public List<MappedConstant> Constants { get; } = [];
+
+    /// <summary>Fields converted by hand-written methods.</summary>
+    public List<ModelField> CustomFields { get; } = [];
 
     public static PacketMapping? Create(ModelMessage message, PacketCatalog packets, IReadOnlyList<ModelMessage> model, Problems problems)
     {

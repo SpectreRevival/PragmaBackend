@@ -59,7 +59,10 @@ public sealed record ModelField
     public required bool IsKey { get; init; }
     public required bool IsCounter { get; init; }
 
-    /// <summary>Where it is in the packet, or null if it is not sent.</summary>
+    /// <summary>Packet fields that hand-written methods convert this field to and from.</summary>
+    public required IReadOnlyList<string> CustomPacketFields { get; init; }
+
+    /// <summary>Where it is in the packet, or null if it is not sent or converted by hand.</summary>
     public required string? PacketPath { get; init; }
     public required bool IsLenient { get; init; }
 }

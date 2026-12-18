@@ -73,6 +73,9 @@ Other field options:
 - `(packet).name`: the name in the packet, which can be a path into nested messages, such as `"ext.viewed"`
 - `(packet).omit`: the field is never sent, and is empty in `FromPacket`
 - `(packet).lenient`: an empty or unreadable value in a packet becomes the empty value instead of an error
+- `(packet).custom`: for a field the rules cannot express, such as one composite sent as two flat packet fields. List
+  the packet fields it covers; the generated class then declares `<Field>ToPacket` and `<Field>FromPacket`, and the build
+  fails until you write them in a partial class in another file
 
 ## Storing messages
 

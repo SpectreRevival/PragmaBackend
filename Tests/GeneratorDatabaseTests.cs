@@ -204,7 +204,7 @@ public class GeneratorDatabaseTests
         (await Settings.Retrieve(connection, settings.PlayerId)).Should().BeEquivalentTo(settings);
 
         await using NpgsqlCommand columns = new("SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'test_settings'", connection);
-        Assert.AreEqual("player_id,test_settings_version,color,thing", await columns.ExecuteScalarAsync());
+        Assert.AreEqual("player_id,test_settings_version,color,thing,extra", await columns.ExecuteScalarAsync());
     }
 
     [TestMethod]

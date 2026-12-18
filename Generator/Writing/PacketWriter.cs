@@ -16,6 +16,13 @@ public static class PacketWriter
 
     public static void Write(CodeWriter code, ModelMessage message, PacketMapping mapping)
     {
+        foreach (ModelField field in mapping.CustomFields)
+        {
+            code.Line();
+            code.Line($"// {field.ProtoName} is sent as {string.Join(" and ", field.CustomPacketFields)}. Write these two in another file.");
+            code.Line($"private static partial void {field.Name}ToPacket({ClassWriter.TypeOf(field)} value, {mapping.Packet.ClassName} packet);");
+            code.Line($"private static partial {ClassWriter.TypeOf(field)} {field.Name}FromPacket({mapping.Packet.ClassName} packet);");
+        }
         code.Line();
         using (code.Block($"public {mapping.Packet.ClassName} ToPacket()"))
         {
@@ -63,6 +70,10 @@ public static class PacketWriter
                 code.Line($"{target} = {Convert(field.Name, mapped.Conversion.ToPacket)};");
             }
         }
+        foreach (ModelField field in mapping.CustomFields)
+        {
+            code.Line($"{field.Name}ToPacket({field.Name}, packet);");
+        }
         foreach (MappedConstant constant in mapping.Constants)
         {
             code.Line($"{Target(constant.Location)}.{constant.Location.Property} = {Literal(constant.Constant)};");
@@ -82,10 +93,14 @@ public static class PacketWriter
             {
                 code.Line($"{mapped.Field.Name} = {ReadValue(mapped)},");
             }
+            foreach (ModelField field in mapping.CustomFields)
+            {
+                code.Line($"{field.Name} = {field.Name}FromPacket(packet),");
+            }
             bool takesKey = TakesKey(message);
             bool singleKey = message.Keys.Count() == 1;
             // fields that are not in the packet still need a value: the key from the parameter, otherwise empty
-            foreach (ModelField field in message.Fields.Where(f => f.PacketPath == null && !f.IsOptional))
+            foreach (ModelField field in message.Fields.Where(f => f.PacketPath == null && f.CustomPacketFields.Count == 0 && !f.IsOptional))
             {
                 string value = takesKey && field.IsKey ? singleKey ? "key" : $"key.{field.Name}" : EmptyValue(field);
                 code.Line($"{field.Name} = {value},");

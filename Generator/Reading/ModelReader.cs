@@ -117,7 +117,8 @@ public sealed class ModelReader(Problems problems)
             IsOptional = field.Proto3Optional,
             IsKey = db.Key,
             IsCounter = db.Counter,
-            PacketPath = packet.Omit ? null : NullIfEmpty(packet.Name) ?? Names.ToCamelCase(field.Name),
+            CustomPacketFields = [.. packet.Custom],
+            PacketPath = packet.Omit || packet.Custom.Count > 0 ? null : NullIfEmpty(packet.Name) ?? Names.ToCamelCase(field.Name),
             IsLenient = packet.Lenient
         };
     }

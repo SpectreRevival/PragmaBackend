@@ -143,4 +143,16 @@ public class GeneratorTests
         Assert.AreEqual(new Color { R = 10, G = 20 }, settings.Color);
         Assert.IsTrue(settings.UseThing);
     }
+
+    [TestMethod]
+    public void CustomFieldsUseTheHandWrittenConversion()
+    {
+        Guid player = Guid.NewGuid();
+        Part extra = new() { PartId = Guid.NewGuid(), Details = [new Detail { Text = "hand written" }] };
+        Settings settings = new() { PlayerId = player, Version = 1, Color = new Color { R = 1, G = 2 }, UseThing = false, Extra = extra };
+        TestPackets.SettingsPacket packet = settings.ToPacket();
+        Assert.AreEqual(extra.PartId.ToString(), packet.ExtraId);
+        Assert.AreEqual("hand written", packet.ExtraText);
+        Assert.AreEqual(extra, Settings.FromPacket(packet, player).Extra);
+    }
 }

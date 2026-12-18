@@ -55,6 +55,8 @@ message SettingsPacket {
   int32 version = 1;
   Color color = 2;
   bool bUseThing = 3;
+  string extraId = 4;
+  string extraText = 5;
 }
 
 message Color {

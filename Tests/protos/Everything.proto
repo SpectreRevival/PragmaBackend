@@ -62,6 +62,7 @@ message Settings {
   int64 version = 2 [(db).column = "test_settings_version"];
   Color color = 3;
   bool use_thing = 4 [(packet).name = "bUseThing", (db).column = "thing"];
+  optional Part extra = 5 [(packet).custom = "extraId", (packet).custom = "extraText"];
 }
 
 message Color {
