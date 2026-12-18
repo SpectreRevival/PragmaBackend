@@ -47,6 +47,8 @@ public abstract class RpcProcessor<TRequest, TResponse> : WebsocketPacketProcess
     public async Task<RpcResult> Run(string requestJson, IRpcSession session)
     {
         await using RpcContext context = new(session);
+        // only for this call: Process uses context.Database(), and a mistake opening another connection shows at once
+        Model.Persistence.PostgresDatabase.UseOnlyTheConnectionOf(GetType().Name);
         TResponse response = await Process(ReadRequest(requestJson), context);
         await context.Commit();
         return new RpcResult(Formatter.Format(WriteResponse(response)), context.Notifications);

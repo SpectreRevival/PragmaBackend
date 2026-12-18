@@ -37,7 +37,7 @@ public sealed class RpcContext(IRpcSession session) : IAsyncDisposable
     {
         if (connection is null)
         {
-            connection = await PostgresDatabase.OpenConnectionAsync();
+            connection = await PostgresDatabase.OpenOwnConnectionAsync();
             transaction = await connection.BeginTransactionAsync();
         }
         return connection;
