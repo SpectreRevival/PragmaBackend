@@ -20,6 +20,11 @@ public static class PartyStore
     public static async Task<Guid?> FindPartyOf(Guid playerId)
     {
         await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        return await FindPartyOf(connection, playerId);
+    }
+
+    public static async Task<Guid?> FindPartyOf(NpgsqlConnection connection, Guid playerId)
+    {
         return (await Model.PlayerParty.Retrieve(connection, playerId))?.PartyId;
     }
 
