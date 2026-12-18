@@ -1,6 +1,9 @@
 using Model.Persistence;
+
 using Npgsql;
+
 using Packets;
+
 using Processors.Parties;
 
 namespace Tests;
@@ -79,8 +82,20 @@ public class PartyMembershipTests
                 PlayerId = player, IsReady = false, IsLeader = index == 0, PreferredTeam = Model.PartyTeam.Team0, RankedModeUnlocked = false,
                 PartyMemberVersion = 0, Region = ""
             })],
-            InviteCode = "", QueuePool = "", LobbyMode = "", ChatId = "", UseTeamMmr = false, Version = version, PartyExtVersion = "",
-            Region = "", Tag = "", Profile = "", HasAcceptableRegion = true, PreferredGameServerZones = [], Standard = [], CustomJson = "",
+            InviteCode = "",
+            QueuePool = "",
+            LobbyMode = "",
+            ChatId = "",
+            UseTeamMmr = false,
+            Version = version,
+            PartyExtVersion = "",
+            Region = "",
+            Tag = "",
+            Profile = "",
+            HasAcceptableRegion = true,
+            PreferredGameServerZones = [],
+            Standard = [],
+            CustomJson = "",
             CrossplayPlatform = ""
         };
     }
@@ -124,8 +139,13 @@ public class PartyMembershipTests
             teams.Add(team);
             party.AddMember(new Model.PartyMember
             {
-                PlayerId = Guid.NewGuid(), IsReady = false, IsLeader = i == 0, PreferredTeam = team, RankedModeUnlocked = false,
-                PartyMemberVersion = 0, Region = ""
+                PlayerId = Guid.NewGuid(),
+                IsReady = false,
+                IsLeader = i == 0,
+                PreferredTeam = team,
+                RankedModeUnlocked = false,
+                PartyMemberVersion = 0,
+                Region = ""
             });
         }
         CollectionAssert.AreEqual(new[]

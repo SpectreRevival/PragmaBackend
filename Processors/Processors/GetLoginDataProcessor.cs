@@ -1,9 +1,13 @@
+using System.Diagnostics.CodeAnalysis;
+
 using Google.Protobuf;
+
 using Model;
 using Model.Persistence;
+
 using Npgsql;
+
 using Packets;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Processors.Processors;
 

@@ -1,5 +1,6 @@
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
+
+using Serilog;
 
 namespace Processors.Parties;
 

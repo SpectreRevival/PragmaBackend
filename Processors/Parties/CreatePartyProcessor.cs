@@ -1,6 +1,8 @@
-using Packets;
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
+
+using Packets;
+
+using Serilog;
 
 namespace Processors.Parties;
 

@@ -1,7 +1,10 @@
-using Google.Protobuf;
-using Packets;
-using Serilog;
 using System.Text.Json.Nodes;
+
+using Google.Protobuf;
+
+using Packets;
+
+using Serilog;
 
 namespace Processors.Parties;
 

@@ -5,7 +5,6 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
-using Processors.Sessions;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
@@ -13,6 +12,8 @@ using Microsoft.Extensions.Primitives;
 using Model.Persistence;
 
 using Npgsql;
+
+using Processors.Sessions;
 
 using Serilog;
 
