@@ -1,6 +1,10 @@
+using System.Text.Json.Nodes;
+
 using Model.Persistence;
 
 using Npgsql;
+
+using Processors.Sessions;
 
 using Serilog;
 
@@ -55,6 +59,37 @@ public static class PartyStore
             await party.Update(connection);
             return party;
         });
+    }
+
+    private static readonly SpectreRpcType RemovedNotificationType = new("PartyRpc.RemovedV1Notification");
+
+    /// <summary>
+    /// The party a client's request is about. A client may still hold a party that is gone: it then means the party it
+    /// is really in, or if it is in none, it is told it was removed from the old one, so it stops sending it.
+    /// </summary>
+    public static async Task<Guid> ResolveClientPartyOrThrow(string requestedPartyId, Guid playerId)
+    {
+        Guid requested = Guid.Parse(requestedPartyId);
+        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+        {
+            if (await Model.Party.Retrieve(connection, requested) is not null)
+            {
+                return requested;
+            }
+            if (await FindPartyOf(connection, playerId) is Guid actual)
+            {
+                Log.Warning("PARTYDIAG: {PlayerId} sent stale party {StaleId}, using their party {PartyId}", playerId, requested, actual);
+                return actual;
+            }
+        }
+        Log.Warning("PARTYDIAG: {PlayerId} sent stale party {StaleId} and is in no party, telling them it was removed", playerId, requested);
+        JsonObject removed = new()
+        {
+            ["partyId"] = requestedPartyId,
+            ["removalReason"] = "DISCONNECTED"
+        };
+        await SessionManager.SendToPlayerAsync(playerId, RemovedNotificationType, removed.ToJsonString());
+        throw Missing(requested);
     }
 
     private static InvalidDataException Missing(Guid partyId)

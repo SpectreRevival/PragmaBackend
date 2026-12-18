@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 
 using Packets;
 
@@ -30,6 +31,46 @@ public interface IMatchmakingHooks
     void ApplyGameServerOverrides(GameConnectionDetails details);
 }
 
+/// <summary>What happens around the life of a connection, besides its requests.</summary>
+public interface ISessionLifecycleHooks
+{
+    /// <summary>Called once the connection is open, before its first request is read.</summary>
+    Task OnOpenedAsync(SpectreWebsocket connection);
+
+    /// <summary>
+    /// Called after OnOpenedAsync and before each request. Returning true closes the connection, with
+    /// PolicyViolation, and the request is not answered.
+    /// </summary>
+    Task<bool> ShouldCloseAsync(SpectreWebsocket connection);
+
+    /// <summary>Called once the connection has ended, after the server's own cleanup.</summary>
+    void OnClosed(SpectreWebsocket connection);
+}
+
+/// <summary>Who may log in.</summary>
+public interface IAuthenticationHooks
+{
+    /// <summary>Called once the Steam account is known, before the player is looked up. A reason refuses the login.</summary>
+    string? RefuseReason(string steamId64, IPAddress? remoteAddress);
+}
+
+/// <summary>What happens to the party of a player who connects.</summary>
+public interface IPartyHooks
+{
+    /// <summary>
+    /// Called on the first party sync of a connection, when the player is in a party. Returning false takes the player
+    /// out of it, and they are told they are in none.
+    /// </summary>
+    Task<bool> KeepOnFirstSync(Model.Party party, SpectreWebsocket connection);
+}
+
+/// <summary>What a player's inventory shows.</summary>
+public interface IInventoryHooks
+{
+    /// <summary>The sponsors to send, from those the player owns: some may be left out, and others added.</summary>
+    IReadOnlyList<Model.SponsorUnlockTrackerItem> Sponsors(IReadOnlyList<Model.SponsorUnlockTrackerItem> owned, SpectreWebsocket connection);
+}
+
 /// <summary>
 /// Code that is not in this repository plugs in by implementing one of the interfaces above in a class with a
 /// constructor without parameters, compiled into Processors. It is found when the server starts; there may be one
@@ -39,11 +80,21 @@ public static class ServerHooks
 {
     public static ISessionIdentityResolver? SessionIdentity { get; } = Find<ISessionIdentityResolver>();
     public static IMatchmakingHooks? Matchmaking { get; } = Find<IMatchmakingHooks>();
+    public static ISessionLifecycleHooks? SessionLifecycle { get; } = Find<ISessionLifecycleHooks>();
+    public static IAuthenticationHooks? Authentication { get; } = Find<IAuthenticationHooks>();
+    public static IPartyHooks? Parties { get; } = Find<IPartyHooks>();
+    public static IInventoryHooks? Inventory { get; } = Find<IInventoryHooks>();
 
     /// <summary>Which implementations were found, for the log at startup: a missing one does nothing, silently.</summary>
     public static string Describe()
     {
-        return $"session identity: {SessionIdentity?.GetType().FullName ?? "none"}, matchmaking: {Matchmaking?.GetType().FullName ?? "none"}";
+        return $"session identity: {Name(SessionIdentity)}, matchmaking: {Name(Matchmaking)}, session lifecycle: {Name(SessionLifecycle)}, "
+            + $"authentication: {Name(Authentication)}, parties: {Name(Parties)}, inventory: {Name(Inventory)}";
+    }
+
+    private static string Name(object? hook)
+    {
+        return hook?.GetType().FullName ?? "none";
     }
 
     private static T? Find<T>() where T : class

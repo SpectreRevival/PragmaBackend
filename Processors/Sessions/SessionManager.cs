@@ -79,6 +79,17 @@ public static class SessionManager
         return ConnectionsByPlayer.TryGetValue(playerId, out ConcurrentDictionary<string, ISessionConnection>? connections) && !connections.IsEmpty;
     }
 
+    /// <summary>The players with at least one connection, as they are now.</summary>
+    public static IReadOnlyCollection<Guid> ConnectedPlayerIds => [.. ConnectionsByPlayer.Where(entry => !entry.Value.IsEmpty).Select(entry => entry.Key)];
+
+    /// <summary>The player's connections, one per backend at most, as they are now.</summary>
+    public static IReadOnlyCollection<ISessionConnection> ConnectionsOf(Guid playerId)
+    {
+        return ConnectionsByPlayer.TryGetValue(playerId, out ConcurrentDictionary<string, ISessionConnection>? connections)
+            ? [.. connections.Values]
+            : [];
+    }
+
     /// <summary>Called for every request: its service lives on the backend of the connection it came on.</summary>
     public static void LearnService(SpectreRpcType requestType, string backendType)
     {

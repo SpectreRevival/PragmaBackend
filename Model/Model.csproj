@@ -32,6 +32,11 @@
 		<Protobuf Include="api\*.proto" ProtoRoot="api" GrpcServices="None" AdditionalArgs="--csharp_opt=base_namespace=Packets" />
 	</ItemGroup>
 
+	<!-- Packets of code that is not in this repository, if it has any. They may import the game's API, and are not checked by the generator. -->
+	<ItemGroup Condition="Exists('private')">
+		<Protobuf Include="private\*.proto" ProtoRoot="private" AdditionalImportDirs="api" GrpcServices="None" AdditionalArgs="--csharp_opt=base_namespace=Packets" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<None Include="commands\**\*" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="defaults\**\*" CopyToOutputDirectory="PreserveNewest" />

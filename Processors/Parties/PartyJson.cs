@@ -30,17 +30,41 @@ public static class PartyJson
 
     private static readonly JsonParser ProtoParser = new(JsonParser.Settings.Default);
 
-    public static async Task<SpectreWebsocketMessage> CreatePartySyncMessage(Guid playerId)
+    /// <summary>
+    /// Whether the player is in a party, and which. On the first sync of a connection, IPartyHooks may take the player
+    /// out of the party they are in.
+    /// </summary>
+    public static async Task<SpectreWebsocketMessage> CreatePartySyncMessage(SpectreWebsocket connection)
+    {
+        bool firstSync = !connection.PartySyncedOnce;
+        connection.PartySyncedOnce = true;
+        Guid playerId = connection.PlayerId;
+        Model.Party? party = await FindPartyOfAsync(playerId);
+        if (party is not null && firstSync && Hooks.ServerHooks.Parties is Hooks.IPartyHooks hooks && !await hooks.KeepOnFirstSync(party, connection))
+        {
+            Log.Information("PARTYDIAG: taking {PlayerId} out of party {PartyId} on their first sync, as the party hook asked", playerId, party.PartyId);
+            await PartyMembership.RemoveFromParty(playerId, party.PartyId);
+            party = null;
+        }
+        return await CreatePartySyncMessage(playerId, party);
+    }
+
+    private static async Task<Model.Party?> FindPartyOfAsync(Guid playerId)
     {
         await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         Guid? partyId = await PartyStore.FindPartyOf(connection, playerId);
-        Model.Party? party = partyId is Guid id ? await Model.Party.Retrieve(connection, id) : null;
+        return partyId is Guid id ? await Model.Party.Retrieve(connection, id) : null;
+    }
+
+    private static async Task<SpectreWebsocketMessage> CreatePartySyncMessage(Guid playerId, Model.Party? party)
+    {
         Log.Information("PARTYDIAG: party sync/init for {PlayerId}: {Result}", playerId, party is null ? "NOT in party" : $"in party {party.PartyId} v{party.Version} pool={party.QueuePool}");
         if (party is null)
         {
             return SpectreWebsocketMessage.From("{\"isInParty\":false}");
         }
 
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         JsonObject partyRoot = JsonNode.Parse(await BuildPartyJson(connection, party))!.AsObject();
         JsonNode? partyNode = partyRoot["party"];
         partyRoot.Remove("party");
@@ -185,9 +209,21 @@ public static class PartyJson
 
     private static async Task<PartyMember> BuildPartyMember(NpgsqlConnection connection, Model.PartyMember modelMember)
     {
-        Model.ProfileData profile = await Model.ProfileData.Retrieve(connection, modelMember.PlayerId)
-                                    ?? throw new InvalidDataException(
-                                        $"No profile found for party member {modelMember.PlayerId}");
+        Model.ProfileData? profile = await Model.ProfileData.Retrieve(connection, modelMember.PlayerId);
+        if (profile is null)
+        {
+            // one member without a profile must not make the whole party unreadable for the others
+            Log.Warning("PARTYDIAG: party member {PlayerId} has no profile, sending a placeholder", modelMember.PlayerId);
+            return new PartyMember
+            {
+                Ext = new PartyMemberExtraInfo { PreferredTeam = Model.PartyTeams.ToText(modelMember.PreferredTeam) },
+                PlayerId = modelMember.PlayerId.ToString(),
+                SocialId = modelMember.PlayerId.ToString(),
+                IsReady = modelMember.IsReady,
+                IsLeader = modelMember.IsLeader,
+                DisplayName = new DisplayName { DisplayName_ = "<unknown>", Discriminator = "0000" }
+            };
+        }
 
         PartyMember member = new()
         {

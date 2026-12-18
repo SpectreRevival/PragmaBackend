@@ -27,6 +27,10 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
     public required Guid PlayerId { get; init; }
     public bool IsPartnerSession { get; }
     public Guid ConnectionId { get; } = Guid.NewGuid();
+    /// <summary>Whether the party of this connection's player was synced once already; see PartyJson.CreatePartySyncMessage.</summary>
+    internal bool PartySyncedOnce { get; set; }
+    /// <summary>Where the connection comes from, as the server sees it.</summary>
+    public System.Net.IPAddress? RemoteAddress { get; }
     private WebSocket Socket { get; init; }
     private static readonly int MAX_BUFFER_SIZE = 32 * 1024 * 1024;
 
@@ -54,6 +58,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
     public SpectreWebsocket(HttpContext upgradeRequest, WebSocket webSocket)
     {
         Socket = webSocket;
+        RemoteAddress = upgradeRequest.Connection.RemoteIpAddress;
         StringValues token = upgradeRequest.Request.Headers.Authorization;
         if (StringValues.IsNullOrEmpty(token))
         {
@@ -125,7 +130,43 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
 
     private void SendResponse(SpectreWebsocketRequest request, SpectreWebsocketMessage payload)
     {
+        if (payload.ServiceErrorCode is int errorCode)
+        {
+            Enqueue(new Outgoing("\"serviceError\":{\"requestId\":" + request.RequestId.ToString() + ",\"status\":3,\"error\":" + errorCode.ToString() + "}}"));
+            return;
+        }
         Enqueue(new Outgoing("\"response\":{\"requestId\":" + request.RequestId.ToString() + ",\"type\":\"" + request.RpcType.GetResponseType().ToString() + "\",\"payload\":" + payload.GetData() + "}}"));
+    }
+
+    /// <summary>Asks the lifecycle hook whether to close, and closes. A hook that fails keeps the connection open.</summary>
+    private async Task<bool> CloseIfHookSaysSoAsync(CancellationToken cancellationToken)
+    {
+        if (Hooks.ServerHooks.SessionLifecycle is not Hooks.ISessionLifecycleHooks hooks)
+        {
+            return false;
+        }
+        try
+        {
+            if (!await hooks.ShouldCloseAsync(this))
+            {
+                return false;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Session lifecycle hook failed for player {PlayerId}; keeping the connection", PlayerId);
+            return false;
+        }
+        Log.Information("Closing the connection of player {PlayerId}, as the session lifecycle hook asked", PlayerId);
+        try
+        {
+            await Socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, "closed by server", cancellationToken);
+        }
+        catch (Exception ex) when (ex is WebSocketException or ObjectDisposedException or OperationCanceledException)
+        {
+            Socket.Abort();
+        }
+        return true;
     }
 
     private bool Enqueue(Outgoing message)
@@ -200,6 +241,21 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
         Task writer = WriteQueuedAsync(cancellationToken);
         try
         {
+            if (Hooks.ServerHooks.SessionLifecycle is Hooks.ISessionLifecycleHooks lifecycle)
+            {
+                try
+                {
+                    await lifecycle.OnOpenedAsync(this);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(ex, "Session lifecycle hook failed when player {PlayerId} connected", PlayerId);
+                }
+            }
+            if (await CloseIfHookSaysSoAsync(cancellationToken))
+            {
+                return;
+            }
             while (Socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
             {
                 using MemoryStream memStream = new();
@@ -216,6 +272,10 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
                 } while (!result.EndOfMessage);
                 memStream.Seek(0, SeekOrigin.Begin);
                 ConfirmReceived();
+                if (await CloseIfHookSaysSoAsync(cancellationToken))
+                {
+                    return;
+                }
                 if (result.MessageType == WebSocketMessageType.Text)
                 {
                     string rawText = Encoding.UTF8.GetString(memStream.ToArray());
@@ -302,6 +362,14 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
                 Parties.PartyMembership.LeaveAfterGracePeriod(PlayerId);
             }
             await writer;
+            try
+            {
+                Hooks.ServerHooks.SessionLifecycle?.OnClosed(this);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Session lifecycle hook failed after the connection of player {PlayerId} closed", PlayerId);
+            }
             TraceDisconnect();
         }
     }
