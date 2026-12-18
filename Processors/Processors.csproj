@@ -28,12 +28,15 @@
 	<Import Project="..\Generator\Generator.targets" />
 	<ItemGroup>
 		<ModelProto Include="..\Model\protos\**\*.proto" />
-		<PacketProto Include="..\Packets\*.proto" />
+		<PacketProto Include="..\Model\api\*.proto" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.18.0" />
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+	<ItemGroup>
 		<ProjectReference Include="..\Model\Model.csproj"></ProjectReference>
-		<ProjectReference Include="..\Packets\Packets.csproj"></ProjectReference>
 	</ItemGroup>
 	<ItemGroup>
 		<None Include="staticws\**\*" CopyToOutputDirectory="PreserveNewest"></None>

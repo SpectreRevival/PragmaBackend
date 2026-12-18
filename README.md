@@ -7,28 +7,24 @@ Emulates the backend service made by Pragma for the game spectre divide.
 # Overview of Projects / Submodules
 
 ## Model
-- our internal representation of the backend's data structures
-- has embedded json unpacked
-- has stuff like port numbers being doubles fixed
-- most classes are designed to be SQL tables with player ids as primary key
-- these are the structures that we will be passing around in the backend
+- `api/`: the messages the game sends and expects, as `.proto` files compiled into the namespace `Packets`. They
+  describe the game's API, so they must not change; fields are only ever added.
+- `protos/`: our own data: every table, the composite types inside them, and the RPCs. The classes, their database
+  code and their conversion to and from the packets are generated from these files; see `Generator/README.md`.
+- `Persistence/`: the connection to Postgres and the base classes the generated tables use.
+- `defaults/`: the data a new player starts with.
 
-## Packets
-- spectre's representation of the backend data structures
-- basically just the protobuf classes we had before
-- contains constructors to convert from Model classes to Packet classes
-- what actually gets sent / serialized to JSON
-- Also has functions to go from packet to model classes for receiving update packets
+## Generator
+- the protoc plugin that writes the code for `Model/protos`, and checks that it matches the packets in `Model/api`
 
-## Persistence
-- Pushing model classes to the database
-- Receiving model classes from the database
-- Might make this an interface class so we can support multiple backends (ie SQLite for testing / ease of use and Postgres for prod)
+## Processors
+- one processor per request the game makes; RPCs declared in `Model/protos/rpcs` are implemented in `Rpcs/`
 
 ## BackendServer
-- Packet processors
-- Commands (eg making one user friends with another)
-- Responds to requests 
+- the web server: it receives the requests, hands them to the processors, and sends the answers
+
+## Tests
+- `scenarios/`: recordings of the API, step by step, that every change has to keep (see `Tests/scenarios`)
 
 # Development guide / setup workflow
 1. With your ide of choice open the solution and get it to build. You can also rename env.example.json to env.json if you want to use the json configuration secrets file.

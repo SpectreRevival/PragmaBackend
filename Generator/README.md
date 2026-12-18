@@ -38,7 +38,7 @@ is `casualMatchesWon` unless `(packet).name` says otherwise.
 
 ## The packet has to match exactly
 
-The messages in `Packets` are what the game sends and expects. Every field of the packet with the same name has to be
+The messages in `Packets` (the files in `Model/api`) are what the game sends and expects. Every field of the packet with the same name has to be
 covered by one of:
 
 - a field of ours, whose type can be converted (see below)
