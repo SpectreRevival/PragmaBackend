@@ -319,31 +319,48 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
 
     private static void FixupOutfitLoadout(Model.OutfitLoadout loadout, Dictionary<string, Guid> itemIds)
     {
-        foreach (Model.OutfitData slot in new[] { loadout.Outfit, loadout.Hair, loadout.FaceStyle, loadout.FaceAccessory, loadout.Head })
+        // an empty slot is legitimate (the default defender wears no face style)
+        Model.OutfitData Fix(Model.OutfitData slot) => slot with
         {
-            // an empty slot is legitimate (the default defender wears no face style)
-            slot.ItemInstanceId = string.IsNullOrEmpty(slot.ItemCatalogId) ? Guid.Empty : OwnedItemId(itemIds, slot.ItemCatalogId);
-        }
+            ItemInstanceId = string.IsNullOrEmpty(slot.ItemCatalogId) ? Guid.Empty : OwnedItemId(itemIds, slot.ItemCatalogId)
+        };
+        loadout.Head = Fix(loadout.Head);
+        loadout.Hair = Fix(loadout.Hair);
+        loadout.FaceStyle = Fix(loadout.FaceStyle);
+        loadout.FaceAccessory = Fix(loadout.FaceAccessory);
+        loadout.Outfit = Fix(loadout.Outfit);
     }
 
     private static void FixupWeaponLoadout(Model.WeaponLoadout loadout, Dictionary<string, Guid> itemIds)
     {
-        Model.WeaponData[] slots =
-        [
-            loadout.SemiAutoPistol, loadout.SuppressedPistol, loadout.AutoPistol, loadout.HighcalPistol,
-            loadout.HeavyShotgun, loadout.AutoShotgun, loadout.TacticalSMG, loadout.RapidfireSMG,
-            loadout.SuppressedSMG, loadout.StandardAR, loadout.SemiAutoAR, loadout.BurstAR,
-            loadout.TacticalAR, loadout.SuppressedAR, loadout.HeavyAR, loadout.HighcalMG,
-            loadout.RapidfireMG, loadout.SemiAutoSniper, loadout.BoltActionSniper, loadout.Melee
-        ];
-        foreach (Model.WeaponData slot in slots)
+        Model.WeaponData Fix(Model.WeaponData slot) => slot with
         {
-            slot.ItemInstanceId = OwnedItemId(itemIds, slot.ItemCatalogId);
-            if (slot.Attachment != null)
+            ItemInstanceId = OwnedItemId(itemIds, slot.ItemCatalogId),
+            Attachment = slot.Attachment is null ? null : slot.Attachment with
             {
-                slot.Attachment.AttachmentItemInstanceId = OwnedItemId(itemIds, slot.Attachment.AttachmentItemCatalogId);
+                AttachmentItemInstanceId = OwnedItemId(itemIds, slot.Attachment.AttachmentItemCatalogId)
             }
-        }
+        };
+        loadout.SemiAutoPistol = Fix(loadout.SemiAutoPistol);
+        loadout.SuppressedPistol = Fix(loadout.SuppressedPistol);
+        loadout.AutoPistol = Fix(loadout.AutoPistol);
+        loadout.HighcalPistol = Fix(loadout.HighcalPistol);
+        loadout.HeavyShotgun = Fix(loadout.HeavyShotgun);
+        loadout.AutoShotgun = Fix(loadout.AutoShotgun);
+        loadout.TacticalSmg = Fix(loadout.TacticalSmg);
+        loadout.RapidfireSmg = Fix(loadout.RapidfireSmg);
+        loadout.SuppressedSmg = Fix(loadout.SuppressedSmg);
+        loadout.StandardAr = Fix(loadout.StandardAr);
+        loadout.SemiAutoAr = Fix(loadout.SemiAutoAr);
+        loadout.BurstAr = Fix(loadout.BurstAr);
+        loadout.TacticalAr = Fix(loadout.TacticalAr);
+        loadout.SuppressedAr = Fix(loadout.SuppressedAr);
+        loadout.HeavyAr = Fix(loadout.HeavyAr);
+        loadout.HighcalMg = Fix(loadout.HighcalMg);
+        loadout.RapidfireMg = Fix(loadout.RapidfireMg);
+        loadout.SemiAutoSniper = Fix(loadout.SemiAutoSniper);
+        loadout.BoltActionSniper = Fix(loadout.BoltActionSniper);
+        loadout.Melee = Fix(loadout.Melee);
     }
 
     private static async Task BulkInsert<T>(NpgsqlConnection connection, IEnumerable<T> rows) where T : IBulkWriteable

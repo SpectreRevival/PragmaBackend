@@ -76,13 +76,7 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
             }
         }
         NpgsqlDataSourceBuilder builder = new(ConnStr.ConnectionString);
-        builder.MapComposite<WeaponAttachment>("weaponattachment");
-        builder.MapComposite<WeaponData>("weapondata");
-        builder.MapComposite<ActiveAlterationData>("activealterationdata");
-        builder.MapComposite<WeaponAttachment>("weaponattachment");
-        builder.MapComposite<WeaponData>("weapondata");
         builder.MapComposite<DisplayName>("displayname");
-        builder.MapComposite<OutfitData>("outfitdata");
         builder.MapComposite<AlterationChannel>("alterationchannel");
         builder.MapEnum<PlayerBasicPresence>("playerbasicpresence");
         builder.MapComposite<PartyMember>("partymember");
