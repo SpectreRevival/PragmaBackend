@@ -156,6 +156,11 @@ the generator.
 
 An exception in `Process` makes the server answer `{}`, as before.
 
+Inside `Process`, read and write only through `context.Database()`. The methods without a connection, such as
+`Retrieve(key)`, `RetrieveFromDatabase` and `SyncToDatabase`, and the hand-written models, open a second connection.
+That one does not see what the request has written so far, and a write there to a row the request already changed
+waits for the request's transaction, which only ends after `Process` returns, so it waits forever.
+
 ## Checking your work
 
 `Tests/protos/Everything.proto` uses every feature, and `GeneratorTests` and `GeneratorDatabaseTests` check what is
