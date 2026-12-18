@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+// The name of a player, with the number that tells apart players with the same name.
+message DisplayName {
+  option (composite) = "displayname";
+
+  string player_name = 1 [(packet).name = "displayName"];
+  string discriminator = 2;
+}

@@ -113,7 +113,7 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
             string? personaName = await ResolveSteamPersonaName(steamId64, steamApiKey);
             if (!string.IsNullOrEmpty(personaName) && personaName != playerProfile.DisplayName.PlayerName)
             {
-                playerProfile.DisplayName.PlayerName = personaName;
+                playerProfile.DisplayName = playerProfile.DisplayName with { PlayerName = personaName };
                 await playerProfile.SyncToDatabase();
             }
         }

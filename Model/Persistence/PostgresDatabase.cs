@@ -76,8 +76,6 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
             }
         }
         NpgsqlDataSourceBuilder builder = new(ConnStr.ConnectionString);
-        builder.MapComposite<DisplayName>("displayname");
-        builder.MapEnum<PlayerBasicPresence>("playerbasicpresence");
         builder.MapComposite<PartyMember>("partymember");
         foreach (GeneratedSchema schema in generatedSchemas)
         {

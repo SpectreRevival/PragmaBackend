@@ -18,13 +18,14 @@ public class UpdatePresenceForPlayerProcessor : WebsocketPacketProcessor, IWebso
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         UpdatePlayerPresenceRequest req = Packet.GetPayloadAsMessage<UpdatePlayerPresenceRequest>();
-        Model.PlayerPresence newPresence = new(
-            ConnectionHandler.PlayerId,
-            req.PlayerPresence.IsOnline == true ? Model.PlayerBasicPresence.Online : Model.PlayerBasicPresence.Offline,
-            DateTimeOffset.UtcNow,
-            req.PlayerPresence.MainPresenceId,
-            req.PlayerPresence.PresenceContext
-        );
+        Model.PlayerPresence newPresence = new()
+        {
+            PlayerId = ConnectionHandler.PlayerId,
+            BasicStatus = req.PlayerPresence.IsOnline == true ? Model.PlayerBasicPresence.Online : Model.PlayerBasicPresence.Offline,
+            LastUpdatedTime = DateTimeOffset.UtcNow,
+            AdvancedPresenceType = req.PlayerPresence.MainPresenceId,
+            AdvancedPresenceContext = req.PlayerPresence.PresenceContext
+        };
         await newPresence.SyncToDatabase();
         return SpectreWebsocketMessage.From("{\"success\":true}");
     }
