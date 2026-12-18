@@ -82,6 +82,11 @@ public sealed class RpcReader(Problems problems, PacketCatalog packets, IReadOnl
 
     private RpcType? TypeOf(string protoName, SourceLocation location, string rpcName)
     {
+        if (protoName == ".google.protobuf.Empty")
+        {
+            // for the many rpcs whose request or response is {}
+            return new RpcType("Google.Protobuf.WellKnownTypes.Empty", new PacketMessage(new DescriptorProto { Name = "Empty" }, "Google.Protobuf.WellKnownTypes.Empty"), null);
+        }
         if (protoName.StartsWith(".spectre."))
         {
             ModelMessage? message = model.FirstOrDefault(m => m.Name == protoName[".spectre.".Length..]);
