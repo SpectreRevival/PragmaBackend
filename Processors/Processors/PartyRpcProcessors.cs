@@ -152,14 +152,16 @@ public abstract partial class PartyRpcProcessorBase : WebsocketPacketProcessor
                 return party;
             }
 
-            Model.PartyMember member = new(
-                joinerId,
-                false,
-                false,
-                StringOrDefault(joinExt.PreferredTeam, DefaultPreferredTeam),
-                await IsRankedModeUnlocked(joinerId),
-                ParseVersionOrDefault(joinExt.Version, ParseVersionOrDefault(party.PartyExtVersion, 0)),
-                joinExt.Region);
+            Model.PartyMember member = new()
+            {
+                PlayerId = joinerId,
+                IsReady = false,
+                IsLeader = false,
+                PreferredTeam = StringOrDefault(joinExt.PreferredTeam, DefaultPreferredTeam),
+                RankedModeUnlocked = await IsRankedModeUnlocked(joinerId),
+                PartyMemberVersion = ParseVersionOrDefault(joinExt.Version, ParseVersionOrDefault(party.PartyExtVersion, 0)),
+                Region = joinExt.Region
+            };
 
             party.Members = [.. party.Members, member];
             party.Version++;
@@ -284,35 +286,39 @@ public abstract partial class PartyRpcProcessorBase : WebsocketPacketProcessor
             ? createRequest.Standard.ToDictionary(entry => entry.Key, entry => entry.Value)
             : new Dictionary<string, string> { ["mode"] = "Standard" };
 
-        Model.PartyMember member = new(
-            playerId,
-            false,
-            true,
-            "TEAM0",
-            await IsRankedModeUnlocked(playerId),
-            ParseVersionOrDefault(joinRequest.Version, ParseVersionOrDefault(extVersion, 0)),
-            joinRequest.Region);
+        Model.PartyMember member = new()
+        {
+            PlayerId = playerId,
+            IsReady = false,
+            IsLeader = true,
+            PreferredTeam = "TEAM0",
+            RankedModeUnlocked = await IsRankedModeUnlocked(playerId),
+            PartyMemberVersion = ParseVersionOrDefault(joinRequest.Version, ParseVersionOrDefault(extVersion, 0)),
+            Region = joinRequest.Region
+        };
 
-        Model.Party party = new(
-            Guid.NewGuid(),
-            [member],
-            await CreateInviteCode(),
-            "",
-            StringOrDefault(createRequest.LobbyMode, DefaultLobbyMode),
-            "",
-            createRequest.UseTeamMmr,
-            1,
-            extVersion,
-            createRequest.Region,
-            createRequest.Tag,
-            createRequest.Profile,
-            true,
-            request.PreferredGameServerZones.Count > 0
+        Model.Party party = new()
+        {
+            PartyId = Guid.NewGuid(),
+            Members = [member],
+            InviteCode = await CreateInviteCode(),
+            QueuePool = "",
+            LobbyMode = StringOrDefault(createRequest.LobbyMode, DefaultLobbyMode),
+            ChatId = "",
+            UseTeamMmr = createRequest.UseTeamMmr,
+            Version = 1,
+            PartyExtVersion = extVersion,
+            Region = createRequest.Region,
+            Tag = createRequest.Tag,
+            Profile = createRequest.Profile,
+            HasAcceptableRegion = true,
+            PreferredGameServerZones = request.PreferredGameServerZones.Count > 0
                 ? request.PreferredGameServerZones.ToArray()
                 : [DefaultPreferredZone],
-            standard,
-            "",
-            StringOrDefault(createRequest.CrossPlayPreference?.Platform, DefaultCrossplayPlatform));
+            Standard = standard,
+            CustomJson = "",
+            CrossplayPlatform = StringOrDefault(createRequest.CrossPlayPreference?.Platform, DefaultCrossplayPlatform)
+        };
 
         await party.SyncToDatabase();
         return party;
@@ -332,7 +338,7 @@ public abstract partial class PartyRpcProcessorBase : WebsocketPacketProcessor
         party.Region = update.Region;
         party.Tag = update.Tag;
         party.Profile = update.Profile;
-        party.UseTeamMMR = update.UseTeamMmr;
+        party.UseTeamMmr = update.UseTeamMmr;
         party.HasAcceptableRegion = update.AcceptableRegions.Count > 0 || party.HasAcceptableRegion;
 
         if (pool == "custom")
@@ -541,7 +547,7 @@ public abstract partial class PartyRpcProcessorBase : WebsocketPacketProcessor
         broadcast.Region = modelParty.Region;
         broadcast.Tag = modelParty.Tag;
         broadcast.Profile = modelParty.Profile;
-        broadcast.UseTeamMmr = modelParty.UseTeamMMR;
+        broadcast.UseTeamMmr = modelParty.UseTeamMmr;
         broadcast.HasAcceptableRegion = modelParty.HasAcceptableRegion;
         broadcast.CrossPlayPreference = new CrossplayPreferences { Platform = modelParty.CrossplayPlatform };
 

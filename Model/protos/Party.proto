@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+// A group of players that queue together. The processors build what the game receives by hand, from the party and
+// the profiles of its members, so there is no packet. The check that a party has at least one leader is a function over
+// the members, which the generator cannot write: it is in commands/init/1/PartyLeaderCheck.sql.
+message Party {
+  option (table) = "parties";
+  option (no_packet) = true;
+
+  Uuid party_id = 1 [(db).key = true];
+  repeated PartyMember members = 2;
+  string invite_code = 3;
+  string queue_pool = 4;
+  string lobby_mode = 5;
+  string chat_id = 6;
+  bool use_team_mmr = 7;
+  int64 version = 8 [(db).column = "party_version"];
+  string party_ext_version = 9;
+  string region = 10;
+  string tag = 11;
+  string profile = 12;
+  bool has_acceptable_region = 13;
+  repeated string preferred_game_server_zones = 14;
+  map<string, string> standard = 15;
+  string custom_json = 16;
+  string crossplay_platform = 17;
+}
+
+message PartyMember {
+  option (composite) = "partymember";
+  option (no_packet) = true;
+
+  Uuid player_id = 1;
+  bool is_ready = 2;
+  bool is_leader = 3;
+  string preferred_team = 4;
+  bool ranked_mode_unlocked = 5;
+  int64 party_member_version = 6;
+  string region = 7;
+}
