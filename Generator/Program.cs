@@ -44,17 +44,28 @@ void AddFile(string name, string content)
     response.File.Add(new CodeGeneratorResponse.Types.File { Name = name, Content = content });
 }
 
-ClassWriter classes = new(classNamespace);
-foreach (ModelMessage message in model.Messages)
+HashSet<string> parts = [.. options.GetValueOrDefault("parts", "model").Split('+')];
+if (parts.Contains("model"))
 {
-    AddFile($"{message.Name}.g.cs", classes.Write(message, mappings[message]));
+    ClassWriter classes = new(classNamespace);
+    foreach (ModelMessage message in model.Messages)
+    {
+        AddFile($"{message.Name}.g.cs", classes.Write(message, mappings[message]));
+    }
+    foreach (ModelEnum type in model.Enums)
+    {
+        AddFile($"{type.Name}.g.cs", classes.WriteEnum(type));
+    }
+    AddFile("GeneratedDatabase.g.cs", SchemaWriter.Write(classNamespace, model.Messages, model.Enums));
 }
-foreach (ModelEnum type in model.Enums)
+if (parts.Contains("processors"))
 {
-    AddFile($"{type.Name}.g.cs", classes.WriteEnum(type));
+    string processorNamespace = options["processor_namespace"];
+    foreach (RpcDefinition rpc in rpcs.Rpcs)
+    {
+        AddFile($"{rpc.Service}/{ProcessorWriter.ClassName(rpc)}.g.cs", ProcessorWriter.Write(rpc, processorNamespace));
+    }
 }
-
-AddFile("GeneratedDatabase.g.cs", SchemaWriter.Write(classNamespace, model.Messages, model.Enums));
 
 using Stream output = Console.OpenStandardOutput();
 response.WriteTo(output);
