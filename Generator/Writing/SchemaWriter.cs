@@ -18,7 +18,7 @@ public static class SchemaWriter
         }
         foreach (ModelEnum type in enums.Where(e => e.DbName != null))
         {
-            statements.Add(CreateTypeIfMissing(type.DbName!, $"ENUM ({string.Join(", ", type.Values.Select(v => $"'{v.Name}'"))})"));
+            statements.Add(CreateTypeIfMissing(type.DbName!, $"ENUM ({string.Join(", ", type.Values.Select(v => $"'{v.Label}'"))})"));
         }
         foreach (ModelMessage composite in InDependencyOrder(messages.Where(m => m.Composite != null).ToList()))
         {
@@ -34,7 +34,7 @@ public static class SchemaWriter
         }
         foreach (ModelMessage table in messages.Where(m => m.Table != null))
         {
-            IEnumerable<string> columns = table.Fields.Select(f => $"    {f.Column} {SqlType(f, messages, enums)}{(f.IsOptional ? "" : " NOT NULL")}");
+            IEnumerable<string> columns = table.Fields.Select(f => $"    {f.Column} {SqlType(f, messages, enums)}{(f.IsOptional || f.IsNullable ? "" : " NOT NULL")}");
             string key = $"    PRIMARY KEY ({string.Join(", ", table.Keys.Select(k => k.Column))})";
             IEnumerable<string> checks = table.Fields
                 .Where(f => f.Kind == ValueKind.Message && !f.IsRepeated)

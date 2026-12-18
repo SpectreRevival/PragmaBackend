@@ -66,10 +66,13 @@ for a message that is never sent.
 | `map<string, string>` | `Dictionary<string, string>` | map, stored as hstore |
 
 `repeated` makes an array, `optional` a value that can be null. An optional field needs an optional packet field.
+An enum stored in the database has labels equal to the C# names of its values, unless a value has
+`[(db_value) = "LABEL"]`.
 
 Other field options:
 
 - `(db).column`: the name of the column, or of the attribute in a composite, if it differs from the field name
+- `(db).nullable`: a list whose column may be null. The property is nullable too, and null is sent as an empty list.
 - `(db).last_updated`: a timestamp the database sets to the current time on every update, with a generated trigger.
   `Update` never writes it or checks it for conflicts, so a loaded row may have an older value than the database
 - `(packet).name`: the name in the packet, which can be a path into nested messages, such as `"ext.viewed"`

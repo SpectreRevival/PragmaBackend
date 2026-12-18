@@ -262,6 +262,26 @@ public class GeneratorDatabaseTests
         await using NpgsqlCommand index = new("SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_test_everything_by_note'", connection);
         StringAssert.Contains((string)(await index.ExecuteScalarAsync())!, "(note, small)");
     }
+
+    [TestMethod]
+    public async Task EnumLabelsAndNullableListsAreStored()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        row.Mood = Mood.Angry;
+        row.MaybeParts = null;
+        await row.Insert(connection);
+        Everything read = (await Everything.Retrieve(connection, row.Id))!;
+        Assert.IsNull(read.MaybeParts);
+        Assert.AreEqual(Mood.Angry, read.Mood);
+
+        read.MaybeParts = [];
+        await read.Update(connection);
+        Assert.AreEqual(0, (await Everything.Retrieve(connection, row.Id))!.MaybeParts!.Length);
+
+        await using NpgsqlCommand label = new("SELECT mood::text FROM test_everything WHERE id = $1", connection) { Parameters = { new() { Value = row.Id } } };
+        Assert.AreEqual("ANGRY", await label.ExecuteScalarAsync());
+    }
 }
 
 internal static class RowExtensions

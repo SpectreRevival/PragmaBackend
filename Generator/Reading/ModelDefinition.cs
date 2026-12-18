@@ -57,6 +57,9 @@ public sealed record ModelField
     /// <summary>A map from text to text.</summary>
     public required bool IsMap { get; init; }
     public required bool IsOptional { get; init; }
+
+    /// <summary>A list whose column may be null.</summary>
+    public required bool IsNullable { get; init; }
     public required bool IsKey { get; init; }
     public required bool IsCounter { get; init; }
 
@@ -76,5 +79,6 @@ public sealed record ModelEnum
     public required string Name { get; init; }
     public required SourceLocation Location { get; init; }
     public required string? DbName { get; init; }
-    public required IReadOnlyList<(string Name, int Number)> Values { get; init; }
+    /// <summary>C# name, number, and label in the database.</summary>
+    public required IReadOnlyList<(string Name, int Number, string Label)> Values { get; init; }
 }

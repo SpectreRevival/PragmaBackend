@@ -55,7 +55,8 @@ public static class PacketWriter
             }
             else if (field.IsRepeated)
             {
-                code.Line($"{target}.AddRange({ConvertAll(field.Name, mapped.Conversion.ToPacket)});");
+                string list = field.IsNullable ? $"({field.Name} ?? [])" : field.Name;
+                code.Line($"{target}.AddRange({ConvertAll(list, mapped.Conversion.ToPacket)});");
             }
             else if (field.IsOptional)
             {
@@ -132,7 +133,7 @@ public static class PacketWriter
 
     private static string EmptyValue(ModelField field)
     {
-        return field.IsRepeated ? "[]" : field.IsMap ? "new()" : field.Kind switch
+        return field.IsNullable ? "null" : field.IsRepeated ? "[]" : field.IsMap ? "new()" : field.Kind switch
         {
             ValueKind.Text => "\"\"",
             ValueKind.Message => "null!",

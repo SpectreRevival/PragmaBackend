@@ -53,7 +53,12 @@ public sealed class ModelReader(Problems problems)
             Name = type.Name,
             Location = location,
             DbName = NullIfEmpty(type.Options?.GetExtension(OptionsExtensions.DbEnum)),
-            Values = [.. type.Value.Select(value => (Names.ToPascalCase(value.Name.StartsWith(prefix) ? value.Name[prefix.Length..] : value.Name), value.Number))]
+            Values = [.. type.Value.Select(value =>
+            {
+                string name = Names.ToPascalCase(value.Name.StartsWith(prefix) ? value.Name[prefix.Length..] : value.Name);
+                string? label = value.Options?.GetExtension(OptionsExtensions.DbValue);
+                return (name, value.Number, string.IsNullOrEmpty(label) ? name : label);
+            })]
         };
     }
 
@@ -116,6 +121,7 @@ public sealed class ModelReader(Problems problems)
             IsRepeated = field.Label == FieldDescriptorProto.Types.Label.Repeated && !isMap,
             IsMap = isMap,
             IsOptional = field.Proto3Optional,
+            IsNullable = db.Nullable,
             IsKey = db.Key,
             IsCounter = db.Counter,
             IsLastUpdated = db.LastUpdated,
@@ -207,6 +213,10 @@ public sealed class ModelReader(Problems problems)
         if (field.IsKey && (field.IsRepeated || field.IsMap || field.IsOptional))
         {
             Problem("a key has to be a single required value");
+        }
+        if (field.IsNullable && !field.IsRepeated)
+        {
+            Problem("nullable is for lists; for a single value use optional");
         }
         if (field.IsLastUpdated && (message.Table == null || field.Kind != ValueKind.Time || field.IsRepeated || field.IsKey))
         {

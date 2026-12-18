@@ -39,6 +39,8 @@ message Db {
   // A timestamp the database sets to the current time on every update, with a trigger. Update never writes it or
   // checks it for conflicts, so its value in a loaded row may be older than in the database.
   bool last_updated = 4;
+  // For a list: the column may be null. proto3 has no optional list, so this says it instead.
+  bool nullable = 5;
 }
 
 // A packet field that always has the same value and is not stored.
@@ -85,4 +87,9 @@ extend google.protobuf.MessageOptions {
 extend google.protobuf.EnumOptions {
   // Name of the enum type in the database.
   string db_enum = 50000;
+}
+
+extend google.protobuf.EnumValueOptions {
+  // The label in the database, if it is not the C# name of the value, such as "MATCH" for a value called Match.
+  string db_value = 50000;
 }

@@ -13,7 +13,7 @@ ExtensionRegistry registry =
     OptionsExtensions.Packet, OptionsExtensions.Db,
     OptionsExtensions.Table, OptionsExtensions.Composite, OptionsExtensions.PacketMessage, OptionsExtensions.NoPacket,
     OptionsExtensions.PacketConstant, OptionsExtensions.PacketUnused, OptionsExtensions.DefaultsFile, OptionsExtensions.DefaultsFileIsPacket, OptionsExtensions.Index,
-    OptionsExtensions.DbEnum
+    OptionsExtensions.DbEnum, OptionsExtensions.DbValue
 ];
 using Stream input = Console.OpenStandardInput();
 CodeGeneratorRequest request = CodeGeneratorRequest.Parser.WithExtensionRegistry(registry).ParseFrom(input);
