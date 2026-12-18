@@ -3,9 +3,12 @@ using Npgsql;
 namespace Model.Persistence;
 
 /// <summary>A column of a generated table, and how to move its value between a row object and the database.</summary>
-public abstract class Column<TRow>(string name, string? dataTypeName)
+public abstract class Column<TRow>(string name, string? dataTypeName, bool setByDatabase)
 {
     public string Name { get; } = name;
+
+    /// <summary>A trigger sets it on every update, so Update leaves it alone.</summary>
+    public bool IsSetByDatabase { get; } = setByDatabase;
 
     /// <summary>Only set where Npgsql cannot tell the type from the C# value, such as hstore.</summary>
     public string? DataTypeName { get; } = dataTypeName;
@@ -17,8 +20,8 @@ public abstract class Column<TRow>(string name, string? dataTypeName)
     public abstract void CopyValue(TRow from, TRow to);
 }
 
-public sealed class Column<TRow, TValue>(string name, Func<TRow, TValue> get, Action<TRow, TValue> set, string? dataTypeName = null)
-    : Column<TRow>(name, dataTypeName)
+public sealed class Column<TRow, TValue>(string name, Func<TRow, TValue> get, Action<TRow, TValue> set, string? dataTypeName = null, bool setByDatabase = false)
+    : Column<TRow>(name, dataTypeName, setByDatabase)
 {
     public override NpgsqlParameter Parameter(TRow row)
     {

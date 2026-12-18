@@ -59,6 +59,9 @@ public sealed record ModelField
     public required bool IsKey { get; init; }
     public required bool IsCounter { get; init; }
 
+    /// <summary>Set by a trigger on every update.</summary>
+    public required bool IsLastUpdated { get; init; }
+
     /// <summary>Packet fields that hand-written methods convert this field to and from.</summary>
     public required IReadOnlyList<string> CustomPacketFields { get; init; }
 

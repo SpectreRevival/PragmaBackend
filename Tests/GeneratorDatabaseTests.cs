@@ -199,12 +199,12 @@ public class GeneratorDatabaseTests
     public async Task RenamedColumnsAndBytesAreStored()
     {
         await using NpgsqlConnection connection = await Connect();
-        Settings settings = new() { PlayerId = Guid.NewGuid(), Version = 3, Color = new Color { R = 200, G = 0 }, UseThing = true };
+        Settings settings = new() { PlayerId = Guid.NewGuid(), Version = 3, Color = new Color { R = 200, G = 0 }, UseThing = true, ChangedAt = DateTimeOffset.UnixEpoch };
         await settings.Insert(connection);
         (await Settings.Retrieve(connection, settings.PlayerId)).Should().BeEquivalentTo(settings);
 
         await using NpgsqlCommand columns = new("SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'test_settings'", connection);
-        Assert.AreEqual("player_id,test_settings_version,color,thing,extra", await columns.ExecuteScalarAsync());
+        Assert.AreEqual("player_id,test_settings_version,color,thing,extra,changed_at", await columns.ExecuteScalarAsync());
     }
 
     [TestMethod]
@@ -218,6 +218,28 @@ public class GeneratorDatabaseTests
         Everything inList = CreateRow();
         inList.Parts = [inList.Parts[0] with { Details = null! }];
         await Assert.ThrowsAsync<PostgresException>(() => inList.Insert(connection));
+    }
+
+    [TestMethod]
+    public async Task LastUpdatedIsSetByTheDatabaseAndNeverConflicts()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Settings settings = new() { PlayerId = Guid.NewGuid(), Version = 1, Color = new Color { R = 1, G = 1 }, UseThing = false, ChangedAt = DateTimeOffset.UnixEpoch };
+        await settings.Insert(connection);
+        Settings first = (await Settings.Retrieve(connection, settings.PlayerId))!;
+        Settings second = (await Settings.Retrieve(connection, settings.PlayerId))!;
+
+        first.Version = 2;
+        await first.Update(connection);
+        // the trigger changed changed_at, which must not count as a conflict for a change to another column
+        second.UseThing = true;
+        second.ChangedAt = DateTimeOffset.UnixEpoch.AddDays(1);
+        await second.Update(connection);
+
+        Settings read = (await Settings.Retrieve(connection, settings.PlayerId))!;
+        Assert.AreEqual(2, read.Version);
+        Assert.IsTrue(read.UseThing);
+        Assert.IsTrue(read.ChangedAt > DateTimeOffset.UtcNow.AddMinutes(-5), "set by the trigger, not by the row");
     }
 }
 

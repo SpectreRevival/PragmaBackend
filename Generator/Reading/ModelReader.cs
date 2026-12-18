@@ -117,6 +117,7 @@ public sealed class ModelReader(Problems problems)
             IsOptional = field.Proto3Optional,
             IsKey = db.Key,
             IsCounter = db.Counter,
+            IsLastUpdated = db.LastUpdated,
             CustomPacketFields = [.. packet.Custom],
             PacketPath = packet.Omit || packet.Custom.Count > 0 ? null : NullIfEmpty(packet.Name) ?? Names.ToCamelCase(field.Name),
             IsLenient = packet.Lenient
@@ -194,6 +195,10 @@ public sealed class ModelReader(Problems problems)
         if (field.IsKey && (field.IsRepeated || field.IsMap || field.IsOptional))
         {
             Problem("a key has to be a single required value");
+        }
+        if (field.IsLastUpdated && (message.Table == null || field.Kind != ValueKind.Time || field.IsRepeated || field.IsKey))
+        {
+            Problem("last_updated is for a single timestamp column of a table");
         }
         if (field.IsCounter && (field.IsKey || field.IsRepeated || field.IsMap || field.IsOptional || field.Kind is not (ValueKind.Int32 or ValueKind.Int64 or ValueKind.Double)))
         {

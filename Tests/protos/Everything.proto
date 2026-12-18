@@ -63,6 +63,7 @@ message Settings {
   Color color = 3;
   bool use_thing = 4 [(packet).name = "bUseThing", (db).column = "thing"];
   optional Part extra = 5 [(packet).custom = "extraId", (packet).custom = "extraText"];
+  google.protobuf.Timestamp changed_at = 6 [(db).last_updated = true, (packet).omit = true];
 }
 
 message Color {

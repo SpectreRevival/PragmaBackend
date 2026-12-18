@@ -133,7 +133,7 @@ public static class TableWriter
     private static string Column(ModelMessage message, ModelField field)
     {
         string type = ClassWriter.TypeOf(field);
-        string dataType = field.IsMap ? ", \"hstore\"" : "";
+        string dataType = (field.IsMap ? ", \"hstore\"" : "") + (field.IsLastUpdated ? ", setByDatabase: true" : "");
         return $"new Column<{message.Name}, {type}>(\"{field.Column}\", row => row.{field.Name}, (row, value) => row.{field.Name} = value{dataType})";
     }
 }

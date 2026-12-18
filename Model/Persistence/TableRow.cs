@@ -80,7 +80,7 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
         {
             throw new InvalidOperationException($"the key of a {typeof(TRow).Name} cannot be changed");
         }
-        List<Column<TRow>> changed = [.. Table.Values.Where(column => !column.Same(This, stored))];
+        List<Column<TRow>> changed = [.. Table.Values.Where(column => !column.IsSetByDatabase && !column.Same(This, stored))];
         if (changed.Count == 0)
         {
             return;

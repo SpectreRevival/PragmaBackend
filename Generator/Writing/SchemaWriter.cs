@@ -45,6 +45,12 @@ public static class SchemaWriter
                 .Where(f => f.Kind == ValueKind.Message && f.IsRepeated)
                 .Select(f => $"    CHECK ({messages.First(m => m.Name == f.TypeName).Composite}_all_complete({f.Column}))"));
             statements.Add($"CREATE TABLE IF NOT EXISTS {table.Table} (\n{string.Join(",\n", columns.Append(key).Concat(checks))}\n);");
+            foreach (ModelField field in table.Fields.Where(f => f.IsLastUpdated))
+            {
+                string function = $"{table.Table}_set_{field.Column}";
+                statements.Add($"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $$\nBEGIN\n    NEW.{field.Column} = NOW();\n    RETURN NEW;\nEND\n$$ LANGUAGE plpgsql;");
+                statements.Add($"CREATE OR REPLACE TRIGGER {function} BEFORE UPDATE ON {table.Table} FOR EACH ROW EXECUTE FUNCTION {function}();");
+            }
         }
 
         CodeWriter code = new();

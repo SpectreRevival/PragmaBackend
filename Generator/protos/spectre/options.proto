@@ -36,6 +36,9 @@ message Db {
   bool counter = 2;
   // Name of the column, or of the attribute in a composite, if it is not the name of the field.
   string column = 3;
+  // A timestamp the database sets to the current time on every update, with a trigger. Update never writes it or
+  // checks it for conflicts, so its value in a loaded row may be older than in the database.
+  bool last_updated = 4;
 }
 
 // A packet field that always has the same value and is not stored.

@@ -70,6 +70,8 @@ for a message that is never sent.
 Other field options:
 
 - `(db).column`: the name of the column, or of the attribute in a composite, if it differs from the field name
+- `(db).last_updated`: a timestamp the database sets to the current time on every update, with a generated trigger.
+  `Update` never writes it or checks it for conflicts, so a loaded row may have an older value than the database
 - `(packet).name`: the name in the packet, which can be a path into nested messages, such as `"ext.viewed"`
 - `(packet).omit`: the field is never sent, and is empty in `FromPacket`
 - `(packet).lenient`: an empty or unreadable value in a packet becomes the empty value instead of an error
