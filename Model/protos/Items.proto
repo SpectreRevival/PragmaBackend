@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+// The items of a player. All of them are sent in a packet with the owner left out, since the player who asks owns them.
+
+message StackableItem {
+  option (table) = "stackable_items";
+  option (index) = {name: "idx_stackable_items_by_player", columns: ["owning_player_id", "instance_id"]};
+
+  Uuid instance_id = 1 [(db).key = true];
+  string catalog_id = 2;
+  int64 amount = 3;
+  Uuid owning_player_id = 4 [(packet).omit = true];
+}
+
+message CustomizedInstancedItem {
+  option (table) = "customized_instanced_items";
+  option (packet_message) = "InstancedItem";
+  option (index) = {name: "idx_customized_instanced_by_player", columns: ["owning_player_id", "instance_id"]};
+  option (packet_unused) = "ext.reserved";
+  option (packet_unused) = "ext.activeProgressionData";
+  option (packet_unused) = "ext.sponsorUnlockData";
+  option (packet_unused) = "ext.trackedProgression";
+
+  Uuid instance_id = 1 [(db).key = true];
+  string catalog_id = 2;
+  Uuid owning_player_id = 3 [(packet).omit = true];
+  bool viewed = 4 [(packet).name = "ext.viewed"];
+  repeated AlterationChannel alteration_channels = 5 [(packet).name = "ext.instancedCustomizationData.instancedAlterationChannels", (db).nullable = true];
+}
+
+message ProgressionTrackingItem {
+  option (table) = "progression_tracking_items";
+  option (packet_message) = "InstancedItem";
+  option (index) = {name: "idx_progression_tracking_items_by_player", columns: ["owning_player_id", "instance_id"]};
+  option (packet_unused) = "ext.reserved";
+  option (packet_unused) = "ext.instancedCustomizationData";
+  option (packet_unused) = "ext.sponsorUnlockData";
+  option (packet_unused) = "ext.trackedProgression";
+
+  Uuid instance_id = 1 [(db).key = true];
+  string catalog_id = 2;
+  Uuid owning_player_id = 3 [(packet).omit = true];
+  bool viewed = 4 [(packet).name = "ext.viewed"];
+  map<string, string> progression_by_stats = 5 [(packet).name = "ext.activeProgressionData.progressByStat"];
+  bool are_objectives_completed = 6 [(packet).name = "ext.activeProgressionData.areObjectivesCompleted"];
+  int32 current_objective_id = 7 [(packet).name = "ext.activeProgressionData.currentObjectiveId"];
+  int32 current_objective_index = 8 [(packet).name = "ext.activeProgressionData.currentObjectiveIndex"];
+  bool is_premium_unlocked = 9 [(packet).name = "ext.activeProgressionData.isPremiumUnlocked"];
+  optional Uuid team_id = 10 [(packet).name = "ext.activeProgressionData.teamId"];
+  optional ObjectiveContribution last_contribution = 11 [(packet).name = "ext.activeProgressionData.lastContribution"];
+  bool is_bundle_purchased = 12 [(packet).name = "ext.activeProgressionData.isBundlePurchased"];
+  int32 num_levels_purchased = 13 [(packet).name = "ext.activeProgressionData.numLevelsPurchased"];
+}
+
+message SponsorUnlockTrackerItem {
+  option (table) = "sponsor_tracker_items";
+  option (packet_message) = "InstancedItem";
+  option (index) = {name: "idx_sponsor_tracker_items_by_player", columns: ["owning_player_id", "instance_id"]};
+  option (packet_unused) = "ext.reserved";
+  option (packet_unused) = "ext.instancedCustomizationData";
+  option (packet_unused) = "ext.activeProgressionData";
+  option (packet_unused) = "ext.trackedProgression";
+
+  Uuid instance_id = 1 [(db).key = true];
+  string catalog_id = 2;
+  Uuid owning_player_id = 3 [(packet).omit = true];
+  bool viewed = 4 [(packet).name = "ext.viewed"];
+  string sponsor_name = 5 [(packet).name = "ext.sponsorUnlockData.sponsorName"];
+}
+
+message AlterationChannel {
+  option (composite) = "alterationchannel";
+
+  string channel_id = 1;
+  repeated string alterations = 2 [(packet).name = "ownedAlterations"];
+}
+
+message ObjectiveContribution {
+  option (composite) = "objectivecontribution";
+
+  ObjectiveContributionSourceType source_type = 1;
+  Uuid source_id = 2;
+}
+
+enum ObjectiveContributionSourceType {
+  option (db_enum) = "objectivecontributionsourcetype";
+  OBJECTIVE_CONTRIBUTION_SOURCE_TYPE_MATCH = 0 [(db_value) = "MATCH"];
+}

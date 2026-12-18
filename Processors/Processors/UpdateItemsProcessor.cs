@@ -88,7 +88,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         return ret;
     }
 
-    private static void EnsureOwned([NotNull] Item? item, string instanceId, SpectreWebsocket connection)
+    private static void EnsureOwned([NotNull] IOwnedItem? item, string instanceId, SpectreWebsocket connection)
     {
         if (item is null || !connection.MayActFor(item.OwningPlayerId))
         {
