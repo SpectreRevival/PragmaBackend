@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+import "protos/DisplayName.proto";
+
+// What the game shows of a player, and the account the player signed up with. The game gets a profile in pieces: the
+// processors that send it (bulk profile data, login data, party members) build their packets by hand, since the
+// banner and the loadouts are items and rows of other tables, so there is no packet. A trigger sets last_updated on
+// every update.
+message ProfileData {
+  option (table) = "profile_data";
+  option (defaults_file) = "ProfileData.json";
+  option (no_packet) = true;
+  option (index) = {name: "idx_profile_data_provider_account", columns: ["account_id_provider", "provider_account_id"], unique: true};
+
+  Uuid player_id = 1 [(db).key = true];
+  DisplayName display_name = 2;
+  Uuid banner_item_id = 3;
+  Uuid pre_spray_item_id = 4;
+  Uuid match_spray_item_id = 5;
+  Uuid post_spray_item_id = 6;
+  Uuid attacker_outfit_loadout_id = 7;
+  Uuid defender_outfit_loadout_id = 8;
+  Uuid attacker_weapon_loadout_id = 9;
+  Uuid defender_weapon_loadout_id = 10;
+  google.protobuf.Timestamp last_updated = 11 [(db).last_updated = true];
+  google.protobuf.Timestamp next_new_day_rollover = 12;
+  google.protobuf.Timestamp last_login = 13;
+  int32 player_flags = 14;
+  int64 crew_score = 15;
+  int32 current_solo_rank = 16; // todo enum
+  int32 highest_team_rank = 17; // todo enum
+  string division_type = 18; // todo enum
+  int64 inventory_version = 19;
+  Uuid crew_id = 20;
+  string account_id_provider = 21; // todo enum
+  string platform_name = 22;
+  string provider_account_id = 23;
+  string crossplay_platform_kind = 24;
+  int32 games_remaining_until_crew_join = 25;
+}

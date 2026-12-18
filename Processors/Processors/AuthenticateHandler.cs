@@ -304,11 +304,9 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
 
     private static async Task<Model.ProfileData?> FindPlayer(string providerId, string providerAccountId)
     {
-        await using NpgsqlCommand cmd = PostgresDatabase.CreateCommand(
-            "SELECT player_id FROM profile_data WHERE account_id_provider = @account_id_provider AND provider_account_id = @provider_account_id");
-        cmd.Parameters.AddWithValue("account_id_provider", providerId);
-        cmd.Parameters.AddWithValue("provider_account_id", providerAccountId);
-        return await cmd.ExecuteScalarAsync() is Guid playerId ? await Model.ProfileData.RetrieveFromDatabase(playerId) : null;
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        List<Model.ProfileData> profiles = await Model.ProfileData.RetrieveWhere(connection, "account_id_provider = $1 AND provider_account_id = $2", providerId, providerAccountId);
+        return profiles.FirstOrDefault();
     }
 
     private static Guid OwnedItemId(Dictionary<string, Guid> itemIds, string catalogId)
