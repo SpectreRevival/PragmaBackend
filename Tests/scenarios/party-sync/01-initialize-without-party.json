@@ -1,0 +1,12 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MultiplayerRpc.InitializePartyV1Request",
+    "payload": {}
+  },
+  "response": {
+    "isInParty": false
+  },
+  "notifications": []
+}

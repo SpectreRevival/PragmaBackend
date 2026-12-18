@@ -19,7 +19,11 @@ public static class PartyMembership
     private const string DefaultPartyExtVersion = "173322";
     private const string DefaultLobbyMode = "standard_casual";
     private const string DefaultCrossplayPlatform = "CROSS_PLAY_PLATFORM_PC";
-    private const string DefaultPreferredZone = "uscentral-1";
+    private const string FallbackPreferredZone = "uscentral-1";
+
+    /// <summary>The game server zone of a party the game sent none for: DEFAULT_GAME_SERVER_ZONE, or uscentral-1.</summary>
+    private static string DefaultPreferredZone =>
+        PostgresDatabase.Get().GetConfiguration()["DEFAULT_GAME_SERVER_ZONE"] is string zone && zone.Length > 0 ? zone : FallbackPreferredZone;
 
     /// <summary>How long a player who lost every connection keeps their party, in case they come back.</summary>
     public static readonly TimeSpan DisconnectGracePeriod = TimeSpan.FromSeconds(60);

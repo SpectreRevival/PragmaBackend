@@ -23,7 +23,8 @@ public class UpdatePartyProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
     {
         UpdatePartyRequest request = Packet.GetPayloadAsMessage<UpdatePartyRequest>();
         Log.Information("PARTYDIAG: UpdatePartyV1 from {PlayerId} raw={Raw}", ConnectionHandler.PlayerId, Packet.RequestPayload.ToJsonString());
-        Model.Party party = await PartyStore.Change(Guid.Parse(request.PartyId), locked =>
+        Guid partyId = await PartyStore.ResolveClientPartyOrThrow(request.PartyId, ConnectionHandler.PlayerId);
+        Model.Party party = await PartyStore.Change(partyId, locked =>
         {
             PartyMembership.EnsureMember(locked, ConnectionHandler);
             locked.ApplyUpdate(request.RequestExt ?? new PartyUpdate());
