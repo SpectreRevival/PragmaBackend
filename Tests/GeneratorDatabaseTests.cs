@@ -206,6 +206,19 @@ public class GeneratorDatabaseTests
         await using NpgsqlCommand columns = new("SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'test_settings'", connection);
         Assert.AreEqual("player_id,test_settings_version,color,thing", await columns.ExecuteScalarAsync());
     }
+
+    [TestMethod]
+    public async Task IncompleteCompositesAreRejected()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything inColumn = CreateRow();
+        inColumn.MainPart = inColumn.MainPart with { Details = null! };
+        await Assert.ThrowsAsync<PostgresException>(() => inColumn.Insert(connection));
+
+        Everything inList = CreateRow();
+        inList.Parts = [inList.Parts[0] with { Details = null! }];
+        await Assert.ThrowsAsync<PostgresException>(() => inList.Insert(connection));
+    }
 }
 
 internal static class RowExtensions

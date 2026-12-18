@@ -24,6 +24,14 @@ public static class SchemaWriter
         {
             statements.Add(CreateTypeIfMissing(composite.Composite!, $"({string.Join(", ", composite.Fields.Select(f => $"{f.Column} {SqlType(f, messages, enums)}"))})"));
         }
+        // a CHECK cannot look into a list, so each composite used in a list column gets a function that can
+        foreach (ModelMessage composite in messages.Where(m => m.Composite != null && messages.Any(t => t.Table != null && t.Fields.Any(f => f.IsRepeated && f.TypeName == m.Name))))
+        {
+            List<string> conditions = [];
+            AddAttributes("(item)", composite.Name, messages, conditions);
+            string body = conditions.Count == 0 ? "TRUE" : $"NOT EXISTS (SELECT 1 FROM unnest(items) AS item WHERE NOT ({string.Join(" AND ", conditions)}))";
+            statements.Add($"CREATE OR REPLACE FUNCTION {composite.Composite}_all_complete(items {composite.Composite}[]) RETURNS boolean AS $$\n    SELECT {body};\n$$ LANGUAGE sql IMMUTABLE;");
+        }
         foreach (ModelMessage table in messages.Where(m => m.Table != null))
         {
             IEnumerable<string> columns = table.Fields.Select(f => $"    {f.Column} {SqlType(f, messages, enums)}{(f.IsOptional ? "" : " NOT NULL")}");
@@ -33,6 +41,9 @@ public static class SchemaWriter
                 .Select(f => CompositeCheck(f, messages))
                 .Where(check => check != null)
                 .Select(check => $"    CHECK ({check})")!;
+            checks = checks.Concat(table.Fields
+                .Where(f => f.Kind == ValueKind.Message && f.IsRepeated)
+                .Select(f => $"    CHECK ({messages.First(m => m.Name == f.TypeName).Composite}_all_complete({f.Column}))"));
             statements.Add($"CREATE TABLE IF NOT EXISTS {table.Table} (\n{string.Join(",\n", columns.Append(key).Concat(checks))}\n);");
         }
 
