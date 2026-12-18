@@ -1,11 +1,13 @@
 # Generator
 
-Our own classes are described in `.proto` files in `Model/protos`. On every build, protoc reads them and passes them to
-this project, a protoc plugin, which writes for each message:
+Our own classes and RPCs are described in `.proto` files in `Model/protos`. On every build, protoc reads them and passes
+them to this project, a protoc plugin, which writes for each message:
 
 - the C# class, in the `Model` namespace
 - `ToPacket` and `FromPacket`, to convert to and from the matching message in `Packets`
 - for tables, the code to read and write rows, and the SQL that creates the table
+
+and for each rpc a processor class in the Processors project (see [Adding an RPC](#adding-an-rpc)).
 
 The generated files are in `Model/obj/<configuration>/net10.0/generated`. Don't edit them. To add code to a generated
 class, write a `partial class` with the same name in another file.
@@ -101,7 +103,60 @@ await row.Update(connection);
 `RetrieveFromDatabase(key)` and `SyncToDatabase()` open a connection of their own. They exist for code written before
 the generator.
 
+## Adding an RPC
+
+1. Declare it in a service in `Model/protos/rpcs`. The service and method name make up the name the game uses:
+
+   ```proto
+   syntax = "proto3";
+
+   package spectre;
+
+   import "FetchLoadoutsRequest.proto";
+   import "PlayerMatchmakingData.proto";
+
+   service MtnPlayerDataServiceRpc {
+     rpc GetMatchmakingDataClientV1(Packets.FetchLoadoutsRequest) returns (Packets.PlayerMatchmakingDataResponse);
+   }
+   ```
+
+   This is `MtnPlayerDataServiceRpc.GetMatchmakingDataClientV1Request` and `...Response`. Both have to be in
+   `BackendServer/resources/rpctypes.json`, or the build fails and suggests the closest name. The request and response
+   can be packets, one of our messages (converted with `FromPacket` and `ToPacket`), or `google.protobuf.Empty` for `{}`.
+
+2. Build. The generated `GetMatchmakingDataClientV1Processor` in `Processors.Rpcs.MtnPlayerDataServiceRpc` leaves
+   `Process` unwritten, so the build fails with CS0534 until you write it.
+
+3. Write it in `Processors/Rpcs/<service>/<method>.cs`:
+
+   ```csharp
+   namespace Processors.Rpcs.MtnPlayerDataServiceRpc;
+
+   public sealed partial class GetMatchmakingDataClientV1Processor
+   {
+       protected override async Task<PlayerMatchmakingDataResponse> Process(FetchLoadoutsRequest request, RpcContext context)
+       {
+           Model.PlayerMatchmakingData? data = await Model.PlayerMatchmakingData.Retrieve(await context.Database(), playerId);
+           ...
+       }
+   }
+   ```
+
+4. Run the server. It finds every processor when it starts, and refuses to start if two handle the same RPC, so delete
+   a hand-written processor when you replace it.
+
+`RpcContext` has:
+
+- `PlayerId`, the sender, and `ResolveActingPlayer` and `MayActFor` for requests that name a player. A client can only
+  act as itself; partner sessions, our game servers, can act for the player they name.
+- `Database()`, the connection of the request's transaction. It is committed when `Process` returns and rolled back
+  when it throws. Pass it to the generated table methods.
+- `Notify(player, type, payload)`, sent only after the commit. To the sender it arrives on the same socket, after the
+  response.
+
+An exception in `Process` makes the server answer `{}`, as before.
+
 ## Checking your work
 
 `Tests/protos/Everything.proto` uses every feature, and `GeneratorTests` and `GeneratorDatabaseTests` check what is
-generated for it. Mistakes in a `.proto` file are reported by the build with the file and line.
+generated for it. `Tests/protos/TestRpcs.proto` declares an rpc for `RpcProcessorTests`. Mistakes in a `.proto` file are reported by the build with the file and line.
