@@ -76,9 +76,6 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
             }
         }
         NpgsqlDataSourceBuilder builder = new(ConnStr.ConnectionString);
-        builder.MapComposite<RGBAColor>("rgbacolor");
-        builder.MapComposite<CrosshairDot>("crosshairdot");
-        builder.MapComposite<PipConfig>("pipconfig");
         builder.MapComposite<WeaponAttachment>("weaponattachment");
         builder.MapComposite<WeaponData>("weapondata");
         builder.MapComposite<ActiveAlterationData>("activealterationdata");

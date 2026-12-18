@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+message RGBAColor {
+  option (composite) = "rgbacolor";
+  Byte r = 1;
+  Byte g = 2;
+  Byte b = 3;
+  Byte a = 4;
+}
