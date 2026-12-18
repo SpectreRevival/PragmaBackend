@@ -31,8 +31,6 @@ message ProfileData {
   google.protobuf.Timestamp last_login = 13;
   int32 player_flags = 14;
   int64 crew_score = 15;
-  int32 current_solo_rank = 16; // todo enum
-  int32 highest_team_rank = 17; // todo enum
   string division_type = 18; // todo enum
   int64 inventory_version = 19;
   Uuid crew_id = 20;
