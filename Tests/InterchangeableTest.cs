@@ -105,12 +105,6 @@ public class InterchangeableTest()
         if (t.IsArray)
         {
             Type? elementType = t.GetElementType();
-            if (elementType == typeof(Model.PartyMember))
-            {
-                Array members = Array.CreateInstance(typeof(Model.PartyMember), 1);
-                members.SetValue(new Model.PartyMember(Guid.NewGuid(), (bool)CreateArgument(typeof(bool)), true, (string)CreateArgument(typeof(string)), (bool)CreateArgument(typeof(bool)), (long)CreateArgument(typeof(long))), 0);
-                return members;
-            }
             Array arr = Array.CreateInstance(elementType, 3);
             for (int i = 0; i < arr.Length; i++)
             {

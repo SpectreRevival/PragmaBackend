@@ -13,6 +13,18 @@ namespace Tests;
 [TestClass]
 public class TestEnvironment
 {
+    // a Compose project of its own (see docker-compose.test.yml), so the tests never share a container, port or
+    // database with a development setup
+    private const string ComposeProject = "pragmabackend-tests";
+    private const string BackendContainer = "pragmabackend-tests";
+    private const string DatabaseContainer = "pragmabackend-tests-pgdb";
+    private const string Compose = $"compose -p {ComposeProject} -f docker-compose.yml -f docker-compose.test.yml";
+
+    /// <summary>Where the backend of the tests answers HTTP requests, such as signing in.</summary>
+    public const string BackendHttpUrl = "http://127.0.0.1:31330";
+    /// <summary>Where the backend of the tests takes websocket connections and HTTP/2 requests.</summary>
+    public const string BackendUrl = "127.0.0.1:31331";
+
     private static readonly IConfiguration config = new ConfigurationBuilder()
         .SetBasePath(AppContext.BaseDirectory)
         .AddJsonFile(Path.Combine("resources", "test.env.json"), optional: false, reloadOnChange: true)
@@ -40,25 +52,25 @@ public class TestEnvironment
         string slnDir = Directory.GetParent(AppContext.BaseDirectory).Parent.Parent.Parent.Parent.FullName;
         string backendDockerFile = Path.Combine(slnDir, "Backend.dockerfile");
         string pgDockerFile = Path.Combine(slnDir, "Postgres.dockerfile");
-        Console.WriteLine("Building pragmabackend docker image");
-        bool backendBuilt = BuildImage(slnDir, "pragmabackend", backendDockerFile, ".", ["BUILD_TYPE=Debug"]);
+        Console.WriteLine("Building the backend image of the tests");
+        bool backendBuilt = BuildImage(slnDir, BackendContainer, backendDockerFile, ".", ["BUILD_TYPE=Debug"]);
         if (!backendBuilt)
         {
-            throw new Exception("Failed to build pragmabackend image");
+            throw new Exception("Failed to build the backend image of the tests");
         }
-        Console.WriteLine("Building pragmabackend-pgdb docker image");
-        bool dbBuilt = BuildImage(slnDir, "pragmabackend-pgdb", pgDockerFile, ".");
+        Console.WriteLine("Building the database image of the tests");
+        bool dbBuilt = BuildImage(slnDir, DatabaseContainer, pgDockerFile, ".");
         if (!dbBuilt)
         {
-            throw new Exception("Failed to built pragmabackend-pgdb image");
+            throw new Exception("Failed to build the database image of the tests");
         }
         Console.WriteLine("Finished building images, tearing down old compose setup");
-        RunDockerCommand("compose -f docker-compose.yml -f docker-compose.test.yml down -v", slnDir);
+        RunDockerCommand($"{Compose} down -v", slnDir);
         Console.WriteLine("Setting up new compose environment");
-        RunDockerCommand("compose -f docker-compose.yml -f docker-compose.test.yml up -d", slnDir);
+        RunDockerCommand($"{Compose} up -d", slnDir);
         while (true)
         {
-            (int _, string Output, string _) = RunDockerCommand("inspect --format='{{.State.Health.Status}}' pragmabackend");
+            (int _, string Output, string _) = RunDockerCommand($"inspect --format='{{{{.State.Health.Status}}}}' {BackendContainer}");
             if (Output.Contains("healthy"))
             {
                 break;
@@ -90,8 +102,8 @@ public class TestEnvironment
     {
         string slnDir = Directory.GetParent(AppContext.BaseDirectory).Parent.Parent.Parent.Parent.FullName;
         Console.WriteLine("Fetching logs...");
-        (int _, string Output, string _) = RunDockerCommand("logs pragmabackend");
-        (int ExitCode, string Output, string Error) dblogcmdOutput = RunDockerCommand("logs pragmabackend-pgdb");
+        (int _, string Output, string _) = RunDockerCommand($"logs {BackendContainer}");
+        (int ExitCode, string Output, string Error) dblogcmdOutput = RunDockerCommand($"logs {DatabaseContainer}");
         Console.WriteLine("Backend log:");
         Console.WriteLine(Output);
         Console.WriteLine("Database log:");
@@ -108,7 +120,7 @@ public class TestEnvironment
         }
         Console.WriteLine("Tearing down compose...");
         string slnDir = Directory.GetParent(AppContext.BaseDirectory).Parent.Parent.Parent.Parent.FullName;
-        RunDockerCommand("compose -f docker-compose.yml -f docker-compose.test.yml down -v", slnDir);
+        RunDockerCommand($"{Compose} down -v", slnDir);
     }
 
     private static (int ExitCode, string Output, string Error) RunDockerCommand(string arguments, string? workingDir = null)

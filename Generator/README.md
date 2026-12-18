@@ -103,6 +103,8 @@ await row.Update(connection);
 ```
 
 - `Retrieve`: loads a row, or returns null.
+- `RetrieveForUpdate`: the same, and locks the row until the transaction ends, so others changing it wait.
+- `Delete(connection, key)`: removes a row, and says whether there was one.
 - `RetrieveWhere(connection, "owning_player_id = $1", playerId)`: loads every row that matches. Pass values as
   parameters, never inside the condition.
 - `Insert`: adds a row, and fails if one with the same key exists.
@@ -176,6 +178,8 @@ Inside `Process`, read and write only through `context.Database()`. The methods 
 `Retrieve(key)`, `RetrieveFromDatabase` and `SyncToDatabase`, and the hand-written models, open a second connection.
 That one does not see what the request has written so far, and a write there to a row the request already changed
 waits for the request's transaction, which only ends after `Process` returns, so it waits forever.
+This is checked: opening another connection inside `Process` throws an `InvalidOperationException` that names the
+processor.
 
 ## Checking your work
 

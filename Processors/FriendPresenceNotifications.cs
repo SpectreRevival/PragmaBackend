@@ -1,14 +1,15 @@
-using System.Text.Json.Nodes;
-
 using Model;
+using Npgsql;
+using System.Text.Json.Nodes;
+using Processors.Sessions;
 
 namespace Processors;
 
 internal static class FriendPresenceNotifications
 {
-    public static async Task SendPresenceUpdateToFriends(Guid playerId, PlayerPresence presence)
+    public static async Task SendPresenceUpdateToFriends(NpgsqlConnection connection, Guid playerId, PlayerPresence presence)
     {
-        FriendsList? friends = await FriendsList.RetrieveFromDatabase(playerId);
+        FriendsList? friends = await FriendsList.Retrieve(connection, playerId);
         if (friends == null)
         {
             return;
@@ -23,7 +24,7 @@ internal static class FriendPresenceNotifications
                 continue;
             }
 
-            await SpectreWebsocket.SendNotificationToPlayerAsync(friendId, notification);
+            await SessionManager.SendToPlayerAsync(friendId, notification);
         }
     }
 

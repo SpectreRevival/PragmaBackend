@@ -23,12 +23,12 @@ public class MarkMessageAsRead : WebsocketPacketProcessor, IWebsocketPacketProce
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         ReadMessageRequest req = Packet.GetPayloadAsMessage<ReadMessageRequest>();
-        Model.ClientMessage? msg = await Model.ClientMessage.RetrieveFromDatabase(Guid.Parse(req.MessageId));
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        Model.ClientMessage? msg = await Model.ClientMessage.Retrieve(connection, Guid.Parse(req.MessageId));
         if (msg is null || !ConnectionHandler.MayActFor(msg.PlayerId))
         {
             throw new InvalidDataException($"Player {ConnectionHandler.PlayerId} has no message with id {req.MessageId}");
         }
-        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         await Model.ClientMessage.Modify(connection, msg.MessageId, m => m.ReadTime = DateTimeOffset.UtcNow);
         return SpectreWebsocketMessage.Empty();
     }

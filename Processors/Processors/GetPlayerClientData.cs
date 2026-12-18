@@ -1,8 +1,8 @@
-﻿using System.Diagnostics.CodeAnalysis;
-
-using Google.Protobuf;
-
+﻿using Google.Protobuf;
+using Model.Persistence;
+using Npgsql;
 using Packets;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Processors.Processors;
 
@@ -18,9 +18,9 @@ public class GetPlayerClientData : WebsocketPacketProcessor, IWebsocketPacketPro
         return new SpectreRpcType("MtnPlayerDataServiceRpc.GetAllPlayerDataClientV1Request");
     }
 
-    public static async Task<FlatInstancedItem> GetFlatInstancedItem(Guid instanceId)
+    public static async Task<FlatInstancedItem> GetFlatInstancedItem(NpgsqlConnection connection, Guid instanceId)
     {
-        Model.CustomizedInstancedItem item = await Model.CustomizedInstancedItem.RetrieveFromDatabase(instanceId);
+        Model.CustomizedInstancedItem item = (await Model.CustomizedInstancedItem.Retrieve(connection, instanceId))!;
         FlatInstancedItem packet = new()
         {
             ItemInstanceId = item.InstanceId.ToString(),
@@ -33,8 +33,9 @@ public class GetPlayerClientData : WebsocketPacketProcessor, IWebsocketPacketPro
     {
         FetchLoadoutsRequest req = Packet.GetPayloadAsMessage<FetchLoadoutsRequest>();
         Guid playerId = Guid.Parse(req.PlayerId);
-        Model.ProfileData profile = await Model.ProfileData.RetrieveFromDatabase(playerId);
-        Model.PlayerMatchmakingData mmData = await Model.PlayerMatchmakingData.RetrieveFromDatabase(playerId);
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        Model.ProfileData profile = (await Model.ProfileData.Retrieve(connection, playerId))!;
+        Model.PlayerMatchmakingData mmData = (await Model.PlayerMatchmakingData.Retrieve(connection, playerId))!;
         PlayerClientData finalRes = new();
         PlayerData res = new()
         {
@@ -50,13 +51,13 @@ public class GetPlayerClientData : WebsocketPacketProcessor, IWebsocketPacketPro
         res.PlayerServiceData = serviceData;
         res.LastUpdated = profile.LastUpdated.ToString("yyyy-MM-ddTHH:mm");
         res.LastLogin = profile.LastLogin.ToUnixTimeMilliseconds().ToString();
-        res.PostSpray = await GetFlatInstancedItem(profile.PostSprayItemId);
-        res.MatchSpray = await GetFlatInstancedItem(profile.MatchSprayItemId);
-        res.PreSpray = await GetFlatInstancedItem(profile.PreSprayItemId);
-        res.Banner = await GetFlatInstancedItem(profile.BannerItemId);
+        res.PostSpray = await GetFlatInstancedItem(connection, profile.PostSprayItemId);
+        res.MatchSpray = await GetFlatInstancedItem(connection, profile.MatchSprayItemId);
+        res.PreSpray = await GetFlatInstancedItem(connection, profile.PreSprayItemId);
+        res.Banner = await GetFlatInstancedItem(connection, profile.BannerItemId);
         res.MatchmakingData = mmData.ToPacket();
-        Model.PlayerConfig cfg = await Model.PlayerConfig.RetrieveFromDatabase(playerId);
-        res.Data = await cfg.ToPacketFull(playerId);
+        Model.PlayerConfig cfg = (await Model.PlayerConfig.Retrieve(connection, playerId))!;
+        res.Data = await cfg.ToPacketFull(connection, playerId);
         finalRes.Data = res;
         JsonFormatter outFormatter = new(
             new JsonFormatter.Settings(true)

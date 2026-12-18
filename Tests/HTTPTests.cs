@@ -48,7 +48,7 @@ public class HTTPTests
         };
         try
         {
-            using HttpRequestMessage req = new(new HttpMethod(testData.method), $"http://127.0.0.1:21330{testData.path}");
+            using HttpRequestMessage req = new(new HttpMethod(testData.method), $"{TestEnvironment.BackendHttpUrl}{testData.path}");
             req.Content = new StringContent(testData.request, Encoding.UTF8, "application/json");
             HttpResponseMessage res = await client.SendAsync(req, cancelToken.Token);
             res.EnsureSuccessStatusCode();

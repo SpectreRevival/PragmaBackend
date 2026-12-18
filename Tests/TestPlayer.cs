@@ -22,13 +22,13 @@ public sealed class TestPlayer : IAsyncDisposable
     public required string SteamId { get; init; }
 
     /// <summary>Signs in. The Steam id has to be in the whitelist in Tests/resources/backend.env.json.</summary>
-    public static async Task<string> SignInAsync(string steamId)
+    public static async Task<string> SignInAsync(string steamId, bool socialToken = false)
     {
         AuthenticateHandler.AuthenticateHandlerRequest request = new("STEAM", steamId, "00000000-0000-0000-0000-000000000001", "");
-        HttpResponseMessage response = await Http.PostAsJsonAsync("http://127.0.0.1:21331/v1/account/authenticateorcreatev2", request);
+        HttpResponseMessage response = await Http.PostAsJsonAsync($"http://{TestEnvironment.BackendUrl}/v1/account/authenticateorcreatev2", request);
         response.EnsureSuccessStatusCode();
         AuthenticateHandler.AuthenticateHandlerResponse? body = await response.Content.ReadFromJsonAsync<AuthenticateHandler.AuthenticateHandlerResponse>();
-        return body!.pragmaTokens.pragmaGameToken;
+        return socialToken ? body!.pragmaTokens.pragmaSocialToken : body!.pragmaTokens.pragmaGameToken;
     }
 
     public static Guid PlayerIdFromToken(string token)
@@ -36,13 +36,14 @@ public sealed class TestPlayer : IAsyncDisposable
         return Guid.Parse(new JwtSecurityTokenHandler().ReadJwtToken(token).Claims.First(c => c.Type == "pragmaPlayerId").Value);
     }
 
-    public static async Task<TestPlayer> ConnectAsync(string steamId)
+    /// <summary>Connects with the GAME token, or with the SOCIAL one, as the game opens one connection of each.</summary>
+    public static async Task<TestPlayer> ConnectAsync(string steamId, bool social = false)
     {
-        string token = await SignInAsync(steamId);
+        string token = await SignInAsync(steamId, social);
         TestPlayer player = new() { PlayerId = PlayerIdFromToken(token), SteamId = steamId };
         player.socket.Options.SetRequestHeader("Authorization", $"Bearer {token}");
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
-        await player.socket.ConnectAsync(new Uri("ws://127.0.0.1:21331/"), timeout.Token);
+        await player.socket.ConnectAsync(new Uri($"ws://{TestEnvironment.BackendUrl}/"), timeout.Token);
         return player;
     }
 

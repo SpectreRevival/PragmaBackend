@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+// A reliable notification that has not been sent yet. It is stored when it is sent, in the same transaction as the
+// change it is about where there is one, and deleted once a connection of the player has sent it; so a notification
+// for a player who is offline, or whose connection or server dies first, is sent when they connect again. The order
+// of a player's notifications is kept by position.
+message PendingNotification {
+  option (table) = "pending_notifications";
+  option (no_packet) = true;
+  option (index) = {name: "idx_pending_notifications_by_player", columns: ["player_id", "position"]};
+
+  Uuid notification_id = 1 [(db).key = true];
+  Uuid player_id = 2;
+  int64 position = 3;
+  string type = 4;
+  string payload = 5;
+}

@@ -40,7 +40,7 @@ public sealed class RpcContext(IRpcSession session) : IAsyncDisposable
     {
         if (connection is null)
         {
-            connection = await PostgresDatabase.OpenConnectionAsync();
+            connection = await PostgresDatabase.OpenOwnConnectionAsync();
             transaction = await connection.BeginTransactionAsync();
         }
         return connection;
@@ -48,21 +48,27 @@ public sealed class RpcContext(IRpcSession session) : IAsyncDisposable
 
     /// <summary>
     /// Sends a notification after the request succeeded. To the sender it arrives on this socket, after the response.
+    /// A reliable one is stored in the request's transaction, so it exists exactly when the change does, and reaches
+    /// the player at their next login if they are not connected; see ReliableNotifications.
     /// </summary>
-    public void Notify(Guid playerId, string type, IMessage payload)
+    public void Notify(Guid playerId, string type, IMessage payload, bool reliable = false)
     {
-        notifications.Add((playerId, new WebsocketNotification(payload, new SpectreRpcType(type))));
+        notifications.Add((playerId, new WebsocketNotification(payload, new SpectreRpcType(type)) { Reliable = reliable }));
     }
 
-    public void Notify(Guid playerId, string type, JsonObject payload)
+    public void Notify(Guid playerId, string type, JsonObject payload, bool reliable = false)
     {
-        notifications.Add((playerId, new WebsocketNotification(payload, new SpectreRpcType(type))));
+        notifications.Add((playerId, new WebsocketNotification(payload, new SpectreRpcType(type)) { Reliable = reliable }));
     }
 
     public IReadOnlyList<(Guid Player, WebsocketNotification Notification)> Notifications => notifications;
 
     internal async Task Commit()
     {
+        foreach ((Guid player, WebsocketNotification notification) in notifications.Where(n => n.Notification.Reliable))
+        {
+            await Sessions.ReliableNotifications.Store(await Database(), player, notification);
+        }
         if (transaction != null)
         {
             await transaction.CommitAsync();

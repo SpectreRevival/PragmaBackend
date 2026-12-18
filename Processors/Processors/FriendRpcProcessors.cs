@@ -36,7 +36,7 @@ public class GetFriendListAndRegisterOnlineProcessor : WebsocketPacketProcessor,
             p.BasicStatus = Model.PlayerBasicPresence.Online;
             p.LastUpdatedTime = DateTimeOffset.UtcNow;
         }, () => Model.PlayerPresence.CreateDefault(ConnectionHandler.PlayerId));
-        await FriendPresenceNotifications.SendPresenceUpdateToFriends(ConnectionHandler.PlayerId, presence);
+        await FriendPresenceNotifications.SendPresenceUpdateToFriends(connection, ConnectionHandler.PlayerId, presence);
 
         return SpectreWebsocketMessage.From(response);
     }
@@ -64,7 +64,7 @@ public class FriendSetPresenceProcessor : WebsocketPacketProcessor, IWebsocketPa
             p.BasicStatus = status;
             p.LastUpdatedTime = DateTimeOffset.UtcNow;
         }, () => Model.PlayerPresence.CreateDefault(ConnectionHandler.PlayerId));
-        await FriendPresenceNotifications.SendPresenceUpdateToFriends(ConnectionHandler.PlayerId, presence);
+        await FriendPresenceNotifications.SendPresenceUpdateToFriends(connection, ConnectionHandler.PlayerId, presence);
 
         return SpectreWebsocketMessage.From(new JsonObject { ["response"] = "Ok" });
     }

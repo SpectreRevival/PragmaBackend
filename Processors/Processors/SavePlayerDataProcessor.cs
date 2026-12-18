@@ -29,14 +29,14 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
     // must be accepted on the instance alone or every banner/spray equip is silently dropped.
     // returns null to mean "leave the stored value alone" - an empty slot is what the client
     // sends when it could not resolve the instance locally, not a request to clear the cosmetic.
-    private static async Task<Guid?> ResolveCosmeticSlot(FlatInstancedItem item, Guid playerId, string slotName)
+    private static async Task<Guid?> ResolveCosmeticSlot(NpgsqlConnection connection, FlatInstancedItem item, Guid playerId, string slotName)
     {
         if (!Guid.TryParse(item.ItemInstanceId, out Guid instanceId) || instanceId == Guid.Empty)
         {
             return null;
         }
 
-        CustomizedInstancedItem? owned = await CustomizedInstancedItem.RetrieveFromDatabase(instanceId);
+        CustomizedInstancedItem? owned = await CustomizedInstancedItem.Retrieve(connection, instanceId);
         if (owned is null || owned.OwningPlayerId != playerId)
         {
             Log.Warning("SavePlayerData: player {PlayerId} tried to equip {Slot} instance {InstanceId} they do not own, keeping previous value",
@@ -71,42 +71,54 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
         string innerJson = dataNode.GetValueKind() == JsonValueKind.String ? dataNode.GetValue<string>() : dataNode.ToJsonString();
         Packet.RequestPayload["data"] = JsonNode.Parse(innerJson);
         PlayerData packetData = Packet.GetPayloadAsMessage<PlayerData>();
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         // the slots are checked first, since Modify can't wait; an empty or unknown slot keeps what is stored
-        Guid? banner = await ResolveCosmeticSlot(packetData.Banner, playerId, "Banner");
-        Guid? preSpray = await ResolveCosmeticSlot(packetData.PreSpray, playerId, "PreSpray");
-        Guid? matchSpray = await ResolveCosmeticSlot(packetData.MatchSpray, playerId, "MatchSpray");
-        Guid? postSpray = await ResolveCosmeticSlot(packetData.PostSpray, playerId, "PostSpray");
+        Guid? banner = await ResolveCosmeticSlot(connection, packetData.Banner, playerId, "Banner");
+        Guid? preSpray = await ResolveCosmeticSlot(connection, packetData.PreSpray, playerId, "PreSpray");
+        Guid? matchSpray = await ResolveCosmeticSlot(connection, packetData.MatchSpray, playerId, "MatchSpray");
+        Guid? postSpray = await ResolveCosmeticSlot(connection, packetData.PostSpray, playerId, "PostSpray");
         Guid? attackerOutfit = packetData.AttackerOutfitLoadoutId != "" ? Guid.Parse(packetData.AttackerOutfitLoadoutId) : null;
         Guid? attackerWeapon = packetData.AttackerWeaponLoadoutId != "" ? Guid.Parse(packetData.AttackerWeaponLoadoutId) : null;
         Guid? defenderOutfit = packetData.DefenderOutfitLoadoutId != "" ? Guid.Parse(packetData.DefenderOutfitLoadoutId) : null;
         Guid? defenderWeapon = packetData.DefenderWeaponLoadoutId != "" ? Guid.Parse(packetData.DefenderWeaponLoadoutId) : null;
         int playerFlags = (int)Math.Round(packetData.PlayerFlags);
 
-        Model.PlayerConfig playerCfg = Model.PlayerConfig.FromPacket(packetData.Data, playerId);
-        // this unlocks ranked, so it is up to the server. the client always sends it back, modified or not.
-        playerCfg.UnlockAllPlayModes = (await Model.PlayerConfig.RetrieveFromDatabase(playerId))?.UnlockAllPlayModes ?? false;
-        await playerCfg.SyncToDatabase();
-        await Model.CrosshairConfig.FromPacket(packetData.Data.CrosshairConfig, playerId).SyncToDatabase();
-        await Model.SubtitleUserSettings.FromPacket(packetData.Data.SubtitleUserSettings, playerId).SyncToDatabase();
-        await Model.ColorVisionConfig.FromPacket(packetData.Data.ColorVisionConfig, playerId).SyncToDatabase();
-        await Model.GamepadConfig.FromPacket(packetData.Data.GamepadConfig, playerId).SyncToDatabase();
+        // UnlockAllPlayModes unlocks ranked, so it is up to the server. the client always sends it back, modified or not.
+        // Modify keeps the stored value, which also can't overwrite a change of it made while this runs, and a player
+        // without a stored config starts with it off.
+        Model.PlayerConfig fromClient = Model.PlayerConfig.FromPacket(packetData.Data, playerId);
+        await Model.PlayerConfig.Modify(connection, playerId, stored =>
+        {
+            bool unlockAllPlayModes = stored.UnlockAllPlayModes;
+            foreach (Column<Model.PlayerConfig> column in Model.PlayerConfig.Table.Values)
+            {
+                column.CopyValue(fromClient, stored);
+            }
+            stored.UnlockAllPlayModes = unlockAllPlayModes;
+        }, () =>
+        {
+            Model.PlayerConfig created = Model.PlayerConfig.FromPacket(packetData.Data, playerId);
+            created.UnlockAllPlayModes = false;
+            return created;
+        });
+        await Model.CrosshairConfig.FromPacket(packetData.Data.CrosshairConfig, playerId).Upsert(connection);
+        await Model.SubtitleUserSettings.FromPacket(packetData.Data.SubtitleUserSettings, playerId).Upsert(connection);
+        await Model.ColorVisionConfig.FromPacket(packetData.Data.ColorVisionConfig, playerId).Upsert(connection);
+        await Model.GamepadConfig.FromPacket(packetData.Data.GamepadConfig, playerId).Upsert(connection);
 
         // the game and the game server can both save at once; Modify applies this on top of whatever the other wrote
-        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+        await Model.ProfileData.Modify(connection, playerId, profile =>
         {
-            await Model.ProfileData.Modify(connection, playerId, profile =>
-            {
-                profile.BannerItemId = banner ?? profile.BannerItemId;
-                profile.PreSprayItemId = preSpray ?? profile.PreSprayItemId;
-                profile.MatchSprayItemId = matchSpray ?? profile.MatchSprayItemId;
-                profile.PostSprayItemId = postSpray ?? profile.PostSprayItemId;
-                profile.AttackerOutfitLoadoutId = attackerOutfit ?? profile.AttackerOutfitLoadoutId;
-                profile.AttackerWeaponLoadoutId = attackerWeapon ?? profile.AttackerWeaponLoadoutId;
-                profile.DefenderOutfitLoadoutId = defenderOutfit ?? profile.DefenderOutfitLoadoutId;
-                profile.DefenderWeaponLoadoutId = defenderWeapon ?? profile.DefenderWeaponLoadoutId;
-                profile.PlayerFlags = playerFlags;
-            });
-        }
+            profile.BannerItemId = banner ?? profile.BannerItemId;
+            profile.PreSprayItemId = preSpray ?? profile.PreSprayItemId;
+            profile.MatchSprayItemId = matchSpray ?? profile.MatchSprayItemId;
+            profile.PostSprayItemId = postSpray ?? profile.PostSprayItemId;
+            profile.AttackerOutfitLoadoutId = attackerOutfit ?? profile.AttackerOutfitLoadoutId;
+            profile.AttackerWeaponLoadoutId = attackerWeapon ?? profile.AttackerWeaponLoadoutId;
+            profile.DefenderOutfitLoadoutId = defenderOutfit ?? profile.DefenderOutfitLoadoutId;
+            profile.DefenderWeaponLoadoutId = defenderWeapon ?? profile.DefenderWeaponLoadoutId;
+            profile.PlayerFlags = playerFlags;
+        });
 
         Log.Information("SavePlayerData: saved for {PlayerId}", playerId);
         return SpectreWebsocketMessage.From("{\"success\":true}");

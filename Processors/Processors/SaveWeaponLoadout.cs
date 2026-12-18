@@ -1,9 +1,9 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using System.Text.Json.Nodes;
-
-using Packets;
-
+﻿using Packets;
+using Model.Persistence;
+using Npgsql;
 using Serilog;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Nodes;
 
 namespace Processors.Processors;
 
@@ -21,7 +21,7 @@ public class SaveWeaponLoadout : WebsocketPacketProcessor, IWebsocketPacketProce
 
     // charms arrive as an attachment instance id with no catalog id; resolve it from the owned
     // item so the stored loadout carries both halves
-    private static async Task BackfillAttachmentCatalogIds(Packets.WeaponLoadout loadout, Guid playerId)
+    private static async Task BackfillAttachmentCatalogIds(NpgsqlConnection connection, Packets.WeaponLoadout loadout, Guid playerId)
     {
         Packets.WeaponData[] slots =
         [
@@ -43,7 +43,7 @@ public class SaveWeaponLoadout : WebsocketPacketProcessor, IWebsocketPacketProce
                 continue;
             }
 
-            Model.CustomizedInstancedItem? charm = await Model.CustomizedInstancedItem.RetrieveFromDatabase(attachmentId);
+            Model.CustomizedInstancedItem? charm = await Model.CustomizedInstancedItem.Retrieve(connection, attachmentId);
             if (charm is null || charm.OwningPlayerId != playerId)
             {
                 Log.Warning("SaveWeaponLoadout: player {PlayerId} tried to equip charm instance {InstanceId} they do not own, dropping it",
@@ -60,15 +60,16 @@ public class SaveWeaponLoadout : WebsocketPacketProcessor, IWebsocketPacketProce
         SaveWeaponLoadoutMessage req = Packet.GetPayloadAsMessage<SaveWeaponLoadoutMessage>();
         Guid playerId = ConnectionHandler.ResolveActingPlayer(req.WeaponLoadoutData.PlayerId);
         req.WeaponLoadoutData.PlayerId = playerId.ToString();
-        await BackfillAttachmentCatalogIds(req.WeaponLoadoutData, playerId);
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        await BackfillAttachmentCatalogIds(connection, req.WeaponLoadoutData, playerId);
         Model.WeaponLoadout saved = Model.WeaponLoadout.FromPacket(req.WeaponLoadoutData);
-        Model.WeaponLoadout? existing = await Model.WeaponLoadout.RetrieveFromDatabase(saved.LoadoutId);
+        Model.WeaponLoadout? existing = await Model.WeaponLoadout.Retrieve(connection, saved.LoadoutId);
         if (existing is not null && existing.PlayerId != playerId)
         {
             Log.Warning("SaveWeaponLoadout: player {PlayerId} tried to overwrite loadout {LoadoutId} they do not own", playerId, saved.LoadoutId);
             return SpectreWebsocketMessage.From("{\"success\":false}");
         }
-        await saved.SyncToDatabase();
+        await saved.Upsert(connection);
         Log.Information("SaveWeaponLoadout: saved loadout {LoadoutId} for {PlayerId}", saved.LoadoutId, saved.PlayerId);
         JsonObject resJson = new()
         {

@@ -23,14 +23,10 @@ public class FetchPlayerWeaponLoadouts : WebsocketPacketProcessor, IWebsocketPac
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         FetchLoadoutsRequest req = Packet.GetPayloadAsMessage<FetchLoadoutsRequest>();
-        NpgsqlCommand cmd = PostgresDatabase.Get().GetRaw().CreateCommand("SELECT loadout_id FROM weapon_loadouts WHERE player_id = @player_id");
-        cmd.Parameters.AddWithValue("player_id", Guid.Parse(req.PlayerId));
-        await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync();
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         WeaponLoadouts responseData = new();
-        while (await reader.ReadAsync())
+        foreach (Model.WeaponLoadout curLoadout in await Model.WeaponLoadout.RetrieveWhere(connection, "player_id = $1", Guid.Parse(req.PlayerId)))
         {
-            Guid loadoutId = reader.GetGuid(0);
-            Model.WeaponLoadout curLoadout = await Model.WeaponLoadout.RetrieveFromDatabase(loadoutId);
             Packets.WeaponLoadout packetLoadout = curLoadout.ToPacket();
             // sent back as the client wrote it
             packetLoadout.PlayerId = req.PlayerId;

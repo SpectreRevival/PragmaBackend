@@ -1,6 +1,7 @@
-﻿using System.Diagnostics.CodeAnalysis;
-
+﻿using Model.Persistence;
+using Npgsql;
 using Packets;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Processors.Processors;
 
@@ -27,7 +28,8 @@ public class UpdatePresenceForPlayerProcessor : WebsocketPacketProcessor, IWebso
             AdvancedPresenceType = req.PlayerPresence.MainPresenceId,
             AdvancedPresenceContext = req.PlayerPresence.PresenceContext
         };
-        await newPresence.SyncToDatabase();
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        await newPresence.Upsert(connection);
         return SpectreWebsocketMessage.From("{\"success\":true}");
     }
 }
