@@ -12,6 +12,8 @@ public sealed partial class GetMatchmakingDataClientV1Processor
 
         // unlike the matchmaking data in other packets, this one leaves the location fields empty
         PlayerMatchmakingData packet = data.ToPacket();
+        // sent back exactly as the client wrote it, upper or lower case
+        packet.PlayerId = request.PlayerId;
         packet.Country = "";
         packet.Subdivision = "";
         packet.PrimaryGeographicRegion = "";
