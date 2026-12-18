@@ -18,16 +18,20 @@ namespace Tests;
 /// </list>
 /// What has no placeholder but differs between runs is masked: <c>&lt;id1&gt;</c>, <c>&lt;recent-ms&gt;</c> and
 /// <c>&lt;recent-date&gt;</c>. Everything else is kept exactly as sent, including field order and number formatting.
+/// An id written in upper case gets <c>:upper</c> after its placeholder, such as <c>$player0.id:upper</c>, and the same
+/// in a request sends it in upper case.
 /// </summary>
 public sealed partial class ScenarioValues
 {
     private const int MaxItemsShown = 2;
 
+    private const string UpperCase = ":upper";
+
     private readonly Dictionary<string, string> values = [];
     private readonly Dictionary<Guid, string> idPlaceholders = [];
     private readonly Dictionary<string, string> textPlaceholders = [];
 
-    [GeneratedRegex(@"\$[A-Za-z]\w*(?:\.[A-Za-z]\w*(?:\[[^\]]+\])?)?")]
+    [GeneratedRegex(@"\$[A-Za-z]\w*(?:\.[A-Za-z]\w*(?:\[[^\]]+\])?)?(?::upper)?")]
     private static partial Regex PlaceholderPattern();
 
     [GeneratedRegex("[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}|(?<![0-9a-fA-F])[0-9a-fA-F]{32}(?![0-9a-fA-F])")]
@@ -102,9 +106,14 @@ public sealed partial class ScenarioValues
     /// <summary>Replaces the placeholders in text by their values.</summary>
     public string Expand(string text)
     {
-        return PlaceholderPattern().Replace(text, match => values.TryGetValue(match.Value, out string? value)
-            ? value
-            : throw new InvalidDataException($"unknown placeholder {match.Value}"));
+        return PlaceholderPattern().Replace(text, match =>
+        {
+            bool upper = match.Value.EndsWith(UpperCase);
+            string placeholder = upper ? match.Value[..^UpperCase.Length] : match.Value;
+            return values.TryGetValue(placeholder, out string? value)
+                ? upper ? value.ToUpperInvariant() : value
+                : throw new InvalidDataException($"unknown placeholder {match.Value}");
+        });
     }
 
     /// <summary>Formats JSON from the server and replaces everything that differs between runs.</summary>
@@ -121,8 +130,8 @@ public sealed partial class ScenarioValues
         Dictionary<Guid, string> unknown = [];
         text = ReplaceIds(text, id =>
         {
-            unknown.TryAdd(id, $"<id{unknown.Count + 1}>");
-            return unknown[id];
+            unknown.TryAdd(id, $"<id{unknown.Count + 1}");
+            return unknown[id] + ">";
         });
         return MaskTimes(text);
     }
@@ -142,7 +151,13 @@ public sealed partial class ScenarioValues
             Guid id = Guid.Parse(match.Value);
             // the empty id and the fixed shard and title ids are part of the API
             bool isConstant = id.ToByteArray().Take(8).All(b => b == 0);
-            return isConstant ? match.Value : placeholder(id) ?? match.Value;
+            if (isConstant || placeholder(id) is not string name)
+            {
+                return match.Value;
+            }
+            // a client may echo an id in the case it was sent, so the case has to be checked too
+            string upper = match.Value.Any(char.IsAsciiLetterUpper) ? UpperCase : "";
+            return name.EndsWith('>') ? name[..^1] + upper + ">" : name + upper;
         });
     }
 
