@@ -8,6 +8,7 @@ namespace Generator.Reading;
 public sealed class ModelReader(Problems problems)
 {
     private const string IdType = ".spectre.Uuid";
+    private const string ByteType = ".spectre.Byte";
     private const string TimeType = ".google.protobuf.Timestamp";
 
     private readonly Dictionary<string, string> messages = [];
@@ -96,7 +97,7 @@ public sealed class ModelReader(Problems problems)
         (ValueKind Kind, string? TypeName)? type = isMap ? ReadMapType(message, field) : ReadType(field);
         if (type is null)
         {
-            problems.Add(location, $"{message.Name}.{field.Name}: {Describe(field, isMap)} is not supported. Use bool, int32, int64, double, string, Uuid, google.protobuf.Timestamp, map<string, string>, or a message or enum from these files");
+            problems.Add(location, $"{message.Name}.{field.Name}: {Describe(field, isMap)} is not supported. Use bool, int32, int64, double, string, Byte, Uuid, google.protobuf.Timestamp, map<string, string>, or a message or enum from these files");
             return null;
         }
 
@@ -105,7 +106,8 @@ public sealed class ModelReader(Problems problems)
         return new ModelField
         {
             Name = Names.ToPascalCase(field.Name),
-            Column = field.Name,
+            ProtoName = field.Name,
+            Column = NullIfEmpty(db.Column) ?? field.Name,
             Location = location,
             Kind = type.Value.Kind,
             TypeName = type.Value.TypeName,
@@ -129,6 +131,7 @@ public sealed class ModelReader(Problems problems)
             FieldType.Double => (ValueKind.Double, null),
             FieldType.String => (ValueKind.Text, null),
             FieldType.Message when field.TypeName == IdType => (ValueKind.Id, null),
+            FieldType.Message when field.TypeName == ByteType => (ValueKind.Byte, null),
             FieldType.Message when field.TypeName == TimeType => (ValueKind.Time, null),
             FieldType.Message when messages.TryGetValue(field.TypeName, out string? name) => (ValueKind.Message, name),
             FieldType.Enum when enums.TryGetValue(field.TypeName, out string? name) => (ValueKind.Enum, name),
@@ -171,12 +174,12 @@ public sealed class ModelReader(Problems problems)
     {
         void Problem(string text)
         {
-            problems.Add(field.Location, $"{message.Name}.{field.Column}: {text}");
+            problems.Add(field.Location, $"{message.Name}.{field.ProtoName}: {text}");
         }
 
-        if (field.Column != field.Column.ToLowerInvariant())
+        if (field.ProtoName != field.ProtoName.ToLowerInvariant() || field.Column != field.Column.ToLowerInvariant())
         {
-            Problem("write field names in snake_case");
+            Problem("write field and column names in snake_case");
         }
         if (message.Table == null && (field.IsKey || field.IsCounter))
         {

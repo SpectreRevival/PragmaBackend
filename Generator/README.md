@@ -55,9 +55,10 @@ for a message that is never sent.
 |---|---|---|
 | `bool` | `bool` | bool |
 | `int32` | `int` | int32, uint32, double, string |
-| `int64` | `long` | int64, double, string |
+| `int64` | `long` | int64, int32 (for versions), double, string |
 | `double` | `double` | double, string |
 | `string` | `string` | string |
+| `Byte` | `byte` | uint32, int32; stored in the `uint8` domain |
 | `Uuid` | `Guid` | string |
 | `google.protobuf.Timestamp` | `DateTimeOffset` | string of unix milliseconds |
 | an enum from these files | that enum | the packet's enum, or its name as a string |
@@ -68,13 +69,15 @@ for a message that is never sent.
 
 Other field options:
 
+- `(db).column`: the name of the column, or of the attribute in a composite, if it differs from the field name
 - `(packet).name`: the name in the packet, which can be a path into nested messages, such as `"ext.viewed"`
 - `(packet).omit`: the field is never sent, and is empty in `FromPacket`
 - `(packet).lenient`: an empty or unreadable value in a packet becomes the empty value instead of an error
 
 ## Storing messages
 
-- `option (table) = "name"`: rows of a table. Needs at least one field with `(db).key = true`.
+- `option (table) = "name"`: rows of a table. Needs at least one field with `(db).key = true`. If the key is not in the
+  packet, as with settings that belong to a player, `FromPacket` takes it as a second parameter.
 - `option (composite) = "name"`: stored inside a column of a table, as a Postgres composite type. Messages and enums
   used by a table or composite must be stored too, with `(composite)` or `(db_enum)`.
 - Messages with neither are only sent, never stored.

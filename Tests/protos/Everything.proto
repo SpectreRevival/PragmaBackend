@@ -50,3 +50,20 @@ message Detail {
   option (composite) = "test_detail";
   string text = 1;
 }
+
+// A table whose key is not in its packet, as with the settings of a player.
+message Settings {
+  option (table) = "test_settings";
+  option (packet_message) = "SettingsPacket";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  int64 version = 2 [(db).column = "test_settings_version"];
+  Color color = 3;
+  bool use_thing = 4 [(packet).name = "bUseThing", (db).column = "thing"];
+}
+
+message Color {
+  option (composite) = "test_color";
+  Byte r = 1;
+  Byte g = 2 [(db).column = "green"];
+}

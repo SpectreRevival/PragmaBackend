@@ -8,6 +8,12 @@ namespace Generator.Writing;
 /// <summary>Writes ToPacket and FromPacket.</summary>
 public static class PacketWriter
 {
+    /// <summary>A table whose key is not in its packet: reading the packet takes the key as a parameter.</summary>
+    public static bool TakesKey(ModelMessage message)
+    {
+        return message.Table != null && message.Keys.All(key => key.PacketPath == null);
+    }
+
     public static void Write(CodeWriter code, ModelMessage message, PacketMapping mapping)
     {
         code.Line();
@@ -16,7 +22,8 @@ public static class PacketWriter
             WriteToPacket(code, mapping);
         }
         code.Line();
-        using (code.Block($"public static {message.Name} FromPacket({mapping.Packet.ClassName} packet)"))
+        string keyParameter = TakesKey(message) ? $", {TableWriter.KeyTypeOf(message)} key" : "";
+        using (code.Block($"public static {message.Name} FromPacket({mapping.Packet.ClassName} packet{keyParameter})"))
         {
             WriteFromPacket(code, message, mapping);
         }
@@ -45,7 +52,7 @@ public static class PacketWriter
             }
             else if (field.IsOptional)
             {
-                string value = Names.ToCamelCase(field.Column) + "Value";
+                string value = Names.ToCamelCase(field.ProtoName) + "Value";
                 using (code.Block($"if ({field.Name} is {{ }} {value})"))
                 {
                     code.Line($"{target} = {Convert(value, mapped.Conversion.ToPacket)};");
@@ -75,10 +82,13 @@ public static class PacketWriter
             {
                 code.Line($"{mapped.Field.Name} = {ReadValue(mapped)},");
             }
-            // fields that are not in the packet still need a value, the caller has to fill them in
+            bool takesKey = TakesKey(message);
+            bool singleKey = message.Keys.Count() == 1;
+            // fields that are not in the packet still need a value: the key from the parameter, otherwise empty
             foreach (ModelField field in message.Fields.Where(f => f.PacketPath == null && !f.IsOptional))
             {
-                code.Line($"{field.Name} = {EmptyValue(field)},");
+                string value = takesKey && field.IsKey ? singleKey ? "key" : $"key.{field.Name}" : EmptyValue(field);
+                code.Line($"{field.Name} = {value},");
             }
         }
     }

@@ -7,6 +7,10 @@ import "google/protobuf/descriptor.proto";
 
 option csharp_namespace = "Generator.Options";
 
+// Field type for numbers from 0 to 255. It becomes a byte, and is stored in the uint8 domain.
+message Byte {
+}
+
 // Field type for ids. It becomes a Guid, and text in packets.
 // For times use google.protobuf.Timestamp. It becomes a DateTimeOffset, and unix milliseconds in packets.
 message Uuid {
@@ -27,6 +31,8 @@ message Db {
   bool key = 1;
   // A number that several writers add to. Generates a parameter in Increment, which adds in the database.
   bool counter = 2;
+  // Name of the column, or of the attribute in a composite, if it is not the name of the field.
+  string column = 3;
 }
 
 // A packet field that always has the same value and is not stored.

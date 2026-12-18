@@ -194,6 +194,18 @@ public class GeneratorDatabaseTests
             (await Everything.Retrieve(connection, row.Id)).Should().BeEquivalentTo(row);
         }
     }
+
+    [TestMethod]
+    public async Task RenamedColumnsAndBytesAreStored()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Settings settings = new() { PlayerId = Guid.NewGuid(), Version = 3, Color = new Color { R = 200, G = 0 }, UseThing = true };
+        await settings.Insert(connection);
+        (await Settings.Retrieve(connection, settings.PlayerId)).Should().BeEquivalentTo(settings);
+
+        await using NpgsqlCommand columns = new("SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'test_settings'", connection);
+        Assert.AreEqual("player_id,test_settings_version,color,thing", await columns.ExecuteScalarAsync());
+    }
 }
 
 internal static class RowExtensions

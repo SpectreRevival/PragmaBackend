@@ -118,4 +118,18 @@ public class GeneratorTests
         Assert.AreEqual(CreatePart("same").GetHashCode(), CreatePart("same").GetHashCode());
         Assert.AreNotEqual(CreatePart("same"), CreatePart("different"));
     }
+
+    [TestMethod]
+    public void KeysThatAreNotSentComeFromTheCaller()
+    {
+        Guid player = Guid.NewGuid();
+        Settings settings = new() { PlayerId = player, Version = 7, Color = new Color { R = 255, G = 1 }, UseThing = true };
+        TestPackets.SettingsPacket packet = settings.ToPacket();
+        Assert.AreEqual(7, packet.Version);
+        Assert.AreEqual(255u, packet.Color.R);
+        Assert.IsTrue(packet.BUseThing);
+
+        Settings read = Settings.FromPacket(packet, player);
+        read.Should().BeEquivalentTo(settings);
+    }
 }

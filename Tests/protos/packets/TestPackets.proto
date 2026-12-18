@@ -50,3 +50,14 @@ message Extra {
 message ExtraDetails {
   string note = 1;
 }
+
+message SettingsPacket {
+  int32 version = 1;
+  Color color = 2;
+  bool bUseThing = 3;
+}
+
+message Color {
+  uint32 r = 1;
+  uint32 g = 2;
+}

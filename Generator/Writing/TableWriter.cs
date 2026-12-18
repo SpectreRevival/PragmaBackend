@@ -119,7 +119,7 @@ public static class TableWriter
 
     private static string Parameter(ModelField field)
     {
-        string name = Names.ToCamelCase(field.Column);
+        string name = Names.ToCamelCase(field.ProtoName);
         return name is "key" or "connection" ? "@" + name : name;
     }
 

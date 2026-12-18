@@ -37,7 +37,7 @@ public sealed class PacketMapping
 
         foreach (ModelField field in message.Fields.Where(f => f.PacketPath != null))
         {
-            if (Locate(field.PacketPath!, field.Location, $"{message.Name}.{field.Column}") is PacketLocation location
+            if (Locate(field.PacketPath!, field.Location, $"{message.Name}.{field.ProtoName}") is PacketLocation location
                 && MapField(field, location, model) is MappedField mapped)
             {
                 Fields.Add(mapped);
@@ -114,12 +114,12 @@ public sealed class PacketMapping
         Conversion? conversion = field.IsMap ? new Conversion("{0}", "{0}") : Conversion.Find(field, packetField, packets, model);
         if (!sameShape || conversion is null)
         {
-            problems.Add(field.Location, $"{message.Name}.{field.Column} is {Describe(field)}, which cannot be sent as {Describe(location)} in packet field '{field.PacketPath}'");
+            problems.Add(field.Location, $"{message.Name}.{field.ProtoName} is {Describe(field)}, which cannot be sent as {Describe(location)} in packet field '{field.PacketPath}'");
             return null;
         }
         if (field.IsOptional && packetField.Type != FieldType.Message && !packetField.Proto3Optional)
         {
-            problems.Add(field.Location, $"{message.Name}.{field.Column} is optional, but packet field '{field.PacketPath}' always has a value");
+            problems.Add(field.Location, $"{message.Name}.{field.ProtoName} is optional, but packet field '{field.PacketPath}' always has a value");
             return null;
         }
         return new MappedField(field, location, conversion);

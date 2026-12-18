@@ -30,7 +30,9 @@ public sealed class ClassWriter(string classNamespace)
         }
         if (mapping != null)
         {
-            bases.Add($"IInterchangeable<{message.Name}, {mapping.Packet.ClassName}>");
+            bases.Add(PacketWriter.TakesKey(message)
+                ? $"IInterchangeableKeyed<{message.Name}, {mapping.Packet.ClassName}, {TableWriter.KeyTypeOf(message)}>"
+                : $"IInterchangeable<{message.Name}, {mapping.Packet.ClassName}>");
         }
         if (message.Table is null && message.Fields.Any(NeedsDeepCopy))
         {
@@ -95,6 +97,7 @@ public sealed class ClassWriter(string classNamespace)
             ValueKind.Double => "double",
             ValueKind.Text => "string",
             ValueKind.Id => "Guid",
+            ValueKind.Byte => "byte",
             ValueKind.Time => "DateTimeOffset",
             _ => field.TypeName!
         };

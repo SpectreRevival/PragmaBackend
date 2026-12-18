@@ -19,6 +19,10 @@ public sealed record Conversion(string ToPacket, string FromPacket)
             (ValueKind.Int32, FieldType.Int32) => Same,
             (ValueKind.Int64, FieldType.Int64) => Same,
             (ValueKind.Int32, FieldType.Uint32) => new("(uint){0}", "(int){0}"),
+            (ValueKind.Byte, FieldType.Uint32) => new("(uint){0}", "(byte){0}"),
+            (ValueKind.Byte, FieldType.Int32) => new("(int){0}", "(byte){0}"),
+            // versions are stored as int64 but sent as int32
+            (ValueKind.Int64, FieldType.Int32) => new("(int){0}", "{0}"),
 
             // the game sends most numbers as doubles, and large ones as text
             (ValueKind.Int32, FieldType.Double) => new("{0}", "(int){0}"),

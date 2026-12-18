@@ -12,6 +12,10 @@ public static class SchemaWriter
         {
             statements.Add("CREATE EXTENSION IF NOT EXISTS hstore;");
         }
+        if (messages.Any(m => m.IsStored && m.Fields.Any(f => f.Kind == ValueKind.Byte)))
+        {
+            statements.Add(CreateTypeIfMissing("uint8", "", "CREATE DOMAIN uint8 AS smallint CHECK (VALUE >= 0 AND VALUE <= 255)"));
+        }
         foreach (ModelEnum type in enums.Where(e => e.DbName != null))
         {
             statements.Add(CreateTypeIfMissing(type.DbName!, $"ENUM ({string.Join(", ", type.Values.Select(v => $"'{v.Name}'"))})"));
@@ -59,9 +63,9 @@ public static class SchemaWriter
         return code.ToString();
     }
 
-    private static string CreateTypeIfMissing(string name, string definition)
+    private static string CreateTypeIfMissing(string name, string definition, string? statement = null)
     {
-        return $"DO $$\nBEGIN\n    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = '{name}') THEN\n        CREATE TYPE {name} AS {definition};\n    END IF;\nEND\n$$;";
+        return $"DO $$\nBEGIN\n    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = '{name}') THEN\n        {statement ?? $"CREATE TYPE {name} AS {definition}"};\n    END IF;\nEND\n$$;";
     }
 
     private static string SqlType(ModelField field, IReadOnlyList<ModelMessage> messages, IReadOnlyList<ModelEnum> enums)
@@ -74,6 +78,7 @@ public static class SchemaWriter
             ValueKind.Double => "double precision",
             ValueKind.Text => "text",
             ValueKind.Id => "uuid",
+            ValueKind.Byte => "uint8",
             ValueKind.Time => "timestamptz",
             ValueKind.Enum => enums.First(e => e.Name == field.TypeName).DbName!,
             _ => messages.First(m => m.Name == field.TypeName).Composite!

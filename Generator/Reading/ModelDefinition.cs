@@ -10,6 +10,7 @@ public enum ValueKind
     Double,
     Text,
     Id,
+    Byte,
     Time,
     Message,
     Enum
@@ -39,7 +40,10 @@ public sealed record ModelField
     /// <summary>Name of the C# property.</summary>
     public required string Name { get; init; }
 
-    /// <summary>Name in the .proto file, which is also the name of the column.</summary>
+    /// <summary>Name in the .proto file.</summary>
+    public required string ProtoName { get; init; }
+
+    /// <summary>Name of the column, or of the attribute in a composite.</summary>
     public required string Column { get; init; }
     public required SourceLocation Location { get; init; }
     public required ValueKind Kind { get; init; }
