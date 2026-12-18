@@ -1,5 +1,7 @@
 using Generator.Options;
+
 using Google.Protobuf.Reflection;
+
 using FieldType = Google.Protobuf.Reflection.FieldDescriptorProto.Types.Type;
 
 namespace Generator.Reading;

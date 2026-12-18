@@ -1,9 +1,12 @@
-﻿using Microsoft.Extensions.Configuration;
-using Npgsql;
-using Serilog;
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
+
+using Microsoft.Extensions.Configuration;
+
+using Npgsql;
+
+using Serilog;
 
 namespace Model.Persistence;
 

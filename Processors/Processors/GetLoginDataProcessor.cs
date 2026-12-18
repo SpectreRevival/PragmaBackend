@@ -1,7 +1,10 @@
-using Google.Protobuf;
-using Model;
-using Packets;
 using System.Diagnostics.CodeAnalysis;
+
+using Google.Protobuf;
+
+using Model;
+
+using Packets;
 
 namespace Processors.Processors;
 

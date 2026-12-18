@@ -1,8 +1,10 @@
-using Model.Persistence;
-using Npgsql;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+
+using Model.Persistence;
+
+using Npgsql;
 
 namespace Tests;
 

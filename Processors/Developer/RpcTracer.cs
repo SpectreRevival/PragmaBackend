@@ -1,7 +1,8 @@
 #if DO_RPC_TRACER
-using Serilog;
 using System.Collections.Concurrent;
 using System.Text;
+
+using Serilog;
 
 namespace Processors;
 

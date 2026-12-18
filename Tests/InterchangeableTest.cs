@@ -1,7 +1,9 @@
-﻿using FluentAssertions;
-using Model;
-using System.Collections;
+﻿using System.Collections;
 using System.Reflection;
+
+using FluentAssertions;
+
+using Model;
 
 namespace Tests;
 

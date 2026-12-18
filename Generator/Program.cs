@@ -1,6 +1,7 @@
 using Generator.Options;
 using Generator.Reading;
 using Generator.Writing;
+
 using Google.Protobuf;
 using Google.Protobuf.Compiler;
 using Google.Protobuf.Reflection;

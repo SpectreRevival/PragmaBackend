@@ -1,7 +1,8 @@
-using Generator.Options;
-using Generator.Reading;
 using System.Globalization;
 using System.Text.Json;
+
+using Generator.Options;
+using Generator.Reading;
 
 namespace Generator.Writing;
 

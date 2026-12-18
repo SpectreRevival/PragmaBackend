@@ -1,6 +1,8 @@
 using Google.Protobuf;
+
 using Processors;
 using Processors.Rpcs;
+
 using Tests.Generated;
 using Tests.Rpcs.TestRpc;
 
@@ -20,9 +22,24 @@ public class RpcProcessorTests
         Part part = new() { PartId = Guid.NewGuid(), Details = [] };
         return new Everything
         {
-            Id = Guid.NewGuid(), BigNumber = 1, NumberAsDouble = 2, CreatedAt = DateTimeOffset.UnixEpoch, Tags = [], FriendIds = [],
-            Stats = [], MainPart = part, Parts = [], Mood = Mood.Calm, OtherMood = Mood.Calm, Settings = part, Viewed = false,
-            Note = note, Small = 3, Enabled = true, Bought = false, Secret = ""
+            Id = Guid.NewGuid(),
+            BigNumber = 1,
+            NumberAsDouble = 2,
+            CreatedAt = DateTimeOffset.UnixEpoch,
+            Tags = [],
+            FriendIds = [],
+            Stats = [],
+            MainPart = part,
+            Parts = [],
+            Mood = Mood.Calm,
+            OtherMood = Mood.Calm,
+            Settings = part,
+            Viewed = false,
+            Note = note,
+            Small = 3,
+            Enabled = true,
+            Bought = false,
+            Secret = ""
         };
     }
 

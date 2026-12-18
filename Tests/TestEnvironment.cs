@@ -1,9 +1,12 @@
-﻿using Microsoft.Extensions.Configuration;
-using Model.Persistence;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text;
+
 using FluentAssertions;
 using FluentAssertions.Extensions;
+
+using Microsoft.Extensions.Configuration;
+
+using Model.Persistence;
 
 namespace Tests;
 
@@ -17,10 +20,10 @@ public class TestEnvironment
     public static bool BuildImage(string workingDirectory, string imageName, string dockerfilePath, string contextDir, string[]? buildArguments = null)
     {
         string arguments = $"build -t {imageName}:latest -f \"{dockerfilePath}\"";
-        if(buildArguments != null && buildArguments.Length != 0)
+        if (buildArguments != null && buildArguments.Length != 0)
         {
             arguments += " ";
-            foreach(var arg in buildArguments)
+            foreach (var arg in buildArguments)
             {
                 arguments += $"--build-arg {arg}";
             }

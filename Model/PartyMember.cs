@@ -1,5 +1,6 @@
-﻿using NpgsqlTypes;
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
+
+using NpgsqlTypes;
 
 namespace Model;
 

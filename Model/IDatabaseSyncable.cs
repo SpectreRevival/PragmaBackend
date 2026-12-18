@@ -18,7 +18,7 @@ public static class DatabaseSyncableExtensions
 {
     public static void AddSyncToBatch<T, KeyType>(this IDatabaseSyncable<T, KeyType> syncable, NpgsqlBatch batch)
     {
-        foreach(var cmd in syncable.CreateBatchSyncCommand())
+        foreach (var cmd in syncable.CreateBatchSyncCommand())
         {
             batch.BatchCommands.Add(cmd);
         }

@@ -1,5 +1,6 @@
-﻿using Model;
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
+
+using Model;
 
 namespace Processors.Processors;
 

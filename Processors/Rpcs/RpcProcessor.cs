@@ -1,5 +1,6 @@
-using Google.Protobuf;
 using System.Diagnostics.CodeAnalysis;
+
+using Google.Protobuf;
 
 namespace Processors.Rpcs;
 

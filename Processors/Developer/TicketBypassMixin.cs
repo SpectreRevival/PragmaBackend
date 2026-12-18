@@ -1,8 +1,10 @@
 #if DO_TICKET_BYPASS
-using Model.Persistence;
-using Serilog;
 using System.Buffers.Binary;
 using System.Text.RegularExpressions;
+
+using Model.Persistence;
+
+using Serilog;
 
 namespace Processors.Processors;
 

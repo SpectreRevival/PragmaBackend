@@ -1,6 +1,7 @@
-﻿using Json.Patch;
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
+
+using Json.Patch;
 
 namespace Tests;
 

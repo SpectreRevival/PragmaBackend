@@ -1,6 +1,8 @@
-﻿using Model.Persistence;
+﻿using System.Diagnostics.CodeAnalysis;
+
+using Model.Persistence;
+
 using Npgsql;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Model;
 

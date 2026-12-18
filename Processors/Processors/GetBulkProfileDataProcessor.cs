@@ -1,8 +1,12 @@
-﻿using Model.Persistence;
+﻿using System.Diagnostics.CodeAnalysis;
+
+using Model.Persistence;
+
 using Npgsql;
+
 using Packets;
+
 using Serilog;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Processors.Processors;
 

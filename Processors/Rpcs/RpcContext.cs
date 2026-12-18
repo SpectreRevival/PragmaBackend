@@ -1,7 +1,10 @@
-using Google.Protobuf;
-using Model.Persistence;
-using Npgsql;
 using System.Text.Json.Nodes;
+
+using Google.Protobuf;
+
+using Model.Persistence;
+
+using Npgsql;
 
 namespace Processors.Rpcs;
 

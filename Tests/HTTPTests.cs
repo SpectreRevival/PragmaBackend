@@ -1,7 +1,8 @@
-﻿using Serilog;
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text;
 using System.Text.Json;
+
+using Serilog;
 
 namespace Tests;
 

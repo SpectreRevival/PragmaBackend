@@ -1,7 +1,9 @@
-﻿using Model;
+﻿using System.Diagnostics.CodeAnalysis;
+
+using Model;
 using Model.Persistence;
+
 using Packets;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Processors.Processors;
 
@@ -25,12 +27,14 @@ public class GetMatchHistoryByTeamId : WebsocketPacketProcessor, IWebsocketPacke
                 DateTimeOffset.FromUnixTimeMilliseconds(long.Parse(req.StartDate)),
                 DateTimeOffset.FromUnixTimeMilliseconds(long.Parse(req.EndDate))))
                 .Select(mData => mData.ToPacket()));
-        } catch (Exception ex) {
+        }
+        catch (Exception ex)
+        {
             var req = Packet.GetPayloadAsMessage<MatchHistoryByTeamPlayerIdsRequest>();
             var cmd = PostgresDatabase.LoadCommandFromFile("match_history_teamid_from_players.sql");
             cmd.Parameters.AddWithValue("player_ids", req.TeamPlayerIds);
             using var reader = await cmd.ExecuteReaderAsync();
-            if(!await reader.ReadAsync())
+            if (!await reader.ReadAsync())
             {
                 throw new InvalidDataException("team id not found for request with player ids of team");
             }

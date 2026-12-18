@@ -1,11 +1,15 @@
-﻿using Model;
-using Model.Persistence;
-using Npgsql;
-using Packets;
-using Serilog;
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+
+using Model;
+using Model.Persistence;
+
+using Npgsql;
+
+using Packets;
+
+using Serilog;
 
 namespace Processors.Processors;
 

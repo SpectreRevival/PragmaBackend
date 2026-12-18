@@ -1,6 +1,7 @@
-using Serilog;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
+
+using Serilog;
 
 namespace Processors.Processors;
 

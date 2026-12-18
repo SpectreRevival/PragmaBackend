@@ -6,7 +6,7 @@ public static class EnumerableExtensions
     {
         if (source == null) throw new ArgumentNullException(nameof(source));
         if (action == null) throw new ArgumentNullException(nameof(action));
-        foreach(T item in source)
+        foreach (T item in source)
         {
             action(item);
         }
