@@ -40,7 +40,12 @@ public class GetInventoryV2Processor : WebsocketPacketProcessor, IWebsocketPacke
         {
             res.Instanced.Add(item.ToPacket());
         }
-        foreach (SponsorUnlockTrackerItem item in await SponsorUnlockTrackerItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId))
+        IReadOnlyList<SponsorUnlockTrackerItem> sponsors = [.. await SponsorUnlockTrackerItem.RetrieveWhere(connection, ownedByPlayer, ConnectionHandler.PlayerId)];
+        if (Hooks.ServerHooks.Inventory is Hooks.IInventoryHooks hooks)
+        {
+            sponsors = hooks.Sponsors(sponsors, ConnectionHandler);
+        }
+        foreach (SponsorUnlockTrackerItem item in sponsors)
         {
             res.Instanced.Add(item.ToPacket());
         }

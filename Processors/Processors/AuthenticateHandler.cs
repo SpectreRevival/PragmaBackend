@@ -109,6 +109,13 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
             authSource = "SteamAuthWhitelist";
         }
 
+        string? refusal = Hooks.ServerHooks.Authentication?.RefuseReason(steamId64, Request.Connection.RemoteIpAddress);
+        if (refusal is not null)
+        {
+            Log.Warning("Refused Steam login. steamId64={SteamId64} ip={Ip} reason={Reason}", steamId64, Request.Connection.RemoteIpAddress, refusal);
+            return Results.BadRequest(refusal);
+        }
+
         // the jwt carries displayName, so the steam persona name has to be resolved and persisted before we build it.
         // resolved before the connection is opened, so that it is not held during the call to steam.
         string? personaName = null;

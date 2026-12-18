@@ -10,6 +10,9 @@ public class SpectreWebsocketMessage
     private readonly WebsocketNotification[] _postSendNotifications;
     private readonly Func<Task>[] _postResponseActions;
 
+    /// <summary>Set for a service error: the client gets an error with this code instead of a response.</summary>
+    public int? ServiceErrorCode { get; private init; }
+
     private SpectreWebsocketMessage(string data, WebsocketNotification[] postSendNotifications, Func<Task>[] postResponseActions)
     {
         _data = data;
@@ -37,6 +40,12 @@ public class SpectreWebsocketMessage
     public static SpectreWebsocketMessage From(JsonObject json, WebsocketNotification[]? postSendNotifications = null, Func<Task>[]? postResponseActions = null)
     {
         return new SpectreWebsocketMessage(json.ToJsonString(), postSendNotifications ?? [], postResponseActions ?? []);
+    }
+
+    /// <summary>Answers the request with a service error carrying the game's platform error code.</summary>
+    public static SpectreWebsocketMessage ServiceError(int platformErrorCode)
+    {
+        return new SpectreWebsocketMessage("{}", [], []) { ServiceErrorCode = platformErrorCode };
     }
 
     public static SpectreWebsocketMessage Empty()
