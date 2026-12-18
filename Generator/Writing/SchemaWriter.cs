@@ -94,13 +94,27 @@ public static class SchemaWriter
 
     private static void AddAttributes(string path, string composite, IReadOnlyList<ModelMessage> messages, List<string> conditions)
     {
-        foreach (ModelField attribute in messages.First(m => m.Name == composite).Fields.Where(f => !f.IsOptional))
+        foreach (ModelField attribute in messages.First(m => m.Name == composite).Fields)
         {
             string attributePath = $"{path}.{attribute.Column}";
-            conditions.Add($"{attributePath} IS NOT NULL");
-            if (attribute.Kind == ValueKind.Message && !attribute.IsRepeated)
+            bool isComposite = attribute.Kind == ValueKind.Message && !attribute.IsRepeated;
+            if (!attribute.IsOptional)
             {
-                AddAttributes(attributePath, attribute.TypeName!, messages, conditions);
+                conditions.Add($"{attributePath} IS NOT NULL");
+                if (isComposite)
+                {
+                    AddAttributes(attributePath, attribute.TypeName!, messages, conditions);
+                }
+            }
+            else if (isComposite)
+            {
+                // an optional composite may be missing, but if it is there it has to be complete
+                List<string> inner = [];
+                AddAttributes(attributePath, attribute.TypeName!, messages, inner);
+                if (inner.Count > 0)
+                {
+                    conditions.Add($"({attributePath} IS NULL OR ({string.Join(" AND ", inner)}))");
+                }
             }
         }
     }
