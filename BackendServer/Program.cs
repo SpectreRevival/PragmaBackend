@@ -67,6 +67,9 @@ backendApp.Map("{*path}", async (HttpContext context, string? path) =>
     return await handler.HandleAsync(context);
 });
 
+// parties outlive a restart: make them consistent, and give their members time to connect again
+await Processors.Party.PartyStartup.RunAsync();
+
 HTTPPacketHandler.InstantiateSingletons();
 WebsocketPacketProcessor.InstantiateSingletons();
 StaticHTTPResponder.InstantiateResponders();

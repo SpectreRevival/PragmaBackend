@@ -16,8 +16,6 @@ namespace Processors;
 
 public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
 {
-    // how long a player who lost every connection keeps their party, in case they come back
-    private static readonly TimeSpan DisconnectGracePeriod = TimeSpan.FromSeconds(60);
     // a client this far behind isn't reading; it is disconnected rather than held in memory
     private const int MaxQueuedMessages = 1024;
 
@@ -262,12 +260,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
             if (wasLastConnection)
             {
                 await RegisterOfflineAsync();
-                Guid playerId = PlayerId;
-                SessionManager.AfterGracePeriod(playerId, DisconnectGracePeriod, async () =>
-                {
-                    Log.Information("PARTYDIAG: evicting disconnected player {PlayerId} from parties", playerId);
-                    await global::Processors.Party.PartyService.LeaveCurrentParty(playerId);
-                });
+                global::Processors.Party.PartyService.LeaveAfterGracePeriod(PlayerId);
             }
             TraceDisconnect();
         }

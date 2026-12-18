@@ -1,6 +1,7 @@
 using Model.Persistence;
 using Npgsql;
 using Packets;
+using Processors.Sessions;
 using Serilog;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
@@ -43,6 +44,19 @@ public static class PartyService
             throw new InvalidDataException($"No party found for id {partyId}");
         }
         return party;
+    }
+
+    /// <summary>How long a player who lost every connection keeps their party, in case they come back.</summary>
+    public static readonly TimeSpan DisconnectGracePeriod = TimeSpan.FromSeconds(60);
+
+    /// <summary>Takes the player out of their party unless they connect again within the grace period.</summary>
+    public static void LeaveAfterGracePeriod(Guid playerId)
+    {
+        SessionManager.AfterGracePeriod(playerId, DisconnectGracePeriod, async () =>
+        {
+            Log.Information("PARTYDIAG: evicting disconnected player {PlayerId} from parties", playerId);
+            await LeaveCurrentParty(playerId);
+        });
     }
 
     /// <summary>The party the player is in, if any.</summary>
