@@ -18,6 +18,8 @@ public class DatabaseSyncTest()
             .Where(t => t.IsClass && !t.IsAbstract)
             .Where(t => t.GetInterfaces()
             .Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == interfaceType))
+            // memberships and invitations need their party to exist (foreign key); PartyMembershipTests and NotificationRoutingTests cover them
+            .Where(t => t != typeof(PlayerParty) && t != typeof(PartyInvite))
             .ToList();
         foreach (Type implementingType in implementingTypes)
         {
@@ -91,8 +93,18 @@ public class DatabaseSyncTest()
             Type? elementType = t.GetElementType();
             if (elementType == typeof(PartyMember))
             {
+                // a party needs a leader
                 Array members = Array.CreateInstance(typeof(PartyMember), 1);
-                members.SetValue(new PartyMember(Guid.NewGuid(), (bool)CreateArgument(typeof(bool)), true, (string)CreateArgument(typeof(string)), (bool)CreateArgument(typeof(bool)), (long)CreateArgument(typeof(long))), 0);
+                members.SetValue(new PartyMember
+                {
+                    PlayerId = Guid.NewGuid(),
+                    IsReady = (bool)CreateArgument(typeof(bool)),
+                    IsLeader = true,
+                    PreferredTeam = PartyTeam.Team1,
+                    RankedModeUnlocked = (bool)CreateArgument(typeof(bool)),
+                    PartyMemberVersion = (long)CreateArgument(typeof(long)),
+                    Region = (string)CreateArgument(typeof(string))
+                }, 0);
                 return members;
             }
             Array arr = Array.CreateInstance(elementType, 3);

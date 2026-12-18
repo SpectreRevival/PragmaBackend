@@ -40,14 +40,14 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         return ret;
     }
 
-    private static async Task<Packets.InstancedItem> ConvertIndividualProg(IndividualTrackedProgression prog)
+    private static async Task<Packets.InstancedItem> ConvertIndividualProg(NpgsqlConnection connection, IndividualTrackedProgression prog)
     {
         Packets.InstancedItem ret = new()
         {
             InstanceId = prog.PlayerId.ToString(),
             CatalogId = "MtnManualItem:ProgressionTracker"
         };
-        ret.Ext.TrackedProgression = await prog.AssemblePacketIndividualProgression();
+        ret.Ext.TrackedProgression = await prog.AssemblePacketIndividualProgression(connection);
         return ret;
     }
 
@@ -62,6 +62,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         UpdateItemsRequest req = Packet.GetPayloadAsMessage<UpdateItemsRequest>();
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         UpdateItemsResponse res = new();
         InventorySegment segment = new();
         InventoryDelta delta = new();
@@ -71,18 +72,15 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         {
             if (instancedItemUpdate.Ext.ProgressionTrackerUpdate != null)
             {
-                IndividualTrackedProgression prog = await IndividualTrackedProgression.RetrieveFromDatabase(ConnectionHandler.PlayerId);
-                Packets.InstancedItem init = await ConvertIndividualProg(prog);
+                IndividualTrackedProgression prog = (await IndividualTrackedProgression.Retrieve(connection, ConnectionHandler.PlayerId))!;
+                Packets.InstancedItem init = await ConvertIndividualProg(connection, prog);
                 InstancedDelta itemDelta = new()
                 {
                     Initial = init
                 };
                 Guid endorsement = Guid.Parse(instancedItemUpdate.Ext.ProgressionTrackerUpdate.NewActiveEndorsement);
-                await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
-                {
-                    prog = await IndividualTrackedProgression.Modify(connection, prog.PlayerId, p => p.ActiveEndorsement = endorsement);
-                }
-                Packets.InstancedItem final = await ConvertIndividualProg(prog);
+                prog = await IndividualTrackedProgression.Modify(connection, prog.PlayerId, p => p.ActiveEndorsement = endorsement);
+                Packets.InstancedItem final = await ConvertIndividualProg(connection, prog);
                 segment.Instanced.Add(final);
                 itemDelta.CatalogId = "MtnManualItem:ProgressionTracker";
                 itemDelta.Operation = "UPDATED";
@@ -91,16 +89,13 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             }
             else if (instancedItemUpdate.Ext.SetViewed)
             {
-                CustomizedInstancedItem? item = await CustomizedInstancedItem.RetrieveFromDatabase(Guid.Parse(instancedItemUpdate.InstanceId));
+                CustomizedInstancedItem? item = await CustomizedInstancedItem.Retrieve(connection, Guid.Parse(instancedItemUpdate.InstanceId));
                 EnsureOwned(item, instancedItemUpdate.InstanceId, ConnectionHandler);
                 InstancedDelta itemDelta = new()
                 {
                     Initial = ConvertCustomizedInstanced(item)
                 };
-                await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
-                {
-                    item = await CustomizedInstancedItem.Modify(connection, item.InstanceId, i => i.Viewed = true);
-                }
+                item = await CustomizedInstancedItem.Modify(connection, item.InstanceId, i => i.Viewed = true);
                 Packets.InstancedItem final = ConvertCustomizedInstanced(item);
                 segment.Instanced.Add(final);
                 itemDelta.CatalogId = item.CatalogId;
@@ -111,7 +106,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         }
         foreach (StackedItemUpdate? stackableItemUpdate in req.StackableItemsUpdates)
         {
-            Model.StackableItem? item = await Model.StackableItem.RetrieveFromDatabase(Guid.Parse(stackableItemUpdate.InstanceId));
+            Model.StackableItem? item = await Model.StackableItem.Retrieve(connection, Guid.Parse(stackableItemUpdate.InstanceId));
             EnsureOwned(item, stackableItemUpdate.InstanceId, ConnectionHandler);
             Packets.StackableItem init = item.ToPacket();
             StackableDelta itemDelta = new()
@@ -119,10 +114,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
                 Initial = init
             };
             long amount = long.Parse(stackableItemUpdate.NewAmount);
-            await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
-            {
-                item = await Model.StackableItem.Modify(connection, item.InstanceId, i => i.Amount = amount);
-            }
+            item = await Model.StackableItem.Modify(connection, item.InstanceId, i => i.Amount = amount);
             Packets.StackableItem final = item.ToPacket();
             segment.Stackables.Add(final);
             itemDelta.CatalogId = item.CatalogId;
@@ -131,10 +123,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             delta.Stackables.Add(itemDelta);
         }
         // added in the database, so two updates at once both count
-        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
-        {
-            await Model.ProfileData.Increment(connection, ConnectionHandler.PlayerId, inventoryVersion: 1);
-        }
+        await Model.ProfileData.Increment(connection, ConnectionHandler.PlayerId, inventoryVersion: 1);
         // TODO: Send InventoryUpdated notification
         return SpectreWebsocketMessage.From(res);
     }

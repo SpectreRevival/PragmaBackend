@@ -23,9 +23,23 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
         return stored != null;
     }
 
-    public static async Task<TRow?> Retrieve(NpgsqlConnection connection, TKey key)
+    public static Task<TRow?> Retrieve(NpgsqlConnection connection, TKey key)
     {
-        await using NpgsqlCommand command = new(Table.SelectSql, connection);
+        return Retrieve(connection, key, Table.SelectSql);
+    }
+
+    /// <summary>
+    /// Loads the row and locks it until the transaction ends: anyone else locking or changing it waits until then.
+    /// Only inside a transaction.
+    /// </summary>
+    public static Task<TRow?> RetrieveForUpdate(NpgsqlConnection connection, TKey key)
+    {
+        return Retrieve(connection, key, Table.SelectSql + " FOR UPDATE");
+    }
+
+    private static async Task<TRow?> Retrieve(NpgsqlConnection connection, TKey key, string sql)
+    {
+        await using NpgsqlCommand command = new(sql, connection);
         Table.AddKey(command.Parameters, key);
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
         if (!await reader.ReadAsync())
@@ -163,6 +177,14 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
                 await Task.Delay(Random.Shared.Next(attempt * 5));
             }
         }
+    }
+
+    /// <summary>Deletes the row with this key. Returns false if there was none.</summary>
+    public static async Task<bool> Delete(NpgsqlConnection connection, TKey key)
+    {
+        await using NpgsqlCommand command = new($"DELETE FROM {Table.Name} WHERE {Table.KeyCondition(1)}", connection);
+        Table.AddKey(command.Parameters, key);
+        return await command.ExecuteNonQueryAsync() > 0;
     }
 
     /// <summary>Saves through a connection of its own: updates the row if it was loaded, and upserts it otherwise.</summary>

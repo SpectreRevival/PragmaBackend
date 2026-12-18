@@ -76,7 +76,6 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
             }
         }
         NpgsqlDataSourceBuilder builder = new(ConnStr.ConnectionString);
-        builder.MapComposite<PartyMember>("partymember");
         foreach (GeneratedSchema schema in generatedSchemas)
         {
             schema.RegisterTypes(builder);
@@ -94,9 +93,36 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
         return inst;
     }
 
+    private static readonly AsyncLocal<string?> ConnectionOwner = new();
+
+    /// <summary>
+    /// From here on, in this call and everything it awaits, opening another connection throws. The code has one of its
+    /// own, such as an RPC's context.Database(): a second one would not see its uncommitted changes, could wait forever
+    /// on rows it locked, and takes two connections from the pool per request.
+    /// </summary>
+    public static void UseOnlyTheConnectionOf(string owner)
+    {
+        ConnectionOwner.Value = owner;
+    }
+
+    /// <summary>Opens the one connection that code limited by UseOnlyTheConnectionOf may use.</summary>
+    public static ValueTask<NpgsqlConnection> OpenOwnConnectionAsync()
+    {
+        return Get().GetRaw().OpenConnectionAsync();
+    }
+
+    private static NpgsqlDataSource Source()
+    {
+        if (ConnectionOwner.Value is string owner)
+        {
+            throw new InvalidOperationException($"{owner} has a connection of its own (context.Database()); use it instead of opening another");
+        }
+        return Get().GetRaw();
+    }
+
     public static NpgsqlBatch CreateBatch()
     {
-        return Get().GetRaw().CreateBatch();
+        return Source().CreateBatch();
     }
 
     /// <param name="generatedSchemas">Tables and types of generated classes from other projects, such as tests.</param>
@@ -134,12 +160,12 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
 
     public static ValueTask<NpgsqlConnection> OpenConnectionAsync()
     {
-        return Get().GetRaw().OpenConnectionAsync();
+        return Source().OpenConnectionAsync();
     }
 
     public static NpgsqlCommand LoadCommandFromFile(string relPath)
     {
-        return Get().GetRaw().CreateCommand(LoadCommandAsString(relPath));
+        return Source().CreateCommand(LoadCommandAsString(relPath));
     }
 
     public static NpgsqlBatchCommand LoadBatchCommandFromFile(string relPath)
@@ -184,7 +210,7 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
 
     public static NpgsqlCommand CreateCommand(string cmd)
     {
-        return Get().GetRaw().CreateCommand(cmd);
+        return Source().CreateCommand(cmd);
     }
 
     public async ValueTask DisposeAsync()

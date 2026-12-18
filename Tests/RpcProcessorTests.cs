@@ -64,4 +64,19 @@ public class RpcProcessorTests
         Assert.AreEqual("PartyRpc.PartyDetailsV1Notification", result.Notifications[0].Notification.GetRpcType().ToString());
         StringAssert.Contains(result.Notifications[1].Notification.GetData(), "to someone else");
     }
+
+    [TestMethod]
+    public async Task OnlyTheContextConnectionCanBeOpenedInsideARequest()
+    {
+        async Task InsideARequest()
+        {
+            Model.Persistence.PostgresDatabase.UseOnlyTheConnectionOf("TestProcessor");
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () => await Model.Persistence.PostgresDatabase.OpenConnectionAsync());
+            await using Npgsql.NpgsqlConnection own = await Model.Persistence.PostgresDatabase.OpenOwnConnectionAsync();
+        }
+
+        await InsideARequest();
+        // the limit ends with the call that set it
+        await using Npgsql.NpgsqlConnection afterwards = await Model.Persistence.PostgresDatabase.OpenConnectionAsync();
+    }
 }
