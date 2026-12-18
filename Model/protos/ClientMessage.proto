@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// A message in the inbox of a player. The packet has the times twice, as text and as unix milliseconds, and the item
+// attachment as a message with an instance id that is always empty: these are written in ClientMessage.Packet.cs.
+message ClientMessage {
+  option (table) = "client_messages";
+  option (index) = {name: "idx_client_messages_campaign_id", columns: ["campaign_id"]};
+
+  Uuid message_id = 1 [(db).key = true];
+  Uuid player_id = 2 [(packet).name = "messageData.playerId"];
+  string message_type = 3 [(packet).name = "messageData.messageType"];
+  repeated ClientMessageSender senders = 4 [(packet).name = "messageData.sentBy"];
+  string campaign_id = 5 [(packet).name = "messageData.campaignId"];
+  string message_title = 6 [(packet).name = "messageData.messageTitle"];
+  string message_body = 7 [(packet).name = "messageData.messageBody"];
+  optional string item_attachment_catalog_id = 8 [(packet).custom = "messageData.instancedItemGrantAttachment"];
+  google.protobuf.Timestamp sent_time = 9 [(packet).custom = "messageData.sentDate", (packet).custom = "messageData.sentTimestamp"];
+  google.protobuf.Timestamp read_time = 10 [(packet).custom = "messageData.readDate", (packet).custom = "messageData.readTimestamp"];
+  google.protobuf.Timestamp expiration_time = 11 [(packet).custom = "messageData.expirationDate", (packet).custom = "messageData.expirationTimestamp"];
+}
+
+message ClientMessageSender {
+  option (composite) = "clientmessagesender";
+  option (packet_message) = "MessageSender";
+
+  string sender_type = 1 [(packet).name = "type"];
+  string sender = 2 [(packet).name = "value"];
+}

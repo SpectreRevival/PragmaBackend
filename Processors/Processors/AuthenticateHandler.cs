@@ -19,11 +19,12 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
     private static readonly HttpClient SteamHttpClient = new() { Timeout = TimeSpan.FromSeconds(5) };
     private static readonly RSA PragmaSigningKey = RSA.Create(2048);
     private static readonly object PragmaSigningKeyLock = new();
-    private static readonly ClientMessage cyberlordKnifeMessageDefault = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "staticdata", "CyberlordMessage.json"))).Deserialize<ClientMessage>(new JsonSerializerOptions()
+    private static readonly string cyberlordKnifeMessageJson = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "staticdata", "CyberlordMessage.json"));
+    private static readonly JsonSerializerOptions cyberlordKnifeMessageOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         Converters = { new UnixDateTimeOffsetConverter() }
-    });
+    };
 
     [SetsRequiredMembers]
     public AuthenticateHandler(HttpMethod method, string route) : base(method, route)
@@ -463,7 +464,10 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
         playerProfile.PostSprayItemId = OwnedItemId(itemIds, "SpectreSprayItemDef:SprayID_Default_01");
         playerProfile.BannerItemId = OwnedItemId(itemIds, "SpectreBannerItemDef:BannerID_Default");
         playerProfile.AddSyncToBatch(batch);
-        ClientMessage cyberlordKnifeMessage = cyberlordKnifeMessageDefault with { PlayerId = playerId, MessageId = Guid.NewGuid() };
+        // read again for every player, since a row is a class and not shared
+        ClientMessage cyberlordKnifeMessage = JsonSerializer.Deserialize<ClientMessage>(cyberlordKnifeMessageJson, cyberlordKnifeMessageOptions)!;
+        cyberlordKnifeMessage.PlayerId = playerId;
+        cyberlordKnifeMessage.MessageId = Guid.NewGuid();
         cyberlordKnifeMessage.AddSyncToBatch(batch);
         await batch.ExecuteNonQueryAsync();
     }

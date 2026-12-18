@@ -79,7 +79,6 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
         builder.MapComposite<DisplayName>("displayname");
         builder.MapEnum<PlayerBasicPresence>("playerbasicpresence");
         builder.MapComposite<PartyMember>("partymember");
-        builder.MapComposite<ClientMessageSender>("clientmessagesender");
         foreach (GeneratedSchema schema in generatedSchemas)
         {
             schema.RegisterTypes(builder);
