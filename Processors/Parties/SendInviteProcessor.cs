@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using Processors.Sessions;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 public class SendInviteProcessor : WebsocketPacketProcessor, IWebsocketPacketProcessorSingleton
 {

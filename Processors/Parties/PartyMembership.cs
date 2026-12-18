@@ -4,7 +4,7 @@ using Packets;
 using Processors.Sessions;
 using Serilog;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 /// <summary>
 /// Who is in which party. A player is in one party at most: the party's members and player_party say the same, and

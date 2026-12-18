@@ -1,7 +1,7 @@
 using Model.Persistence;
 using Npgsql;
 using Packets;
-using Processors.Party;
+using Processors.Parties;
 
 namespace Tests;
 

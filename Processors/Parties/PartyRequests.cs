@@ -3,7 +3,7 @@ using Packets;
 using Serilog;
 using System.Text.Json.Nodes;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 /// <summary>Reading the fields of a party request, which the game does not always send with the same name.</summary>
 public static class PartyRequests

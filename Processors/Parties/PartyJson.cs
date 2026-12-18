@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Processors.Sessions;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 /// <summary>What is sent about a party: the JSON of a party, the messages that carry it and the notifications to the other members.</summary>
 public static class PartyJson

@@ -3,7 +3,7 @@ using Packets;
 using Processors.Hooks;
 using Processors.Sessions;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 /// <summary>Sending the players of a party to a game. Code outside this repository can change how, with IMatchmakingHooks.</summary>
 public static class PartyMatchmaking

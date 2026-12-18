@@ -3,7 +3,7 @@ using Npgsql;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 /// <summary>Invitations to a party, and the codes to join one.</summary>
 public static class PartyInvites

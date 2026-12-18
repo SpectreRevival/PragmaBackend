@@ -2,7 +2,7 @@ using Packets;
 using Serilog;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 public class CreatePartyProcessor : WebsocketPacketProcessor, IWebsocketPacketProcessorSingleton
 {

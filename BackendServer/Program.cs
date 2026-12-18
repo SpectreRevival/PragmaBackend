@@ -68,12 +68,12 @@ backendApp.Map("{*path}", async (HttpContext context, string? path) =>
 });
 
 // parties outlive a restart: make them consistent now, and give their members time to connect again once they can
-await Processors.Party.PartyStartup.RepairAsync();
+await Processors.Parties.PartyStartup.RepairAsync();
 backendApp.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
 {
     try
     {
-        await Processors.Party.PartyStartup.StartGracePeriodsAsync();
+        await Processors.Parties.PartyStartup.StartGracePeriodsAsync();
     }
     catch (Exception ex)
     {

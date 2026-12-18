@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 public class JoinWithPartyIdProcessor : WebsocketPacketProcessor, IWebsocketPacketProcessorSingleton
 {

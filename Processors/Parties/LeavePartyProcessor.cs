@@ -1,7 +1,7 @@
 using Serilog;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 public class LeavePartyProcessor : WebsocketPacketProcessor, IWebsocketPacketProcessorSingleton
 {

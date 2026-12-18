@@ -2,7 +2,7 @@ using Model.Persistence;
 using Npgsql;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 public class JoinWithInviteCodeProcessor : WebsocketPacketProcessor, IWebsocketPacketProcessorSingleton
 {

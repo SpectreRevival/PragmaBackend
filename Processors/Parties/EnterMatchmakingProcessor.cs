@@ -1,7 +1,7 @@
 using Packets;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 public class EnterMatchmakingProcessor : WebsocketPacketProcessor, IWebsocketPacketProcessorSingleton
 {

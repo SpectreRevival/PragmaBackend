@@ -2,7 +2,7 @@ using Model.Persistence;
 using Npgsql;
 using Serilog;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 /// <summary>
 /// Where parties are stored, and how a party is changed: in a transaction that loads it with a row lock, so another

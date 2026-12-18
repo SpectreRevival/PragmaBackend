@@ -2,7 +2,7 @@ using Model.Persistence;
 using Npgsql;
 using Serilog;
 
-namespace Processors.Party;
+namespace Processors.Parties;
 
 /// <summary>
 /// Parties outlive a restart, but the connections of their members don't. When the server starts, every member gets
