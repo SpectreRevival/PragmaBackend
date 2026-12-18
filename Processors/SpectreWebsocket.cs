@@ -29,7 +29,9 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
     private sealed record Outgoing(string Body, SpectreRpcType? NotificationType = null, string? Payload = null);
     private readonly Channel<Outgoing> outbox = Channel.CreateBounded<Outgoing>(
         new BoundedChannelOptions(MaxQueuedMessages) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
-    private readonly ConcurrentDictionary<string, bool> handledServices = new();
+
+    /// <summary>GAME or SOCIAL: the game opens a connection for each, with a token for each.</summary>
+    public string BackendType { get; }
 
     partial void InitTracing();
     partial void TraceConnect();
@@ -62,6 +64,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
             ?? new Hooks.SessionIdentity(PlayerIdFromToken(jwt), false);
         IsPartnerSession = identity.IsPartnerSession;
         PlayerId = identity.PlayerId;
+        BackendType = jwt.Claims.FirstOrDefault(c => c.Type == "backendType")?.Value ?? "GAME";
         if (!IsPartnerSession)
         {
             SessionManager.Register(this);
@@ -90,9 +93,10 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
         return IsPartnerSession || PlayerId == playerId;
     }
 
-    public bool Handles(string service)
+    public void CloseReplaced()
     {
-        return handledServices.ContainsKey(service);
+        // the receive loop ends with it, and the cleanup knows this connection was replaced
+        Socket.Abort();
     }
 
     public bool TrySendNotification(SpectreRpcType type, string payload)
@@ -194,8 +198,11 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
                     }
 
                     TraceRequestReceived(wsReq.RpcType.ToString(), wsReq.RequestId);
-                    // notifications of this service go to this connection from now on
-                    handledServices.TryAdd(SessionManager.ServiceOf(wsReq.RpcType), true);
+                    // notifications of this service go to this kind of connection from now on, for every player
+                    if (!IsPartnerSession)
+                    {
+                        SessionManager.LearnService(wsReq.RpcType, BackendType);
+                    }
                     WebsocketPacketProcessor? processor = WebsocketPacketProcessor.GetProcessorForRequestType(wsReq.RpcType);
                     if (processor is null)
                     {

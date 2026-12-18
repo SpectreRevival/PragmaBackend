@@ -9,27 +9,44 @@ public interface ISessionConnection
     Guid PlayerId { get; }
     Guid ConnectionId { get; }
 
-    /// <summary>Whether this connection has sent requests of the service, such as PartyRpc.</summary>
-    bool Handles(string service);
+    /// <summary>The backend the connection is for, GAME or SOCIAL, as its token says.</summary>
+    string BackendType { get; }
 
     /// <summary>Queues the notification without waiting. False if the connection is closed or too far behind.</summary>
     bool TrySendNotification(SpectreRpcType type, string payload);
+
+    /// <summary>Closes the connection, because the player opened a newer one for the same backend.</summary>
+    void CloseReplaced();
 }
 
 /// <summary>
-/// The connections of every player, and where their notifications go. A player has up to two: the game opens one
-/// for the GAME backend and one for SOCIAL, and each service lives on one of them. A connection remembers the services
-/// it sent requests for, and a notification goes to the connections that handle its service, or to all of them while
-/// none does yet.
+/// The connections of every player, and where their notifications go. The game opens one connection for the GAME
+/// backend and one for SOCIAL, and a player has one of each at most: a newer one replaces and closes the older. Each
+/// service lives on one backend, which is learned from the connections its requests arrive on, from any player. A
+/// notification goes to the player's connection for the backend of its service, or to all of them while that is not
+/// known yet.
 /// </summary>
 public static class SessionManager
 {
-    private static readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, ISessionConnection>> ConnectionsByPlayer = new();
+    private static readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, ISessionConnection>> ConnectionsByPlayer = new();
+    private static readonly ConcurrentDictionary<string, string> BackendOfService = new();
     private static readonly ConcurrentDictionary<Guid, CancellationTokenSource> PendingDisconnects = new();
 
     public static void Register(ISessionConnection connection)
     {
-        ConnectionsByPlayer.GetOrAdd(connection.PlayerId, _ => new ConcurrentDictionary<Guid, ISessionConnection>())[connection.ConnectionId] = connection;
+        ConcurrentDictionary<string, ISessionConnection> connections = ConnectionsByPlayer.GetOrAdd(connection.PlayerId, _ => new ConcurrentDictionary<string, ISessionConnection>());
+        ISessionConnection? replaced = null;
+        connections.AddOrUpdate(connection.BackendType, connection, (_, previous) =>
+        {
+            replaced = previous;
+            return connection;
+        });
+        // a connection the server hasn't noticed is gone would otherwise keep getting what is meant for the new one
+        if (replaced is not null && replaced != connection)
+        {
+            Log.Information("Player {PlayerId} opened a new {Backend} connection; closing the old one", connection.PlayerId, connection.BackendType);
+            replaced.CloseReplaced();
+        }
         // back before the grace period ran out
         if (PendingDisconnects.TryRemove(connection.PlayerId, out CancellationTokenSource? pending))
         {
@@ -37,21 +54,27 @@ public static class SessionManager
         }
     }
 
-    /// <summary>Returns true if that was the player's last connection.</summary>
+    /// <summary>Returns true if that was the player's last connection. A connection that was replaced changes nothing.</summary>
     public static bool Unregister(ISessionConnection connection)
     {
-        if (!ConnectionsByPlayer.TryGetValue(connection.PlayerId, out ConcurrentDictionary<Guid, ISessionConnection>? connections))
+        if (!ConnectionsByPlayer.TryGetValue(connection.PlayerId, out ConcurrentDictionary<string, ISessionConnection>? connections)
+            || !connections.TryRemove(new KeyValuePair<string, ISessionConnection>(connection.BackendType, connection)))
         {
             return false;
         }
-        connections.TryRemove(new KeyValuePair<Guid, ISessionConnection>(connection.ConnectionId, connection));
         return connections.IsEmpty
-            && ConnectionsByPlayer.TryRemove(new KeyValuePair<Guid, ConcurrentDictionary<Guid, ISessionConnection>>(connection.PlayerId, connections));
+            && ConnectionsByPlayer.TryRemove(new KeyValuePair<Guid, ConcurrentDictionary<string, ISessionConnection>>(connection.PlayerId, connections));
     }
 
     public static bool IsConnected(Guid playerId)
     {
-        return ConnectionsByPlayer.TryGetValue(playerId, out ConcurrentDictionary<Guid, ISessionConnection>? connections) && !connections.IsEmpty;
+        return ConnectionsByPlayer.TryGetValue(playerId, out ConcurrentDictionary<string, ISessionConnection>? connections) && !connections.IsEmpty;
+    }
+
+    /// <summary>Called for every request: its service lives on the backend of the connection it came on.</summary>
+    public static void LearnService(SpectreRpcType requestType, string backendType)
+    {
+        BackendOfService[ServiceOf(requestType)] = backendType;
     }
 
     /// <summary>
@@ -95,22 +118,28 @@ public static class SessionManager
     }
 
     /// <summary>
-    /// Queues the notification for the player's connections that handle its service. Returns at once, without waiting
+    /// Queues the notification for the player's connection of the backend of its service. Returns at once, without waiting
     /// for the player to receive it; false if the player has no connection that took it.
     /// </summary>
     public static Task<bool> SendToPlayerAsync(Guid playerId, SpectreRpcType type, string payload)
     {
-        if (!ConnectionsByPlayer.TryGetValue(playerId, out ConcurrentDictionary<Guid, ISessionConnection>? connections))
+        if (!ConnectionsByPlayer.TryGetValue(playerId, out ConcurrentDictionary<string, ISessionConnection>? connections))
         {
             return Task.FromResult(false);
         }
-        string service = ServiceOf(type);
-        List<ISessionConnection> all = [.. connections.Values];
-        List<ISessionConnection> handling = [.. all.Where(c => c.Handles(service))];
-        bool delivered = false;
-        foreach (ISessionConnection connection in handling.Count > 0 ? handling : all)
+        IEnumerable<ISessionConnection> targets;
+        if (BackendOfService.TryGetValue(ServiceOf(type), out string? backend))
         {
-            delivered |= connection.TrySendNotification(type, payload);
+            targets = connections.TryGetValue(backend, out ISessionConnection? connection) ? [connection] : [];
+        }
+        else
+        {
+            targets = [.. connections.Values];
+        }
+        bool delivered = false;
+        foreach (ISessionConnection target in targets)
+        {
+            delivered |= target.TrySendNotification(type, payload);
         }
         return Task.FromResult(delivered);
     }

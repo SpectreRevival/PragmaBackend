@@ -4,7 +4,7 @@ namespace Tests;
 
 /// <summary>
 /// The game opens two sockets per player, one for GAME and one for SOCIAL. A notification has to arrive once, on the
-/// socket of its service, the one that sent that service's requests.
+/// socket of the backend its service lives on, and a newer socket of the same backend replaces the older.
 /// </summary>
 [TestClass]
 public class NotificationRoutingTests
@@ -17,7 +17,7 @@ public class NotificationRoutingTests
     {
         await using TestPlayer leader = await TestPlayer.ConnectAsync(LeaderSteamId);
         await using TestPlayer memberGame = await TestPlayer.ConnectAsync(MemberSteamId);
-        await using TestPlayer memberSocial = await TestPlayer.ConnectAsync(MemberSteamId);
+        await using TestPlayer memberSocial = await TestPlayer.ConnectAsync(MemberSteamId, social: true);
         Assert.AreEqual(memberGame.PlayerId, memberSocial.PlayerId, "two sockets of one player");
 
         await memberSocial.SendAsync("FriendRpc.GetFriendListAndRegisterOnlineV1Request", new JsonObject());
@@ -42,5 +42,16 @@ public class NotificationRoutingTests
             await memberGame.SendAsync("PartyRpc.LeaveV1Request", new JsonObject());
             await leader.SendAsync("PartyRpc.LeaveV1Request", new JsonObject());
         }
+    }
+
+    [TestMethod]
+    public async Task ASecondGameSocketReplacesTheFirst()
+    {
+        await using TestPlayer stale = await TestPlayer.ConnectAsync(LeaderSteamId);
+        await stale.SendAsync("PlayerSessionRpc.HeartbeatV1Request", new JsonObject());
+        await using TestPlayer fresh = await TestPlayer.ConnectAsync(LeaderSteamId);
+
+        await fresh.SendAsync("PlayerSessionRpc.HeartbeatV1Request", new JsonObject());
+        await Assert.ThrowsAsync<System.Net.WebSockets.WebSocketException>(async () => await stale.SendAsync("PlayerSessionRpc.HeartbeatV1Request", new JsonObject()));
     }
 }
