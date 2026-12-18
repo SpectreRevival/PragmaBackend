@@ -80,7 +80,7 @@ public static class TableWriter
             code.Line($"/// <summary>A new row with the values from defaults/{message.DefaultsFile}.</summary>");
             using (code.Block($"public static {message.Name} CreateDefault({key} key)"))
             {
-                code.Line($"{message.Name} row = Defaults.Read<{message.Name}>(\"{message.DefaultsFile}\");");
+                code.Line($"{message.Name} row = Defaults.Read<{message.Name}>(\"{message.DefaultsFile}\", {string.Join(", ", keys.Select(k => $"\"{k.Name}\""))});");
                 foreach (ModelField field in keys)
                 {
                     code.Line($"row.{field.Name} = {(keys.Count == 1 ? "key" : "key." + field.Name)};");

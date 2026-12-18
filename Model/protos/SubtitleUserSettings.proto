@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+message SubtitleUserSettings {
+  option (table) = "subtitle_settings";
+  option (defaults_file) = "SubtitleUserSettings.json";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  int32 font_size = 2;
+  double background_opacity = 3;
+  string speaker_qualifier_display = 4;
+  bool post_player_subtitles = 5 [(packet).name = "bPostPlayerSubtitles"];
+  bool post_player_subtitles_to_chat = 6 [(packet).name = "bPostPlayerSubtitlesToChat"];
+  int32 names_to_show_mask = 7;
+  int64 version = 8 [(db).column = "subtitle_settings_version"];
+}
