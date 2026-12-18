@@ -38,12 +38,6 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         return ret;
     }
 
-    private static async Task<Packets.BattlepassData> ConvertAndCreateBpTrackerItem(Guid playerId)
-    {
-        Model.BattlepassData bpData = await Model.BattlepassData.RetrieveFromDatabase(playerId);
-        return bpData.ToPacketWithSeason();
-    }
-
     private static async Task<Packets.InstancedItem> ConvertIndividualProg(IndividualTrackedProgression prog)
     {
         Packets.InstancedItem ret = new()
@@ -51,25 +45,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             InstanceId = prog.PlayerId.ToString(),
             CatalogId = "MtnManualItem:ProgressionTracker"
         };
-        Packets.TrackedProgression itemProg = new()
-        {
-            ActiveEndorsement = prog.ActiveEndorsement.ToString()
-        };
-        foreach (Guid daily in prog.ActiveDailyQuests)
-        {
-            itemProg.ActiveDailyQuests.Add(daily.ToString());
-        }
-        foreach (Guid weekly in prog.ActiveWeeklyQuests)
-        {
-            itemProg.ActiveWeeklyQuests.Add(weekly.ToString());
-        }
-        foreach (Guid ev in prog.ActiveEventQuests)
-        {
-            itemProg.ActiveEventQuests.Add(ev.ToString());
-        }
-        itemProg.LastRolloverTimestamp = prog.LastRolloverTimestamp.ToUnixTimeMilliseconds().ToString();
-        itemProg.BpTrackerData = await ConvertAndCreateBpTrackerItem(prog.PlayerId);
-        ret.Ext.TrackedProgression = itemProg;
+        ret.Ext.TrackedProgression = await prog.AssemblePacketIndividualProgression();
         return ret;
     }
 
