@@ -55,6 +55,8 @@ backendApp.Map("{*path}", async (HttpContext context, string? path) =>
         using WebSocket ws = await context.WebSockets.AcceptWebSocketAsync();
         SpectreWebsocket spectreWS = new(context, ws);
         await spectreWS.HandleAsync();
+        // the response was the websocket; there is nothing more to answer
+        return Results.Empty;
     }
     HttpMethod method = new(context.Request.Method);
     string route = $"/{path}";
