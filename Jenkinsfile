@@ -2,6 +2,21 @@ pipeline {
     agent none
 
     stages {
+        stage("Check code style"){
+            agent { label 'linux' }
+            steps {
+                checkout scm
+                // dotnet format reads the rules from .editorconfig itself. With EnforceCodeStyleInBuild on, its verify
+                // would also fail on the compiler warnings (nullable ones) that it cannot fix.
+                withEnv(['EnforceCodeStyleInBuild=false']) {
+                    sh 'dotnet restore'
+                    // Generates the code the format check needs to resolve.
+                    sh 'dotnet build /m:1 /p:UseSharedCompilation=false /nodeReuse:false'
+                    // Fails, listing each file and line, if `dotnet format PragmaBackend.slnx` would change anything. Nothing is committed.
+                    sh 'dotnet format PragmaBackend.slnx --verify-no-changes --no-restore'
+                }
+            }
+        }
         stage("Compile backend"){
             matrix {
                 axes {
