@@ -23,14 +23,14 @@ public class GetPlayerIdentitiesByProviderAccountIdsProcessor : WebsocketPacketP
         SpectreWebsocket ConnectionHandler)
     {
         List<ProviderAccountLookup> requestedAccounts = ParseRequestedAccounts(Packet.RequestPayload);
-        Dictionary<ProviderAccountLookup, ProfileIdentity> foundProfiles =
+        Dictionary<ProviderAccountLookup, Model.ProfileData> foundProfiles =
             await QueryProfilesByProviderAccountIds(requestedAccounts);
 
         JsonArray playerIdentities = [];
         HashSet<Guid> addedPlayers = [];
         foreach (ProviderAccountLookup account in requestedAccounts)
         {
-            if (!foundProfiles.TryGetValue(account, out ProfileIdentity? profile) ||
+            if (!foundProfiles.TryGetValue(account, out Model.ProfileData? profile) ||
                 !addedPlayers.Add(profile.PlayerId))
             {
                 continue;
@@ -92,30 +92,20 @@ public class GetPlayerIdentitiesByProviderAccountIdsProcessor : WebsocketPacketP
         return requestedAccounts;
     }
 
-    private static async Task<Dictionary<ProviderAccountLookup, ProfileIdentity>> QueryProfilesByProviderAccountIds(
+    private static async Task<Dictionary<ProviderAccountLookup, Model.ProfileData>> QueryProfilesByProviderAccountIds(
         List<ProviderAccountLookup> requestedAccounts)
     {
-        Dictionary<ProviderAccountLookup, ProfileIdentity> results = [];
+        Dictionary<ProviderAccountLookup, Model.ProfileData> results = [];
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         foreach (IGrouping<string, ProviderAccountLookup> providerGroup in requestedAccounts
                      .Distinct()
                      .GroupBy(account => account.ProviderType))
         {
             string[] providerAccountIds = providerGroup.Select(account => account.ProviderAccountId).ToArray();
-            NpgsqlCommand cmd = PostgresDatabase.CreateCommand(
-                "SELECT player_id, display_name, account_id_provider, provider_account_id FROM profile_data WHERE account_id_provider = @provider_type AND provider_account_id = ANY(@provider_account_ids)");
-            cmd.Parameters.AddWithValue("provider_type", providerGroup.Key);
-            cmd.Parameters.AddWithValue("provider_account_ids", providerAccountIds);
-
-            await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            List<Model.ProfileData> profiles = await Model.ProfileData.RetrieveWhere(connection, "account_id_provider = $1 AND provider_account_id = ANY($2)", providerGroup.Key, providerAccountIds);
+            foreach (Model.ProfileData profile in profiles)
             {
-                ProfileIdentity profile = new(
-                    await reader.GetFieldValueAsync<Guid>(0),
-                    await reader.GetFieldValueAsync<DisplayName>(1),
-                    await reader.GetFieldValueAsync<string>(2),
-                    await reader.GetFieldValueAsync<string>(3));
-
-                results[new ProviderAccountLookup(profile.ProviderType, profile.ProviderAccountId)] = profile;
+                results[new ProviderAccountLookup(profile.AccountIdProvider, profile.ProviderAccountId)] = profile;
             }
         }
 
@@ -123,10 +113,4 @@ public class GetPlayerIdentitiesByProviderAccountIdsProcessor : WebsocketPacketP
     }
 
     private sealed record ProviderAccountLookup(string ProviderType, string ProviderAccountId);
-
-    private sealed record ProfileIdentity(
-        Guid PlayerId,
-        DisplayName DisplayName,
-        string ProviderType,
-        string ProviderAccountId);
 }

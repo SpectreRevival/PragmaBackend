@@ -17,23 +17,6 @@ public class FetchPlayerOutfitLoadout : WebsocketPacketProcessor, IWebsocketPack
         return new SpectreRpcType("MtnLoadoutServiceRpc.FetchPlayerOutfitLoadoutsV1Request");
     }
 
-    private static Packets.OutfitData OutfitDataFromModel(Model.OutfitData model)
-    {
-        Packets.OutfitData ret = new();
-        foreach (Model.ActiveAlterationData alt in model.AlterationData)
-        {
-            Packets.ActiveAlterationData packetAlt = new()
-            {
-                AlterationId = alt.AlterationId,
-                ChannelId = alt.ChannelId
-            };
-            ret.AlterationData.Add(packetAlt);
-        }
-        ret.ItemInstanceId = model.ItemInstanceId.ToString();
-        ret.ItemCatalogId = model.ItemCatalogId;
-        return ret;
-    }
-
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
         FetchLoadoutsRequest req = Packet.GetPayloadAsMessage<FetchLoadoutsRequest>();
@@ -45,16 +28,9 @@ public class FetchPlayerOutfitLoadout : WebsocketPacketProcessor, IWebsocketPack
         {
             Guid loadoutId = reader.GetGuid(0);
             Model.OutfitLoadout curLoadout = await Model.OutfitLoadout.RetrieveFromDatabase(loadoutId);
-            Packets.OutfitLoadout packetLoadout = new()
-            {
-                LoadoutId = loadoutId.ToString(),
-                PlayerId = ConnectionHandler.PlayerId.ToString(),
-                FaceAccessoryData = OutfitDataFromModel(curLoadout.FaceAccessory),
-                FaceStyleData = OutfitDataFromModel(curLoadout.FaceStyle),
-                HeadData = OutfitDataFromModel(curLoadout.Head),
-                HairData = OutfitDataFromModel(curLoadout.Hair),
-                OutfitData = OutfitDataFromModel(curLoadout.Outfit)
-            };
+            Packets.OutfitLoadout packetLoadout = curLoadout.ToPacket();
+            // the player who asked, even when the loadouts are someone else's
+            packetLoadout.PlayerId = ConnectionHandler.PlayerId.ToString();
             responseData.Loadouts.Add(packetLoadout);
         }
         responseData.Message.Add($"Loadouts: {responseData.Loadouts.Count}");

@@ -1,6 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.35.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.81.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.9" />
     <PackageReference Include="Npgsql" Version="10.0.3" />
     <PackageReference Include="Serilog" Version="4.3.1" />
@@ -12,10 +17,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-	<ItemGroup>
-		<ProjectReference Include="..\Packets\Packets.csproj"></ProjectReference>
-	</ItemGroup>
-
 	<PropertyGroup>
 		<RpcNamesFile>..\BackendServer\resources\rpctypes.json</RpcNamesFile>
 	</PropertyGroup>
@@ -23,7 +24,12 @@
 
 	<ItemGroup>
 		<ModelProto Include="protos\**\*.proto" />
-		<PacketProto Include="..\Packets\*.proto" />
+		<PacketProto Include="api\*.proto" />
+	</ItemGroup>
+
+	<!-- The API of the game, as it is sent. It must not change, so these files are only ever added to. -->
+	<ItemGroup>
+		<Protobuf Include="api\*.proto" ProtoRoot="api" GrpcServices="None" AdditionalArgs="--csharp_opt=base_namespace=Packets" />
 	</ItemGroup>
 
 	<ItemGroup>

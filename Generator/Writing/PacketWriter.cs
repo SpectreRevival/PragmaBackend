@@ -8,15 +8,29 @@ namespace Generator.Writing;
 /// <summary>Writes ToPacket and FromPacket.</summary>
 public static class PacketWriter
 {
+    /// <summary>A table whose key is not in its packet: reading the packet takes the key as a parameter.</summary>
+    public static bool TakesKey(ModelMessage message)
+    {
+        return message.Table != null && message.Keys.All(key => key.PacketPath == null);
+    }
+
     public static void Write(CodeWriter code, ModelMessage message, PacketMapping mapping)
     {
+        foreach (ModelField field in mapping.CustomFields)
+        {
+            code.Line();
+            code.Line($"// {field.ProtoName} is sent as {string.Join(" and ", field.CustomPacketFields)}. Write these two in another file.");
+            code.Line($"private static partial void {field.Name}ToPacket({ClassWriter.TypeOf(field)} value, {mapping.Packet.ClassName} packet);");
+            code.Line($"private static partial {ClassWriter.TypeOf(field)} {field.Name}FromPacket({mapping.Packet.ClassName} packet);");
+        }
         code.Line();
         using (code.Block($"public {mapping.Packet.ClassName} ToPacket()"))
         {
             WriteToPacket(code, mapping);
         }
         code.Line();
-        using (code.Block($"public static {message.Name} FromPacket({mapping.Packet.ClassName} packet)"))
+        string keyParameter = TakesKey(message) ? $", {TableWriter.KeyTypeOf(message)} key" : "";
+        using (code.Block($"public static {message.Name} FromPacket({mapping.Packet.ClassName} packet{keyParameter})"))
         {
             WriteFromPacket(code, message, mapping);
         }
@@ -41,11 +55,12 @@ public static class PacketWriter
             }
             else if (field.IsRepeated)
             {
-                code.Line($"{target}.AddRange({ConvertAll(field.Name, mapped.Conversion.ToPacket)});");
+                string list = field.IsNullable ? $"({field.Name} ?? [])" : field.Name;
+                code.Line($"{target}.AddRange({ConvertAll(list, mapped.Conversion.ToPacket)});");
             }
             else if (field.IsOptional)
             {
-                string value = Names.ToCamelCase(field.Column) + "Value";
+                string value = Names.ToCamelCase(field.ProtoName) + "Value";
                 using (code.Block($"if ({field.Name} is {{ }} {value})"))
                 {
                     code.Line($"{target} = {Convert(value, mapped.Conversion.ToPacket)};");
@@ -55,6 +70,10 @@ public static class PacketWriter
             {
                 code.Line($"{target} = {Convert(field.Name, mapped.Conversion.ToPacket)};");
             }
+        }
+        foreach (ModelField field in mapping.CustomFields)
+        {
+            code.Line($"{field.Name}ToPacket({field.Name}, packet);");
         }
         foreach (MappedConstant constant in mapping.Constants)
         {
@@ -75,10 +94,17 @@ public static class PacketWriter
             {
                 code.Line($"{mapped.Field.Name} = {ReadValue(mapped)},");
             }
-            // fields that are not in the packet still need a value, the caller has to fill them in
-            foreach (ModelField field in message.Fields.Where(f => f.PacketPath == null && !f.IsOptional))
+            foreach (ModelField field in mapping.CustomFields)
             {
-                code.Line($"{field.Name} = {EmptyValue(field)},");
+                code.Line($"{field.Name} = {field.Name}FromPacket(packet),");
+            }
+            bool takesKey = TakesKey(message);
+            bool singleKey = message.Keys.Count() == 1;
+            // fields that are not in the packet still need a value: the key from the parameter, otherwise empty
+            foreach (ModelField field in message.Fields.Where(f => f.PacketPath == null && f.CustomPacketFields.Count == 0 && !f.IsOptional))
+            {
+                string value = takesKey && field.IsKey ? singleKey ? "key" : $"key.{field.Name}" : EmptyValue(field);
+                code.Line($"{field.Name} = {value},");
             }
         }
     }
@@ -107,7 +133,7 @@ public static class PacketWriter
 
     private static string EmptyValue(ModelField field)
     {
-        return field.IsRepeated ? "[]" : field.IsMap ? "new()" : field.Kind switch
+        return field.IsNullable ? "null" : field.IsRepeated ? "[]" : field.IsMap ? "new()" : field.Kind switch
         {
             ValueKind.Text => "\"\"",
             ValueKind.Message => "null!",

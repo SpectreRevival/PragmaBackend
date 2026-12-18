@@ -655,7 +655,7 @@ public abstract partial class PartyRpcProcessorBase : WebsocketPacketProcessor
         }
 
         packet.ItemCatalogId = model.CatalogId;
-        foreach (Model.AlterationChannel channel in model.AlterationChannels)
+        foreach (Model.AlterationChannel channel in model.AlterationChannels ?? [])
         {
             foreach (string alterationId in channel.Alterations)
             {
@@ -675,7 +675,8 @@ public abstract partial class PartyRpcProcessorBase : WebsocketPacketProcessor
         List<InstancedItem> items = [];
         // one query per member; the previous per-item lookups made every lobby update crawl
         // once real parties with full inventories showed up
-        foreach (Model.CustomizedInstancedItem item in await Model.CustomizedInstancedItem.RetrieveAllForPlayer(playerId))
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        foreach (Model.CustomizedInstancedItem item in await Model.CustomizedInstancedItem.RetrieveWhere(connection, "owning_player_id = $1 AND alteration_channels IS NOT NULL", playerId))
         {
             InstancedItem packet = new()
             {
@@ -689,7 +690,7 @@ public abstract partial class PartyRpcProcessorBase : WebsocketPacketProcessor
                 }
             };
 
-            foreach (Model.AlterationChannel channel in item.AlterationChannels)
+            foreach (Model.AlterationChannel channel in item.AlterationChannels ?? [])
             {
                 AlterationChannel packetChannel = new()
                 {

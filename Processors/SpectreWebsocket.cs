@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Model.Persistence;
+using Npgsql;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Serilog;
 using System.Collections.Concurrent;
@@ -311,11 +313,12 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession
     {
         try
         {
-            Model.PlayerPresence presence = await Model.PlayerPresence.RetrieveFromDatabase(PlayerId)
-                ?? Model.PlayerPresence.CreateDefault(PlayerId);
-            presence.BasicStatus = Model.PlayerBasicPresence.Offline;
-            presence.LastUpdatedTime = DateTimeOffset.UtcNow;
-            await presence.SyncToDatabase();
+            await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+            Model.PlayerPresence presence = await Model.PlayerPresence.Modify(connection, PlayerId, p =>
+            {
+                p.BasicStatus = Model.PlayerBasicPresence.Offline;
+                p.LastUpdatedTime = DateTimeOffset.UtcNow;
+            }, () => Model.PlayerPresence.CreateDefault(PlayerId));
             await FriendPresenceNotifications.SendPresenceUpdateToFriends(PlayerId, presence);
         }
         catch (Exception ex)

@@ -30,7 +30,9 @@ public sealed class ClassWriter(string classNamespace)
         }
         if (mapping != null)
         {
-            bases.Add($"IInterchangeable<{message.Name}, {mapping.Packet.ClassName}>");
+            bases.Add(PacketWriter.TakesKey(message)
+                ? $"IInterchangeableKeyed<{message.Name}, {mapping.Packet.ClassName}, {TableWriter.KeyTypeOf(message)}>"
+                : $"IInterchangeable<{message.Name}, {mapping.Packet.ClassName}>");
         }
         if (message.Table is null && message.Fields.Any(NeedsDeepCopy))
         {
@@ -46,7 +48,7 @@ public sealed class ClassWriter(string classNamespace)
             }
             else
             {
-                TableWriter.Write(code, message);
+                TableWriter.Write(code, message, mapping);
             }
             if (mapping != null)
             {
@@ -66,11 +68,11 @@ public sealed class ClassWriter(string classNamespace)
         code.Line();
         using (code.Block($"public enum {type.Name}"))
         {
-            foreach ((string name, int number) in type.Values)
+            foreach ((string name, int number, string label) in type.Values)
             {
                 if (type.DbName != null)
                 {
-                    code.Line($"[NpgsqlTypes.PgName(\"{name}\")]");
+                    code.Line($"[NpgsqlTypes.PgName(\"{label}\")]");
                 }
                 code.Line($"{name} = {number},");
             }
@@ -82,7 +84,7 @@ public sealed class ClassWriter(string classNamespace)
     public static string TypeOf(ModelField field)
     {
         string type = ElementTypeOf(field);
-        return field.IsMap ? "Dictionary<string, string>" : field.IsRepeated ? type + "[]" : field.IsOptional ? type + "?" : type;
+        return field.IsMap ? "Dictionary<string, string>" : field.IsRepeated ? type + (field.IsNullable ? "[]?" : "[]") : field.IsOptional ? type + "?" : type;
     }
 
     public static string ElementTypeOf(ModelField field)
@@ -95,6 +97,7 @@ public sealed class ClassWriter(string classNamespace)
             ValueKind.Double => "double",
             ValueKind.Text => "string",
             ValueKind.Id => "Guid",
+            ValueKind.Byte => "byte",
             ValueKind.Time => "DateTimeOffset",
             _ => field.TypeName!
         };
@@ -108,7 +111,7 @@ public sealed class ClassWriter(string classNamespace)
             {
                 code.Line($"[NpgsqlTypes.PgName(\"{field.Column}\")]");
             }
-            string required = field.IsOptional ? "" : "required ";
+            string required = field.IsOptional || field.IsNullable ? "" : "required ";
             string setter = message.Table is null ? "init" : "set";
             code.Line($"public {required}{TypeOf(field)} {field.Name} {{ get; {setter}; }}");
         }

@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "protos/Color.proto";
+
+message CrosshairConfig {
+  option (table) = "crosshair_config";
+  option (defaults_file) = "CrosshairConfig.json";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  int32 color_index = 2;
+  bool advanced_crosshair_settings = 3 [(packet).name = "bAdvancedCrosshairSettings"];
+  RGBAColor custom_color = 4;
+  bool fire_accuracy_fade = 5 [(packet).name = "bFireAccuracyFade"];
+  bool follow_recoil = 6 [(packet).name = "bFollowRecoil"];
+  bool show_outlines = 7 [(packet).name = "bShowOutlines"];
+  double outline_thickness = 8;
+  double outline_opacity = 9;
+  bool show_center_dot = 10 [(packet).name = "bShowCenterDot"];
+  bool use_ads_settings = 11 [(packet).name = "bUseADSSettings"];
+  CrosshairDot center_dot = 12 [(packet).name = "centerDotConfig"];
+  CrosshairDot center_dot_ads = 13 [(packet).name = "centerDotConfigADS"];
+  CrosshairDot sniper_dot = 14 [(packet).name = "sniperDotConfig"];
+  PipConfig inner_pip = 15 [(packet).name = "pipConfigs.Inner"];
+  PipConfig outer_pip = 16 [(packet).name = "pipConfigs.Outer"];
+  int64 version = 17 [(db).column = "crosshair_config_version"];
+}
+
+message CrosshairDot {
+  option (composite) = "crosshairdot";
+  double thickness = 1;
+  double opacity = 2;
+  int32 color_index = 3;
+  RGBAColor custom_color = 4;
+  bool outline_enabled = 5 [(packet).name = "bOutlineEnabled"];
+  RGBAColor custom_outline_color = 6;
+  double outline_opacity = 7;
+  double outline_thickness = 8;
+}
+
+message PipConfig {
+  option (composite) = "pipconfig";
+  double thickness = 1;
+  double length = 2 [(db).column = "piplen"];
+  double opacity = 3;
+  double offset = 4 [(db).column = "pip_offset"];
+  bool move_accuracy_offset = 5 [(packet).name = "bMoveAccuracyOffset"];
+  bool fire_accuracy_offset = 6 [(packet).name = "bFireAccuracyOffset"];
+}

@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// The quests of a player, and the player's endorsement, are sent in the ProgressionTracker item, and the quests of
+// the team in the TeamProgressionTracker item. The packet is the same for both. The battlepass of the individual
+// progression is added by AssemblePacketIndividualProgression in TrackedProgression.Items.cs.
+
+message IndividualTrackedProgression {
+  option (table) = "individual_tracked_progression";
+  option (packet_message) = "TrackedProgression";
+  option (defaults_file) = "IndividualTrackedProgression.json";
+  option (packet_unused) = "teamId";
+  option (packet_unused) = "bpTrackerData";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  repeated Uuid active_daily_quests = 2;
+  repeated Uuid active_weekly_quests = 3;
+  repeated Uuid active_event_quests = 4;
+  Uuid active_endorsement = 5;
+  google.protobuf.Timestamp last_rollover_timestamp = 6 [(db).column = "last_rollover"];
+}
+
+message TeamTrackedProgression {
+  option (table) = "team_tracked_progression";
+  option (packet_message) = "TrackedProgression";
+  option (defaults_file) = "TeamTrackedProgression.json";
+  option (packet_unused) = "activeEndorsement";
+  option (packet_unused) = "bpTrackerData";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  Uuid team_id = 2;
+  repeated Uuid active_daily_quests = 3;
+  repeated Uuid active_weekly_quests = 4;
+  repeated Uuid active_event_quests = 5;
+  google.protobuf.Timestamp last_rollover_timestamp = 6 [(db).column = "last_rollover"];
+}

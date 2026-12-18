@@ -41,6 +41,33 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
         return row;
     }
 
+    /// <summary>
+    /// The rows that match a condition, such as RetrieveWhere(connection, "owning_player_id = $1", playerId). The
+    /// values are passed as parameters, so never put them into the condition itself.
+    /// </summary>
+    public static async Task<List<TRow>> RetrieveWhere(NpgsqlConnection connection, string condition, params object[] values)
+    {
+        string select = Table.SelectSql[..Table.SelectSql.IndexOf(" WHERE ", StringComparison.Ordinal)];
+        await using NpgsqlCommand command = new($"{select} WHERE {condition}", connection);
+        foreach (object value in values)
+        {
+            command.Parameters.Add(new NpgsqlParameter { Value = value });
+        }
+        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+        List<TRow> rows = [];
+        while (await reader.ReadAsync())
+        {
+            TRow row = Table.Create();
+            for (int i = 0; i < Table.Columns.Count; i++)
+            {
+                await Table.Columns[i].Read(row, reader, i);
+            }
+            row.Remember();
+            rows.Add(row);
+        }
+        return rows;
+    }
+
     /// <summary>Opens a connection for one read. Inside a request, prefer the overload that takes the connection.</summary>
     public static async Task<TRow?> Retrieve(TKey key)
     {
@@ -80,7 +107,7 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
         {
             throw new InvalidOperationException($"the key of a {typeof(TRow).Name} cannot be changed");
         }
-        List<Column<TRow>> changed = [.. Table.Values.Where(column => !column.Same(This, stored))];
+        List<Column<TRow>> changed = [.. Table.Values.Where(column => !column.IsSetByDatabase && !column.Same(This, stored))];
         if (changed.Count == 0)
         {
             return;
@@ -108,18 +135,29 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
     }
 
     /// <summary>Loads the row, applies the change and saves it, starting over if someone else changed the same columns.</summary>
-    public static async Task<TRow> Modify(NpgsqlConnection connection, TKey key, Action<TRow> change)
+    public static Task<TRow> Modify(NpgsqlConnection connection, TKey key, Action<TRow> change)
+    {
+        return Modify(connection, key, change, null);
+    }
+
+    /// <summary>
+    /// Like Modify, but a row that does not exist yet is created with createIfMissing, changed, and inserted. If someone
+    /// else inserts it first, the change is applied to theirs. Not inside a transaction: Postgres aborts a transaction
+    /// whose insert fails, so the retry could not run.
+    /// </summary>
+    public static async Task<TRow> Modify(NpgsqlConnection connection, TKey key, Action<TRow> change, Func<TRow>? createIfMissing)
     {
         for (int attempt = 1; ; attempt++)
         {
-            TRow row = await Retrieve(connection, key) ?? throw new KeyNotFoundException($"there is no {typeof(TRow).Name} {key}");
+            TRow? stored = await Retrieve(connection, key);
+            TRow row = stored ?? createIfMissing?.Invoke() ?? throw new KeyNotFoundException($"there is no {typeof(TRow).Name} {key}");
             change(row);
             try
             {
-                await row.Update(connection);
+                await (stored is null ? row.Insert(connection) : row.Update(connection));
                 return row;
             }
-            catch (RowConflictException) when (attempt < ModifyAttempts)
+            catch (Exception conflict) when (attempt < ModifyAttempts && conflict is RowConflictException or PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
             {
                 // writers that collided would otherwise collide again
                 await Task.Delay(Random.Shared.Next(attempt * 5));

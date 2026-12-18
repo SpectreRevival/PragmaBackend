@@ -1,34 +1,49 @@
-﻿using System.Text.Json;
-using System.Text.Json.Nodes;
-
 namespace Model;
 
 public record class DefaultInventory
 {
-    private static readonly DefaultInventory defaultData = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "defaults", "Inventory.json")))
-        .Deserialize<DefaultInventory>(new JsonSerializerOptions()
-        {
-            PropertyNameCaseInsensitive = true
-        });
+    private static readonly DefaultInventory defaultData = Read();
+
     public required StackableItem[] StackableItems { get; set; }
     public required CustomizedInstancedItem[] CustomizedInstancedItems { get; set; }
     public required ProgressionTrackingItem[] ProgresionTrackingItems { get; set; }
     public required SponsorUnlockTrackerItem[] SponsorUnlockItems { get; set; }
 
+    /// <summary>The shared template. Its items have no owner and no instance id, so never change or save them.</summary>
     public static DefaultInventory Get()
     {
         return defaultData;
     }
 
-    /// <summary>Copies the default items for a new player, with fresh instance ids. The shared defaults stay untouched.</summary>
+    /// <summary>The default items for a new player, with fresh instance ids. The shared template stays untouched.</summary>
     public static DefaultInventory CreateFor(Guid playerId)
     {
-        return new DefaultInventory()
+        DefaultInventory inventory = Read();
+        foreach (StackableItem item in inventory.StackableItems)
         {
-            StackableItems = defaultData.StackableItems.Select(item => item with { InstanceId = Guid.NewGuid(), OwningPlayerId = playerId }).ToArray(),
-            CustomizedInstancedItems = defaultData.CustomizedInstancedItems.Select(item => item with { InstanceId = Guid.NewGuid(), OwningPlayerId = playerId }).ToArray(),
-            ProgresionTrackingItems = defaultData.ProgresionTrackingItems.Select(item => item with { InstanceId = Guid.NewGuid(), OwningPlayerId = playerId }).ToArray(),
-            SponsorUnlockItems = defaultData.SponsorUnlockItems.Select(item => item with { InstanceId = Guid.NewGuid(), OwningPlayerId = playerId }).ToArray()
-        };
+            item.InstanceId = Guid.NewGuid();
+            item.OwningPlayerId = playerId;
+        }
+        foreach (CustomizedInstancedItem item in inventory.CustomizedInstancedItems)
+        {
+            item.InstanceId = Guid.NewGuid();
+            item.OwningPlayerId = playerId;
+        }
+        foreach (ProgressionTrackingItem item in inventory.ProgresionTrackingItems)
+        {
+            item.InstanceId = Guid.NewGuid();
+            item.OwningPlayerId = playerId;
+        }
+        foreach (SponsorUnlockTrackerItem item in inventory.SponsorUnlockItems)
+        {
+            item.InstanceId = Guid.NewGuid();
+            item.OwningPlayerId = playerId;
+        }
+        return inventory;
+    }
+
+    private static DefaultInventory Read()
+    {
+        return Defaults.Read<DefaultInventory>("Inventory.json", "InstanceId", "OwningPlayerId");
     }
 }

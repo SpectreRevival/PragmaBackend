@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+// The packet also has the season, which is the same for everyone and not stored: ToPacketWithSeason in
+// BattlepassData.Season.cs fills it in.
+message BattlepassData {
+  option (table) = "battlepass_data";
+  option (defaults_file) = "BattlepassData.json";
+  option (packet_unused) = "seasonEntry";
+  option (packet_constant) = {name: "debugSeasonOffsetMillis", text: "0"};
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  repeated Uuid active_battle_passes = 2;
+  repeated Uuid battlepass_quests = 3 [(packet).name = "bpQuests"];
+  repeated Uuid active_battlepass_quests = 4 [(packet).name = "activeBpQuests"];
+  int32 battlepass_level = 5 [(packet).omit = true];
+}

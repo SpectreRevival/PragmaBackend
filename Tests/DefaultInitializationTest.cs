@@ -129,7 +129,7 @@ public class DefaultInitializationTest()
         if (t.IsSealed)
         {
             ConstructorInfo? ctor = t.GetConstructor(Type.EmptyTypes);
-            return ctor != null ? Activator.CreateInstance(t) : null;
+            return ctor != null ? CreateFromConstructor(t) : null;
         }
 
         return CreateFromConstructor(t);

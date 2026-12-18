@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// Whether a player is online. Friends get it as JSON, written by hand in FriendPresenceNotifications, so there is no
+// packet. A trigger sets last_updated_time on every update.
+message PlayerPresence {
+  option (table) = "player_presence";
+  option (defaults_file) = "PlayerPresence.json";
+  option (no_packet) = true;
+
+  Uuid player_id = 1 [(db).key = true];
+  PlayerBasicPresence basic_status = 2;
+  int32 advanced_presence_type = 3; // Todo make enum
+  string advanced_presence_context = 4;
+  google.protobuf.Timestamp last_updated_time = 5 [(db).last_updated = true];
+}
+
+enum PlayerBasicPresence {
+  option (db_enum) = "playerbasicpresence";
+  PLAYER_BASIC_PRESENCE_ONLINE = 0;
+  PLAYER_BASIC_PRESENCE_OFFLINE = 1;
+}

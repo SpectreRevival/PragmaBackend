@@ -8,6 +8,7 @@ namespace Generator.Reading;
 public sealed class ModelReader(Problems problems)
 {
     private const string IdType = ".spectre.Uuid";
+    private const string ByteType = ".spectre.Byte";
     private const string TimeType = ".google.protobuf.Timestamp";
 
     private readonly Dictionary<string, string> messages = [];
@@ -52,7 +53,12 @@ public sealed class ModelReader(Problems problems)
             Name = type.Name,
             Location = location,
             DbName = NullIfEmpty(type.Options?.GetExtension(OptionsExtensions.DbEnum)),
-            Values = [.. type.Value.Select(value => (Names.ToPascalCase(value.Name.StartsWith(prefix) ? value.Name[prefix.Length..] : value.Name), value.Number))]
+            Values = [.. type.Value.Select(value =>
+            {
+                string name = Names.ToPascalCase(value.Name.StartsWith(prefix) ? value.Name[prefix.Length..] : value.Name);
+                string? label = value.Options?.GetExtension(OptionsExtensions.DbValue);
+                return (name, value.Number, string.IsNullOrEmpty(label) ? name : label);
+            })]
         };
     }
 
@@ -86,6 +92,8 @@ public sealed class ModelReader(Problems problems)
             PacketConstants = [.. options.GetExtension(OptionsExtensions.PacketConstant) ?? []],
             PacketUnused = [.. options.GetExtension(OptionsExtensions.PacketUnused) ?? []],
             DefaultsFile = NullIfEmpty(options.GetExtension(OptionsExtensions.DefaultsFile)),
+            DefaultsFileIsPacket = options.GetExtension(OptionsExtensions.DefaultsFileIsPacket),
+            Indexes = [.. options.GetExtension(OptionsExtensions.Index) ?? []],
             Fields = fields
         };
     }
@@ -96,7 +104,7 @@ public sealed class ModelReader(Problems problems)
         (ValueKind Kind, string? TypeName)? type = isMap ? ReadMapType(message, field) : ReadType(field);
         if (type is null)
         {
-            problems.Add(location, $"{message.Name}.{field.Name}: {Describe(field, isMap)} is not supported. Use bool, int32, int64, double, string, Uuid, google.protobuf.Timestamp, map<string, string>, or a message or enum from these files");
+            problems.Add(location, $"{message.Name}.{field.Name}: {Describe(field, isMap)} is not supported. Use bool, int32, int64, double, string, Byte, Uuid, google.protobuf.Timestamp, map<string, string>, or a message or enum from these files");
             return null;
         }
 
@@ -105,16 +113,20 @@ public sealed class ModelReader(Problems problems)
         return new ModelField
         {
             Name = Names.ToPascalCase(field.Name),
-            Column = field.Name,
+            ProtoName = field.Name,
+            Column = NullIfEmpty(db.Column) ?? field.Name,
             Location = location,
             Kind = type.Value.Kind,
             TypeName = type.Value.TypeName,
             IsRepeated = field.Label == FieldDescriptorProto.Types.Label.Repeated && !isMap,
             IsMap = isMap,
             IsOptional = field.Proto3Optional,
+            IsNullable = db.Nullable,
             IsKey = db.Key,
             IsCounter = db.Counter,
-            PacketPath = packet.Omit ? null : NullIfEmpty(packet.Name) ?? Names.ToCamelCase(field.Name),
+            IsLastUpdated = db.LastUpdated,
+            CustomPacketFields = [.. packet.Custom],
+            PacketPath = packet.Omit || packet.Custom.Count > 0 ? null : NullIfEmpty(packet.Name) ?? Names.ToCamelCase(field.Name),
             IsLenient = packet.Lenient
         };
     }
@@ -129,6 +141,7 @@ public sealed class ModelReader(Problems problems)
             FieldType.Double => (ValueKind.Double, null),
             FieldType.String => (ValueKind.Text, null),
             FieldType.Message when field.TypeName == IdType => (ValueKind.Id, null),
+            FieldType.Message when field.TypeName == ByteType => (ValueKind.Byte, null),
             FieldType.Message when field.TypeName == TimeType => (ValueKind.Time, null),
             FieldType.Message when messages.TryGetValue(field.TypeName, out string? name) => (ValueKind.Message, name),
             FieldType.Enum when enums.TryGetValue(field.TypeName, out string? name) => (ValueKind.Enum, name),
@@ -161,6 +174,21 @@ public sealed class ModelReader(Problems problems)
         {
             problems.Add(message.Location, $"{message.Name} has defaults_file but is not a table");
         }
+        if (message.DefaultsFileIsPacket && (message.DefaultsFile == null || message.PacketName == null))
+        {
+            problems.Add(message.Location, $"{message.Name} has defaults_file_is_packet, so it needs defaults_file and a packet");
+        }
+        foreach (Generator.Options.Index index in message.Indexes)
+        {
+            if (message.Table == null || index.Name.Length == 0 || index.Columns.Count == 0)
+            {
+                problems.Add(message.Location, $"{message.Name}: an index needs a table, a name and columns");
+            }
+            foreach (string column in index.Columns.Where(c => message.Fields.All(f => f.Column != c)))
+            {
+                problems.Add(message.Location, $"{message.Name}: index {index.Name} uses column {column}, which the table does not have");
+            }
+        }
         foreach (ModelField field in message.Fields)
         {
             CheckField(message, field);
@@ -171,12 +199,12 @@ public sealed class ModelReader(Problems problems)
     {
         void Problem(string text)
         {
-            problems.Add(field.Location, $"{message.Name}.{field.Column}: {text}");
+            problems.Add(field.Location, $"{message.Name}.{field.ProtoName}: {text}");
         }
 
-        if (field.Column != field.Column.ToLowerInvariant())
+        if (field.ProtoName != field.ProtoName.ToLowerInvariant() || field.Column != field.Column.ToLowerInvariant())
         {
-            Problem("write field names in snake_case");
+            Problem("write field and column names in snake_case");
         }
         if (message.Table == null && (field.IsKey || field.IsCounter))
         {
@@ -185,6 +213,14 @@ public sealed class ModelReader(Problems problems)
         if (field.IsKey && (field.IsRepeated || field.IsMap || field.IsOptional))
         {
             Problem("a key has to be a single required value");
+        }
+        if (field.IsNullable && !field.IsRepeated)
+        {
+            Problem("nullable is for lists; for a single value use optional");
+        }
+        if (field.IsLastUpdated && (message.Table == null || field.Kind != ValueKind.Time || field.IsRepeated || field.IsKey))
+        {
+            Problem("last_updated is for a single timestamp column of a table");
         }
         if (field.IsCounter && (field.IsKey || field.IsRepeated || field.IsMap || field.IsOptional || field.Kind is not (ValueKind.Int32 or ValueKind.Int64 or ValueKind.Double)))
         {

@@ -1,5 +1,7 @@
+using Google.Protobuf;
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Model;
 
@@ -7,16 +9,42 @@ namespace Model;
 public static class Defaults
 {
     private static readonly ConcurrentDictionary<string, string> Files = new();
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        Converters = { new UnixDateTimeOffsetConverter() }
-    };
+    private static readonly ConcurrentDictionary<string, JsonSerializerOptions> OptionsByKeys = new();
 
-    /// <summary>A new object on every call, so changing it never changes the next one.</summary>
-    public static T Read<T>(string file)
+    /// <summary>
+    /// A new object on every call, so changing it never changes the next one. Every property has to be in the file,
+    /// except the keys, which the caller sets.
+    /// </summary>
+    public static T Read<T>(string file, params string[] keys)
     {
         string json = Files.GetOrAdd(file, name => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "defaults", name)));
-        return JsonSerializer.Deserialize<T>(json, Options) ?? throw new InvalidDataException($"defaults/{file} is empty");
+        JsonSerializerOptions options = OptionsByKeys.GetOrAdd(string.Join(',', keys), _ => new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            Converters = { new UnixDateTimeOffsetConverter() },
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver
+            {
+                Modifiers =
+                {
+                    type =>
+                    {
+                        foreach (JsonPropertyInfo property in type.Properties.Where(p => keys.Contains(p.Name, StringComparer.OrdinalIgnoreCase)))
+                        {
+                            property.IsRequired = false;
+                        }
+                    }
+                }
+            }
+        });
+        return JsonSerializer.Deserialize<T>(json, options) ?? throw new InvalidDataException($"defaults/{file} is empty");
+    }
+
+    // without WithIgnoreUnknownFields, so a misspelled name in the file is an error instead of a default
+    private static readonly JsonParser PacketParser = new(JsonParser.Settings.Default);
+
+    /// <summary>Reads a defaults file that is written like the packet, with the packet's field names.</summary>
+    public static T ReadPacket<T>(string file) where T : IMessage<T>, new()
+    {
+        return PacketParser.Parse<T>(Files.GetOrAdd(file, name => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "defaults", name))));
     }
 }

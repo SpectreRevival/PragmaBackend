@@ -7,6 +7,10 @@ import "google/protobuf/descriptor.proto";
 
 option csharp_namespace = "Generator.Options";
 
+// Field type for numbers from 0 to 255. It becomes a byte, and is stored in the uint8 domain.
+message Byte {
+}
+
 // Field type for ids. It becomes a Guid, and text in packets.
 // For times use google.protobuf.Timestamp. It becomes a DateTimeOffset, and unix milliseconds in packets.
 message Uuid {
@@ -20,6 +24,9 @@ message Packet {
   bool omit = 2;
   // Empty or unreadable text is accepted and becomes the empty value. Without it, reading the packet fails.
   bool lenient = 3;
+  // The field is converted by hand, to and from these packet fields. The generated class declares
+  // <Field>ToPacket and <Field>FromPacket, and the build fails until they are written in another file.
+  repeated string custom = 4;
 }
 
 message Db {
@@ -27,6 +34,13 @@ message Db {
   bool key = 1;
   // A number that several writers add to. Generates a parameter in Increment, which adds in the database.
   bool counter = 2;
+  // Name of the column, or of the attribute in a composite, if it is not the name of the field.
+  string column = 3;
+  // A timestamp the database sets to the current time on every update, with a trigger. Update never writes it or
+  // checks it for conflicts, so its value in a loaded row may be older than in the database.
+  bool last_updated = 4;
+  // For a list: the column may be null. proto3 has no optional list, so this says it instead.
+  bool nullable = 5;
 }
 
 // A packet field that always has the same value and is not stored.
@@ -37,6 +51,13 @@ message PacketConstant {
     double number = 3;
     bool flag = 4;
   }
+}
+
+// An index on a table. The name is kept as given, so existing indexes are recognised.
+message Index {
+  string name = 1;
+  repeated string columns = 2;
+  bool unique = 3;
 }
 
 extend google.protobuf.FieldOptions {
@@ -58,9 +79,17 @@ extend google.protobuf.MessageOptions {
   repeated string packet_unused = 50005;
   // File in Model/defaults with the values of a new row. Generates CreateDefault.
   string defaults_file = 50006;
+  // The defaults file is written like the packet, with packet field names, instead of like our class.
+  bool defaults_file_is_packet = 50007;
+  repeated Index index = 50008;
 }
 
 extend google.protobuf.EnumOptions {
   // Name of the enum type in the database.
   string db_enum = 50000;
+}
+
+extend google.protobuf.EnumValueOptions {
+  // The label in the database, if it is not the C# name of the value, such as "MATCH" for a value called Match.
+  string db_value = 50000;
 }

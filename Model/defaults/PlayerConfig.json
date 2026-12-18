@@ -75,7 +75,7 @@
   "bSubtitles": false,
   "verboseVoLevel": "Default",
   "bIsBloodFXEnabled": true,
-  "overrideKeymaps": [],
+  "overrideKeymaps": { "overrides": [] },
   "voiceChatInputAudioDevice": "",
   "voiceChatOutputAudioDevice": "",
   "bVoiceChatTeamEnabled": true,

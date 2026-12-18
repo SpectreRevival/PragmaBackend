@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "protos/Color.proto";
+
+message ColorVisionConfig {
+  option (table) = "color_vision_config";
+  option (defaults_file) = "ColorVisionConfig.json";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  string color_vision_type = 2;
+  int32 severity = 3;
+  bool correct_deficiency = 4 [(packet).name = "bCorrectDeficiency"];
+  bool show_correct_deficiency = 5 [(packet).name = "bShowCorrectDeficiency"];
+  bool use_comfort_swap_effect = 6 [(packet).name = "bComfortSwapEffect", (db).column = "comfort_swap_effect"];
+  bool use_custom_outline_color = 7 [(packet).name = "bCustomOutlineColor", (db).column = "custom_outline_color"];
+  RGBAColor outline_color = 8;
+  RGBAColor outline_color_lower = 9;
+  double outline_thickness_scale = 10;
+  double outline_brightness_scale = 11;
+  int64 version = 12 [(db).column = "color_vision_config_version"];
+}

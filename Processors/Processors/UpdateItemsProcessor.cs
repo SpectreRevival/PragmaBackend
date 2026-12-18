@@ -1,4 +1,6 @@
 ﻿using Model;
+using Model.Persistence;
+using Npgsql;
 using Packets;
 using System.Diagnostics.CodeAnalysis;
 
@@ -38,27 +40,6 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
         return ret;
     }
 
-    private static async Task<Packets.BattlepassData> ConvertAndCreateBpTrackerItem(Guid playerId)
-    {
-        Model.BattlepassData bpData = await Model.BattlepassData.RetrieveFromDatabase(playerId);
-        Packets.BattlepassData packet = new();
-        foreach (Guid activePass in bpData.ActiveBattlePasses)
-        {
-            packet.ActiveBattlePasses.Add(activePass.ToString());
-        }
-        foreach (Guid quest in bpData.BattlepassQuests)
-        {
-            packet.BpQuests.Add(quest.ToString());
-        }
-        foreach (Guid activeQuest in bpData.ActiveBattlepassQuests)
-        {
-            packet.ActiveBpQuests.Add(activeQuest.ToString());
-        }
-        packet.DebugSeasonOffsetMillis = "0";
-        packet.SeasonEntry = Model.SeasonEntry.GetActive().ToPacket();
-        return packet;
-    }
-
     private static async Task<Packets.InstancedItem> ConvertIndividualProg(IndividualTrackedProgression prog)
     {
         Packets.InstancedItem ret = new()
@@ -66,29 +47,11 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             InstanceId = prog.PlayerId.ToString(),
             CatalogId = "MtnManualItem:ProgressionTracker"
         };
-        Packets.TrackedProgression itemProg = new()
-        {
-            ActiveEndorsement = prog.ActiveEndorsement.ToString()
-        };
-        foreach (Guid daily in prog.ActiveDailyQuests)
-        {
-            itemProg.ActiveDailyQuests.Add(daily.ToString());
-        }
-        foreach (Guid weekly in prog.ActiveWeeklyQuests)
-        {
-            itemProg.ActiveWeeklyQuests.Add(weekly.ToString());
-        }
-        foreach (Guid ev in prog.ActiveEventQuests)
-        {
-            itemProg.ActiveEventQuests.Add(ev.ToString());
-        }
-        itemProg.LastRolloverTimestamp = prog.LastRolloverTimestamp.ToUnixTimeMilliseconds().ToString();
-        itemProg.BpTrackerData = await ConvertAndCreateBpTrackerItem(prog.PlayerId);
-        ret.Ext.TrackedProgression = itemProg;
+        ret.Ext.TrackedProgression = await prog.AssemblePacketIndividualProgression();
         return ret;
     }
 
-    private static void EnsureOwned([NotNull] Item? item, string instanceId, SpectreWebsocket connection)
+    private static void EnsureOwned([NotNull] IOwnedItem? item, string instanceId, SpectreWebsocket connection)
     {
         if (item is null || !connection.MayActFor(item.OwningPlayerId))
         {
@@ -114,8 +77,11 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
                 {
                     Initial = init
                 };
-                prog.ActiveEndorsement = Guid.Parse(instancedItemUpdate.Ext.ProgressionTrackerUpdate.NewActiveEndorsement);
-                await prog.SyncToDatabase();
+                Guid endorsement = Guid.Parse(instancedItemUpdate.Ext.ProgressionTrackerUpdate.NewActiveEndorsement);
+                await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+                {
+                    prog = await IndividualTrackedProgression.Modify(connection, prog.PlayerId, p => p.ActiveEndorsement = endorsement);
+                }
                 Packets.InstancedItem final = await ConvertIndividualProg(prog);
                 segment.Instanced.Add(final);
                 itemDelta.CatalogId = "MtnManualItem:ProgressionTracker";
@@ -131,8 +97,10 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
                 {
                     Initial = ConvertCustomizedInstanced(item)
                 };
-                item.Viewed = true;
-                await item.SyncToDatabase();
+                await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+                {
+                    item = await CustomizedInstancedItem.Modify(connection, item.InstanceId, i => i.Viewed = true);
+                }
                 Packets.InstancedItem final = ConvertCustomizedInstanced(item);
                 segment.Instanced.Add(final);
                 itemDelta.CatalogId = item.CatalogId;
@@ -150,8 +118,11 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             {
                 Initial = init
             };
-            item.Amount = long.Parse(stackableItemUpdate.NewAmount);
-            await item.SyncToDatabase();
+            long amount = long.Parse(stackableItemUpdate.NewAmount);
+            await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+            {
+                item = await Model.StackableItem.Modify(connection, item.InstanceId, i => i.Amount = amount);
+            }
             Packets.StackableItem final = item.ToPacket();
             segment.Stackables.Add(final);
             itemDelta.CatalogId = item.CatalogId;
@@ -159,9 +130,11 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             itemDelta.Operation = "UPDATED";
             delta.Stackables.Add(itemDelta);
         }
-        Model.ProfileData? profileData = await Model.ProfileData.RetrieveFromDatabase(ConnectionHandler.PlayerId);
-        profileData.InventoryVersion++;
-        await profileData.SyncToDatabase();
+        // added in the database, so two updates at once both count
+        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+        {
+            await Model.ProfileData.Increment(connection, ConnectionHandler.PlayerId, inventoryVersion: 1);
+        }
         // TODO: Send InventoryUpdated notification
         return SpectreWebsocketMessage.From(res);
     }

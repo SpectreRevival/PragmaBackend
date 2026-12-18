@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+// The statistics of the first version of the game, which are sent to the game with the legacy player data. A player
+// has one row for each type. The type is not in the packet: the packet of the player has one stats message for each.
+message LegacyStatsData {
+  option (table) = "legacy_stats";
+  option (defaults_file) = "LegacyStatsData.json";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  LegacyStatsType stats_type = 2 [(db).key = true, (packet).omit = true];
+  int64 kill_count = 3;
+  int64 death_count = 4;
+  int64 ace_count = 5;
+  int64 duality_kill_count = 6;
+  int64 first_kill_count = 7;
+  int64 first_death_count = 8;
+  double kast = 9;
+  double duality_rating = 10;
+  int64 impact_count = 11;
+  int64 total_matches_played_count = 12 [(db).column = "total_matches_played"];
+  int64 fan_count = 13;
+  int64 win_count = 14;
+  int64 total_rounds_played_count = 15 [(db).column = "total_rounds_played"];
+  int64 headshots_count = 16;
+  int64 total_damaging_shots_count = 17;
+  int64 total_damage_count = 18 [(db).column = "total_damage"];
+  repeated string top_sponsors = 19 [(packet).name = "sponsors"];
+  repeated string top_weapons = 20 [(packet).name = "weapons"];
+}
+
+enum LegacyStatsType {
+  option (db_enum) = "legacystatstype";
+  LEGACY_STATS_TYPE_CASUAL = 0;
+  LEGACY_STATS_TYPE_RANKED = 1;
+  LEGACY_STATS_TYPE_TEAM = 2;
+}

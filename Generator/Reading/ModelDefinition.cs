@@ -10,6 +10,7 @@ public enum ValueKind
     Double,
     Text,
     Id,
+    Byte,
     Time,
     Message,
     Enum
@@ -28,6 +29,8 @@ public sealed record ModelMessage
     public required IReadOnlyList<PacketConstant> PacketConstants { get; init; }
     public required IReadOnlyList<string> PacketUnused { get; init; }
     public required string? DefaultsFile { get; init; }
+    public required bool DefaultsFileIsPacket { get; init; }
+    public required IReadOnlyList<Generator.Options.Index> Indexes { get; init; }
     public required IReadOnlyList<ModelField> Fields { get; init; }
 
     public bool IsStored => Table != null || Composite != null;
@@ -39,7 +42,10 @@ public sealed record ModelField
     /// <summary>Name of the C# property.</summary>
     public required string Name { get; init; }
 
-    /// <summary>Name in the .proto file, which is also the name of the column.</summary>
+    /// <summary>Name in the .proto file.</summary>
+    public required string ProtoName { get; init; }
+
+    /// <summary>Name of the column, or of the attribute in a composite.</summary>
     public required string Column { get; init; }
     public required SourceLocation Location { get; init; }
     public required ValueKind Kind { get; init; }
@@ -51,10 +57,19 @@ public sealed record ModelField
     /// <summary>A map from text to text.</summary>
     public required bool IsMap { get; init; }
     public required bool IsOptional { get; init; }
+
+    /// <summary>A list whose column may be null.</summary>
+    public required bool IsNullable { get; init; }
     public required bool IsKey { get; init; }
     public required bool IsCounter { get; init; }
 
-    /// <summary>Where it is in the packet, or null if it is not sent.</summary>
+    /// <summary>Set by a trigger on every update.</summary>
+    public required bool IsLastUpdated { get; init; }
+
+    /// <summary>Packet fields that hand-written methods convert this field to and from.</summary>
+    public required IReadOnlyList<string> CustomPacketFields { get; init; }
+
+    /// <summary>Where it is in the packet, or null if it is not sent or converted by hand.</summary>
     public required string? PacketPath { get; init; }
     public required bool IsLenient { get; init; }
 }
@@ -64,5 +79,6 @@ public sealed record ModelEnum
     public required string Name { get; init; }
     public required SourceLocation Location { get; init; }
     public required string? DbName { get; init; }
-    public required IReadOnlyList<(string Name, int Number)> Values { get; init; }
+    /// <summary>C# name, number, and label in the database.</summary>
+    public required IReadOnlyList<(string Name, int Number, string Label)> Values { get; init; }
 }

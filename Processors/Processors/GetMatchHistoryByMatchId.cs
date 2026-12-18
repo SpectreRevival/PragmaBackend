@@ -20,7 +20,7 @@ public class GetMatchHistoryByMatchId : WebsocketPacketProcessor, IWebsocketPack
     {
         var req = Packet.GetPayloadAsMessage<MatchHistoryByMatchIdRequest>();
         var packet = new SingleMatchHistoryResponse();
-        packet.MatchData = (await MatchHistoryData.RetrieveFromDatabase(Guid.Parse(req.MatchId))).ToPacket();
+        packet.MatchData = (await MatchHistoryData.RetrieveWithTeams(Guid.Parse(req.MatchId)))!.ToPacket();
         return SpectreWebsocketMessage.From(packet);
     }
 }

@@ -118,4 +118,42 @@ public class GeneratorTests
         Assert.AreEqual(CreatePart("same").GetHashCode(), CreatePart("same").GetHashCode());
         Assert.AreNotEqual(CreatePart("same"), CreatePart("different"));
     }
+
+    [TestMethod]
+    public void KeysThatAreNotSentComeFromTheCaller()
+    {
+        Guid player = Guid.NewGuid();
+        Settings settings = new() { PlayerId = player, Version = 7, Color = new Color { R = 255, G = 1 }, UseThing = true, ChangedAt = DateTimeOffset.UnixEpoch };
+        TestPackets.SettingsPacket packet = settings.ToPacket();
+        Assert.AreEqual(7, packet.Version);
+        Assert.AreEqual(255u, packet.Color.R);
+        Assert.IsTrue(packet.BUseThing);
+
+        // changed_at is not sent, so it comes back empty
+        Settings read = Settings.FromPacket(packet, player);
+        read.Should().BeEquivalentTo(settings, options => options.Excluding(s => s.ChangedAt));
+    }
+
+    [TestMethod]
+    public void DefaultsCanBeWrittenLikeThePacket()
+    {
+        Guid player = Guid.NewGuid();
+        Settings settings = Settings.CreateDefault(player);
+        Assert.AreEqual(player, settings.PlayerId);
+        Assert.AreEqual(4, settings.Version);
+        Assert.AreEqual(new Color { R = 10, G = 20 }, settings.Color);
+        Assert.IsTrue(settings.UseThing);
+    }
+
+    [TestMethod]
+    public void CustomFieldsUseTheHandWrittenConversion()
+    {
+        Guid player = Guid.NewGuid();
+        Part extra = new() { PartId = Guid.NewGuid(), Details = [new Detail { Text = "hand written" }] };
+        Settings settings = new() { PlayerId = player, Version = 1, Color = new Color { R = 1, G = 2 }, UseThing = false, Extra = extra, ChangedAt = DateTimeOffset.UnixEpoch };
+        TestPackets.SettingsPacket packet = settings.ToPacket();
+        Assert.AreEqual(extra.PartId.ToString(), packet.ExtraId);
+        Assert.AreEqual("hand written", packet.ExtraText);
+        Assert.AreEqual(extra, Settings.FromPacket(packet, player).Extra);
+    }
 }

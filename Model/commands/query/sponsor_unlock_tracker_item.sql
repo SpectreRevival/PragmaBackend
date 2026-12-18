@@ -1,1 +1,0 @@
-SELECT instance_id, catalog_id, owning_player_id, viewed, sponsor_name FROM sponsor_tracker_items WHERE instance_id = @instance_id LIMIT 1;

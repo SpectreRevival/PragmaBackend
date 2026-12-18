@@ -8,6 +8,7 @@ import "google/protobuf/timestamp.proto";
 
 message Everything {
   option (table) = "test_everything";
+  option (index) = {name: "idx_test_everything_by_note", columns: ["note", "small"]};
   option (packet_constant) = {name: "version", text: "173322"};
   option (packet_unused) = "notNeeded";
   option (packet_unused) = "ext.other";
@@ -32,12 +33,13 @@ message Everything {
   bool enabled = 18;
   bool bought = 19;
   string secret = 20 [(packet).omit = true];
+  repeated Part maybe_parts = 21 [(packet).omit = true, (db).nullable = true];
 }
 
 enum Mood {
   option (db_enum) = "test_mood";
   MOOD_CALM = 0;
-  MOOD_ANGRY = 1;
+  MOOD_ANGRY = 1 [(db_value) = "ANGRY"];
 }
 
 message Part {
@@ -49,4 +51,25 @@ message Part {
 message Detail {
   option (composite) = "test_detail";
   string text = 1;
+}
+
+// A table whose key is not in its packet, as with the settings of a player.
+message Settings {
+  option (table) = "test_settings";
+  option (packet_message) = "SettingsPacket";
+  option (defaults_file) = "TestSettings.json";
+  option (defaults_file_is_packet) = true;
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  int64 version = 2 [(db).column = "test_settings_version"];
+  Color color = 3;
+  bool use_thing = 4 [(packet).name = "bUseThing", (db).column = "thing"];
+  optional Part extra = 5 [(packet).custom = "extraId", (packet).custom = "extraText"];
+  google.protobuf.Timestamp changed_at = 6 [(db).last_updated = true, (packet).omit = true];
+}
+
+message Color {
+  option (composite) = "test_color";
+  Byte r = 1;
+  Byte g = 2 [(db).column = "green"];
 }

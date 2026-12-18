@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+// CreateDefault and CreateDefaultDefender are in Loadouts.Defaults.cs: they take the player, and give the new loadout
+// an id of its own. The charm of a weapon is converted in Loadouts.Attachment.cs.
+
+message OutfitLoadout {
+  option (table) = "outfit_loadouts";
+
+  Uuid loadout_id = 1 [(db).key = true];
+  Uuid player_id = 2;
+  OutfitData head = 3 [(packet).name = "headData"];
+  OutfitData hair = 4 [(packet).name = "hairData"];
+  OutfitData face_style = 5 [(packet).name = "faceStyleData"];
+  OutfitData face_accessory = 6 [(packet).name = "faceAccessoryData"];
+  OutfitData outfit = 7 [(packet).name = "outfitData"];
+}
+
+message WeaponLoadout {
+  option (table) = "weapon_loadouts";
+
+  Uuid loadout_id = 1 [(db).key = true];
+  Uuid player_id = 2;
+  WeaponData semi_auto_pistol = 3 [(packet).name = "semiautoPistolData"];
+  WeaponData suppressed_pistol = 4 [(packet).name = "suppressedPistolData"];
+  WeaponData auto_pistol = 5 [(packet).name = "autoPistolData"];
+  WeaponData highcal_pistol = 6 [(packet).name = "highcalPistolData"];
+  WeaponData heavy_shotgun = 7 [(packet).name = "heavyShotgunData"];
+  WeaponData auto_shotgun = 8 [(packet).name = "autoShotgunData"];
+  WeaponData tactical_smg = 9 [(packet).name = "tacticalSmgData"];
+  WeaponData rapidfire_smg = 10 [(packet).name = "rapidfireSmgData"];
+  WeaponData suppressed_smg = 11 [(packet).name = "suppressedSmgData"];
+  WeaponData standard_ar = 12 [(packet).name = "standardArData"];
+  WeaponData semi_auto_ar = 13 [(packet).name = "semiautoArData"];
+  WeaponData burst_ar = 14 [(packet).name = "burstArData"];
+  WeaponData tactical_ar = 15 [(packet).name = "tacticalArData"];
+  WeaponData suppressed_ar = 16 [(packet).name = "suppressedArData"];
+  WeaponData heavy_ar = 17 [(packet).name = "heavyArData"];
+  WeaponData highcal_mg = 18 [(packet).name = "highcalMgData"];
+  WeaponData rapidfire_mg = 19 [(packet).name = "rapidfireMgData"];
+  WeaponData semi_auto_sniper = 20 [(packet).name = "semiautoSniperData"];
+  WeaponData bolt_action_sniper = 21 [(packet).name = "boltactionSniperData"];
+  WeaponData melee = 22 [(packet).name = "meleeData"];
+}
+
+message OutfitData {
+  option (composite) = "outfitdata";
+  option (packet_unused) = "itemType";
+  option (packet_unused) = "attachmentItemInstanceId";
+  option (packet_unused) = "attachmentItemCatalogId";
+
+  Uuid item_instance_id = 1;
+  repeated ActiveAlterationData alteration_data = 2;
+  string item_catalog_id = 3;
+}
+
+message WeaponData {
+  option (composite) = "weapondata";
+  option (packet_unused) = "itemType";
+
+  Uuid item_instance_id = 1;
+  repeated ActiveAlterationData alteration_data = 2;
+  string item_catalog_id = 3;
+  optional WeaponAttachment attachment = 4 [(packet).custom = "attachmentItemInstanceId", (packet).custom = "attachmentItemCatalogId"];
+}
+
+// A charm. The packet has its two fields directly in WeaponData.
+message WeaponAttachment {
+  option (composite) = "weaponattachment";
+  option (no_packet) = true;
+
+  Uuid attachment_item_instance_id = 1;
+  string attachment_item_catalog_id = 2;
+}
+
+message ActiveAlterationData {
+  option (composite) = "activealterationdata";
+
+  string channel_id = 1;
+  string alteration_id = 2;
+}

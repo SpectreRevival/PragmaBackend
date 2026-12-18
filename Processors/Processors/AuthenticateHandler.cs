@@ -19,11 +19,12 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
     private static readonly HttpClient SteamHttpClient = new() { Timeout = TimeSpan.FromSeconds(5) };
     private static readonly RSA PragmaSigningKey = RSA.Create(2048);
     private static readonly object PragmaSigningKeyLock = new();
-    private static readonly ClientMessage cyberlordKnifeMessageDefault = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "staticdata", "CyberlordMessage.json"))).Deserialize<ClientMessage>(new JsonSerializerOptions()
+    private static readonly string cyberlordKnifeMessageJson = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "staticdata", "CyberlordMessage.json"));
+    private static readonly JsonSerializerOptions cyberlordKnifeMessageOptions = new()
     {
         PropertyNameCaseInsensitive = true,
         Converters = { new UnixDateTimeOffsetConverter() }
-    });
+    };
 
     [SetsRequiredMembers]
     public AuthenticateHandler(HttpMethod method, string route) : base(method, route)
@@ -112,8 +113,9 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
             string? personaName = await ResolveSteamPersonaName(steamId64, steamApiKey);
             if (!string.IsNullOrEmpty(personaName) && personaName != playerProfile.DisplayName.PlayerName)
             {
-                playerProfile.DisplayName.PlayerName = personaName;
-                await playerProfile.SyncToDatabase();
+                await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+                playerProfile = await Model.ProfileData.Modify(connection, playerProfile.PlayerId,
+                    p => p.DisplayName = p.DisplayName with { PlayerName = personaName });
             }
         }
         else
@@ -303,11 +305,9 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
 
     private static async Task<Model.ProfileData?> FindPlayer(string providerId, string providerAccountId)
     {
-        await using NpgsqlCommand cmd = PostgresDatabase.CreateCommand(
-            "SELECT player_id FROM profile_data WHERE account_id_provider = @account_id_provider AND provider_account_id = @provider_account_id");
-        cmd.Parameters.AddWithValue("account_id_provider", providerId);
-        cmd.Parameters.AddWithValue("provider_account_id", providerAccountId);
-        return await cmd.ExecuteScalarAsync() is Guid playerId ? await Model.ProfileData.RetrieveFromDatabase(playerId) : null;
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        List<Model.ProfileData> profiles = await Model.ProfileData.RetrieveWhere(connection, "account_id_provider = $1 AND provider_account_id = $2", providerId, providerAccountId);
+        return profiles.FirstOrDefault();
     }
 
     private static Guid OwnedItemId(Dictionary<string, Guid> itemIds, string catalogId)
@@ -319,31 +319,48 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
 
     private static void FixupOutfitLoadout(Model.OutfitLoadout loadout, Dictionary<string, Guid> itemIds)
     {
-        foreach (Model.OutfitData slot in new[] { loadout.Outfit, loadout.Hair, loadout.FaceStyle, loadout.FaceAccessory, loadout.Head })
+        // an empty slot is legitimate (the default defender wears no face style)
+        Model.OutfitData Fix(Model.OutfitData slot) => slot with
         {
-            // an empty slot is legitimate (the default defender wears no face style)
-            slot.ItemInstanceId = string.IsNullOrEmpty(slot.ItemCatalogId) ? Guid.Empty : OwnedItemId(itemIds, slot.ItemCatalogId);
-        }
+            ItemInstanceId = string.IsNullOrEmpty(slot.ItemCatalogId) ? Guid.Empty : OwnedItemId(itemIds, slot.ItemCatalogId)
+        };
+        loadout.Head = Fix(loadout.Head);
+        loadout.Hair = Fix(loadout.Hair);
+        loadout.FaceStyle = Fix(loadout.FaceStyle);
+        loadout.FaceAccessory = Fix(loadout.FaceAccessory);
+        loadout.Outfit = Fix(loadout.Outfit);
     }
 
     private static void FixupWeaponLoadout(Model.WeaponLoadout loadout, Dictionary<string, Guid> itemIds)
     {
-        Model.WeaponData[] slots =
-        [
-            loadout.SemiAutoPistol, loadout.SuppressedPistol, loadout.AutoPistol, loadout.HighcalPistol,
-            loadout.HeavyShotgun, loadout.AutoShotgun, loadout.TacticalSMG, loadout.RapidfireSMG,
-            loadout.SuppressedSMG, loadout.StandardAR, loadout.SemiAutoAR, loadout.BurstAR,
-            loadout.TacticalAR, loadout.SuppressedAR, loadout.HeavyAR, loadout.HighcalMG,
-            loadout.RapidfireMG, loadout.SemiAutoSniper, loadout.BoltActionSniper, loadout.Melee
-        ];
-        foreach (Model.WeaponData slot in slots)
+        Model.WeaponData Fix(Model.WeaponData slot) => slot with
         {
-            slot.ItemInstanceId = OwnedItemId(itemIds, slot.ItemCatalogId);
-            if (slot.Attachment != null)
+            ItemInstanceId = OwnedItemId(itemIds, slot.ItemCatalogId),
+            Attachment = slot.Attachment is null ? null : slot.Attachment with
             {
-                slot.Attachment.AttachmentItemInstanceId = OwnedItemId(itemIds, slot.Attachment.AttachmentItemCatalogId);
+                AttachmentItemInstanceId = OwnedItemId(itemIds, slot.Attachment.AttachmentItemCatalogId)
             }
-        }
+        };
+        loadout.SemiAutoPistol = Fix(loadout.SemiAutoPistol);
+        loadout.SuppressedPistol = Fix(loadout.SuppressedPistol);
+        loadout.AutoPistol = Fix(loadout.AutoPistol);
+        loadout.HighcalPistol = Fix(loadout.HighcalPistol);
+        loadout.HeavyShotgun = Fix(loadout.HeavyShotgun);
+        loadout.AutoShotgun = Fix(loadout.AutoShotgun);
+        loadout.TacticalSmg = Fix(loadout.TacticalSmg);
+        loadout.RapidfireSmg = Fix(loadout.RapidfireSmg);
+        loadout.SuppressedSmg = Fix(loadout.SuppressedSmg);
+        loadout.StandardAr = Fix(loadout.StandardAr);
+        loadout.SemiAutoAr = Fix(loadout.SemiAutoAr);
+        loadout.BurstAr = Fix(loadout.BurstAr);
+        loadout.TacticalAr = Fix(loadout.TacticalAr);
+        loadout.SuppressedAr = Fix(loadout.SuppressedAr);
+        loadout.HeavyAr = Fix(loadout.HeavyAr);
+        loadout.HighcalMg = Fix(loadout.HighcalMg);
+        loadout.RapidfireMg = Fix(loadout.RapidfireMg);
+        loadout.SemiAutoSniper = Fix(loadout.SemiAutoSniper);
+        loadout.BoltActionSniper = Fix(loadout.BoltActionSniper);
+        loadout.Melee = Fix(loadout.Melee);
     }
 
     private static async Task BulkInsert<T>(NpgsqlConnection connection, IEnumerable<T> rows) where T : IBulkWriteable
@@ -446,7 +463,10 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
         playerProfile.PostSprayItemId = OwnedItemId(itemIds, "SpectreSprayItemDef:SprayID_Default_01");
         playerProfile.BannerItemId = OwnedItemId(itemIds, "SpectreBannerItemDef:BannerID_Default");
         playerProfile.AddSyncToBatch(batch);
-        ClientMessage cyberlordKnifeMessage = cyberlordKnifeMessageDefault with { PlayerId = playerId, MessageId = Guid.NewGuid() };
+        // read again for every player, since a row is a class and not shared
+        ClientMessage cyberlordKnifeMessage = JsonSerializer.Deserialize<ClientMessage>(cyberlordKnifeMessageJson, cyberlordKnifeMessageOptions)!;
+        cyberlordKnifeMessage.PlayerId = playerId;
+        cyberlordKnifeMessage.MessageId = Guid.NewGuid();
         cyberlordKnifeMessage.AddSyncToBatch(batch);
         await batch.ExecuteNonQueryAsync();
     }

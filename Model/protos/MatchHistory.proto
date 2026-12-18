@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// A match that was played, which the game server records. The game gets a match as JSON inside a string, with the
+// teams and the players of each team in it, which is written by hand in MatchHistoryData.cs, so none of these messages
+// has a packet of its own.
+
+message MatchHistoryData {
+  option (table) = "match_history";
+  option (no_packet) = true;
+
+  Uuid match_id = 1 [(db).key = true];
+  google.protobuf.Timestamp match_date = 2;
+  string queue_name = 3;
+  string queue_game_mode = 4;
+  string queue_game_map = 5;
+  bool overtime_enabled = 6;
+  string region = 7;
+  bool is_ranked = 8;
+  bool is_abandoned_match = 9;
+  repeated Uuid abandoned_player_ids = 10;
+  // -1 when no team surrendered
+  int32 surrendered_team = 11;
+}
+
+message MatchHistoryTeamData {
+  option (table) = "match_history_team_data";
+  option (no_packet) = true;
+
+  Uuid match_id = 1 [(db).key = true];
+  int32 team_number = 2 [(db).key = true];
+  int32 rounds_played = 3;
+  int32 rounds_won = 4;
+  int32 xp_per_round = 5;
+  int32 xp_per_round_won = 6;
+  // Not the team id in the sense of which team in the match, but in the sense of team ranks.
+  Uuid team_id = 7;
+  // The ranks and ratings are only for team ranks. If not used, they are 0, and the placement data is empty.
+  int32 current_rank_id = 8;
+  int32 previous_rank_id = 9;
+  int32 current_ranked_rating = 10;
+  int32 previous_ranked_rating = 11;
+  int32 ranked_rating_delta = 12;
+  repeated string match_placement_data = 13;
+  int32 num_ranked_matches = 14;
+  int32 fans_per_round = 15;
+  int32 fans_per_round_won = 16;
+  bool used_team_rank = 17;
+  bool is_full_team_in_party = 18;
+}
+
+message MatchHistoryPlayerData {
+  option (table) = "match_history_player_data";
+  option (no_packet) = true;
+
+  Uuid match_id = 1 [(db).key = true];
+  int32 team_number = 2 [(db).key = true];
+  Uuid player_id = 3 [(db).key = true];
+  string native_platform_id = 4;
+  string saved_player_name = 5;
+  string selected_banner_catalog_id = 6;
+  // The name of the sponsor that players know, such as Bloom
+  string saved_sponsor_name = 7;
+  // The internal id of the sponsor, such as Sponsor.Guardian
+  string sponsor_game_id = 8;
+  bool is_anonymous_player = 9;
+  bool has_crew_score_earned = 10;
+  int32 teammate_index = 11;
+  int32 num_kills = 12;
+  int32 num_assists = 13;
+  int32 num_deaths = 14;
+  int32 total_damage_done = 15 [(db).column = "total_damage"];
+  int32 current_rank_id = 16;
+  int32 previous_rank_id = 17;
+  int32 current_ranked_rating = 18;
+  int32 previous_ranked_rating = 19;
+  int32 ranked_rating_delta = 20;
+  int32 crew_score = 21;
+  Uuid crew_id = 22;
+  Uuid division_id = 23;
+  int32 division_type = 24;
+  repeated string match_placement_data = 25;
+  int32 num_ranked_matches = 26;
+}

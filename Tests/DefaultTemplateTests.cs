@@ -11,7 +11,7 @@ public class DefaultTemplateTests
     {
         ProfileData first = ProfileData.CreateDefault(Guid.NewGuid());
         string original = first.DisplayName.PlayerName;
-        first.DisplayName.PlayerName = "someone else";
+        first.DisplayName = first.DisplayName with { PlayerName = "someone else" };
         Assert.AreEqual(original, ProfileData.CreateDefault(Guid.NewGuid()).DisplayName.PlayerName);
     }
 

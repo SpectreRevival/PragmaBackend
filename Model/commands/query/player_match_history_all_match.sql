@@ -1,1 +1,0 @@
-SELECT * FROM match_history_player_data WHERE match_id=@match_id ORDER BY team_number ASC, teammate_index ASC;

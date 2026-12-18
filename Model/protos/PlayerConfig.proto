@@ -1,0 +1,121 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+// The settings a client saves for its player. The packet also carries the subtitle, crosshair, gamepad and color
+// vision settings, which have tables of their own; ToPacketFull in PlayerConfig.Packet.cs fills those in.
+message PlayerConfig {
+  option (table) = "player_config";
+  option (defaults_file) = "PlayerConfig.json";
+  option (defaults_file_is_packet) = true;
+  option (packet_unused) = "subtitleUserSettings";
+  option (packet_unused) = "crosshairConfig";
+  option (packet_unused) = "gamepadConfig";
+  option (packet_unused) = "colorVisionConfig";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  bool unlock_all_play_modes = 2;
+  bool unlock_all_menu_tabs = 3;
+  bool unlock_all_sponsors = 4;
+  bool bypass_unlock_all_sponsors_override = 5;
+  bool bypass_progression_overrides = 6;
+  bool bypass_team_size_overrides = 7;
+  bool bypass_region_select_override = 8;
+  bool bypass_currency_purchasing_override = 9;
+  bool disable_dev_map_selector = 10;
+  bool show_debug_info_panel = 11;
+  bool show_platform_info_panel = 12;
+  bool show_matchmaking_counters = 13;
+  bool force_chat_enabled = 14;
+  int32 most_recent_lobby_mode = 15;
+  Uuid most_recent_party_id = 16 [(packet).lenient = true];
+  int32 end_user_license_accepted_version = 17 [(db).column = "eula_accepted_version"];
+  int32 end_user_license_accepted_version_play_station = 18 [(db).column = "eula_accepted_version_playstation"];
+  int32 end_user_license_accepted_version_xbox = 19 [(db).column = "eula_accepted_version_xbox"];
+  int32 terms_of_service_accepted_version = 20 [(db).column = "tos_accepted_version"];
+  int32 terms_of_service_accepted_version_play_station = 21 [(db).column = "tos_accepted_version_playstation"];
+  int32 terms_of_service_accepted_version_xbox = 22 [(db).column = "tos_accepted_version_xbox"];
+  int32 non_disclosure_agreement_accepted_version = 23 [(db).column = "nda_accepted_version"];
+  int32 non_disclosure_agreement_accepted_version_play_station = 24 [(db).column = "nda_accepted_version_playstation"];
+  int32 non_disclosure_agreement_accepted_version_xbox = 25 [(db).column = "nda_accepted_version_xbox"];
+  int32 seizure_warning_acknowledged_version = 26 [(db).column = "seizure_warning_ack_version"];
+  int32 seizure_warning_acknowledged_version_play_station = 27 [(db).column = "seizure_warning_ack_version_playstation"];
+  int32 seizure_warning_acknowledged_version_xbox = 28 [(db).column = "seizure_warning_ack_version_xbox"];
+  int32 battlepass_season_logged_on = 29;
+  double battlepass_purchase_popup_last_time = 30;
+  string non_disclosure_agreement_user_signature = 31 [(db).column = "nda_signature"];
+  string non_disclosure_agreement_user_signature_play_station = 32 [(db).column = "nda_signature_playstation"];
+  string non_disclosure_agreement_user_signature_xbox = 33 [(db).column = "nda_signature_xbox"];
+  string non_disclosure_agreement_user_email = 34 [(db).column = "nda_email"];
+  string non_disclosure_agreement_user_email_play_station = 35 [(db).column = "nda_email_playstation"];
+  string non_disclosure_agreement_user_email_xbox = 36 [(db).column = "nda_email_xbox"];
+  string last_version_shown_in_drivers_warning_dialog = 37 [(db).column = "last_version_shown_in_drivers_warning"];
+  int32 min_spec_warning_dialog_times_displayed = 38 [(db).column = "min_spec_warning_times_displayed"];
+  int32 ping_warning_dialog_times_displayed = 39;
+  bool has_completed_launch_settings_flow = 40 [(db).column = "completed_launch_settings_flow"];
+  bool is_using_manual_matchmaking_region_selection = 41 [(db).column = "using_manual_matchmaking_region_selection"];
+  repeated string manual_matchmaking_region_selections = 42;
+  repeated string rotating_news_viewed_messages = 43;
+  double ink_quality = 44;
+  double mouse_sensitivity_ads_scale = 45 [(packet).name = "mouseSensitivityADSScale"];
+  double mouse_sensitivity = 46;
+  double minimap_scale = 47;
+  double minimap_size = 48;
+  double minimap_mask_opacity = 49;
+  bool inverted_y_axis = 50 [(packet).name = "bInvertedYAxis"];
+  bool toggle_crouch = 51 [(packet).name = "bToggleCrouch"];
+  bool toggle_walk = 52 [(packet).name = "bToggleWalk"];
+  bool toggle_ads = 53 [(packet).name = "bToggleADS"];
+  string recoil_behavior = 54;
+  bool left_handed_enabled = 55 [(packet).name = "bLeftHandedEnabled"];
+  bool recoil_pitch_correction_enabled = 56 [(packet).name = "bRecoilPitchCorrectionEnabled"];
+  bool is_team_laser_enabled = 57 [(packet).name = "bIsTeamLaserEnabled"];
+  bool is_hud_minimap_rotation_enabled = 58 [(packet).name = "bIsHudMinimapRotationEnabled"];
+  bool is_hud_minimap_centered_on_player = 59 [(packet).name = "bIsHudMinimapCenteredOnPlayer"];
+  bool is_hud_minimap_circle = 60 [(packet).name = "bIsHudMinimapCircle"];
+  bool is_hud_minimap_mask_high_contrast_enabled = 61 [(packet).name = "bIsHudMinimapMaskHighContrastEnabled"];
+  bool is_hud_snap_minimap_with_scoreboard_enabled = 62 [(packet).name = "bIsHudSnapMinimapWithScoreboardEnabled"];
+  bool is_damage_camera_effect_enabled = 63 [(packet).name = "bIsDamageCameraEffectEnabled"];
+  bool streamer_mode_enabled = 64 [(packet).name = "bStreamerModeEnabled"];
+  bool hide_lobby_code = 65 [(packet).name = "bHideLobbyCode"];
+  double ads_tracer_ratio = 66 [(packet).name = "aDSTracerRatio"];
+  double ads_tracer_intensity = 67 [(packet).name = "aDSTracerIntensity"];
+  double optic_hit_confirm_intensity = 68;
+  bool anonymous_mode = 69 [(packet).name = "bAnonymousMode"];
+  bool anonymize_player_names = 70 [(packet).name = "bAnonymizePlayerNames"];
+  bool streamer_mode_disable_incoming_voice_chat = 71 [(packet).name = "bStreamerModeDisableIncomingVoiceChat"];
+  bool streamer_mode_disable_incoming_text_chat = 72 [(packet).name = "bStreamerModeDisableIncomingTextChat"];
+  bool is_text_chat_sound_effects_enabled = 73 [(packet).name = "bIsTextChatSoundEffectsEnabled"];
+  bool subtitles_enabled = 74 [(packet).name = "bSubtitles"];
+  string verbose_vo_level = 75;
+  bool is_blood_fx_enabled = 76 [(packet).name = "bIsBloodFXEnabled"];
+  repeated OverrideInput override_keymaps = 77 [(packet).name = "overrideKeymaps.overrides"];
+  string voice_chat_input_audio_device = 78;
+  string voice_chat_output_audio_device = 79;
+  bool voice_chat_team_enabled = 80 [(packet).name = "bVoiceChatTeamEnabled"];
+  string voice_chat_console_mode = 81;
+  bool voice_chat_party_enabled = 82 [(packet).name = "bVoiceChatPartyEnabled"];
+  bool voice_chat_party_enabled_in_games = 83 [(packet).name = "bVoiceChatPartyEnabledInGames", (db).column = "voice_chat_party_enabled_in_game"];
+  bool voice_chat_team_push_to_talk = 84 [(packet).name = "bVoiceChatTeamPushToTalk"];
+  bool voice_chat_party_push_to_talk = 85 [(packet).name = "bVoiceChatPartyPushToTalk"];
+  repeated string enabled_text_stats = 86;
+  repeated string enabled_graph_stats = 87;
+  repeated int32 muted_chat_contexts = 88;
+  int32 input_bindings_version = 89;
+  int64 version = 90 [(db).column = "player_config_version"];
+}
+
+message OverrideInput {
+  option (composite) = "overrideinput";
+  bool is_axis = 1 [(packet).name = "bIsAxis"];
+  int32 index_map = 2;
+  string input_name = 3;
+  double axis_scale = 4;
+  string key_name = 5;
+  bool shift = 6 [(packet).name = "bShift"];
+  bool ctrl = 7 [(packet).name = "bCtrl"];
+  bool alt = 8 [(packet).name = "bAlt"];
+  bool cmd = 9 [(packet).name = "bCmd"];
+}

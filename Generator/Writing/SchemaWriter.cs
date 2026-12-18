@@ -12,19 +12,49 @@ public static class SchemaWriter
         {
             statements.Add("CREATE EXTENSION IF NOT EXISTS hstore;");
         }
+        if (messages.Any(m => m.IsStored && m.Fields.Any(f => f.Kind == ValueKind.Byte)))
+        {
+            statements.Add(CreateTypeIfMissing("uint8", "", "CREATE DOMAIN uint8 AS smallint CHECK (VALUE >= 0 AND VALUE <= 255)"));
+        }
         foreach (ModelEnum type in enums.Where(e => e.DbName != null))
         {
-            statements.Add(CreateTypeIfMissing(type.DbName!, $"ENUM ({string.Join(", ", type.Values.Select(v => $"'{v.Name}'"))})"));
+            statements.Add(CreateTypeIfMissing(type.DbName!, $"ENUM ({string.Join(", ", type.Values.Select(v => $"'{v.Label}'"))})"));
         }
         foreach (ModelMessage composite in InDependencyOrder(messages.Where(m => m.Composite != null).ToList()))
         {
             statements.Add(CreateTypeIfMissing(composite.Composite!, $"({string.Join(", ", composite.Fields.Select(f => $"{f.Column} {SqlType(f, messages, enums)}"))})"));
         }
+        // a CHECK cannot look into a list, so each composite used in a list column gets a function that can
+        foreach (ModelMessage composite in messages.Where(m => m.Composite != null && messages.Any(t => t.Table != null && t.Fields.Any(f => f.IsRepeated && f.TypeName == m.Name))))
+        {
+            List<string> conditions = [];
+            AddAttributes("(item)", composite.Name, messages, conditions);
+            string body = conditions.Count == 0 ? "TRUE" : $"NOT EXISTS (SELECT 1 FROM unnest(items) AS item WHERE NOT ({string.Join(" AND ", conditions)}))";
+            statements.Add($"CREATE OR REPLACE FUNCTION {composite.Composite}_all_complete(items {composite.Composite}[]) RETURNS boolean AS $$\n    SELECT {body};\n$$ LANGUAGE sql IMMUTABLE;");
+        }
         foreach (ModelMessage table in messages.Where(m => m.Table != null))
         {
-            IEnumerable<string> columns = table.Fields.Select(f => $"    {f.Column} {SqlType(f, messages, enums)}{(f.IsOptional ? "" : " NOT NULL")}");
+            IEnumerable<string> columns = table.Fields.Select(f => $"    {f.Column} {SqlType(f, messages, enums)}{(f.IsOptional || f.IsNullable ? "" : " NOT NULL")}");
             string key = $"    PRIMARY KEY ({string.Join(", ", table.Keys.Select(k => k.Column))})";
-            statements.Add($"CREATE TABLE IF NOT EXISTS {table.Table} (\n{string.Join(",\n", columns.Append(key))}\n);");
+            IEnumerable<string> checks = table.Fields
+                .Where(f => f.Kind == ValueKind.Message && !f.IsRepeated)
+                .Select(f => CompositeCheck(f, messages))
+                .Where(check => check != null)
+                .Select(check => $"    CHECK ({check})")!;
+            checks = checks.Concat(table.Fields
+                .Where(f => f.Kind == ValueKind.Message && f.IsRepeated)
+                .Select(f => $"    CHECK ({messages.First(m => m.Name == f.TypeName).Composite}_all_complete({f.Column}))"));
+            statements.Add($"CREATE TABLE IF NOT EXISTS {table.Table} (\n{string.Join(",\n", columns.Append(key).Concat(checks))}\n);");
+            foreach (Generator.Options.Index index in table.Indexes)
+            {
+                statements.Add($"CREATE {(index.Unique ? "UNIQUE " : "")}INDEX IF NOT EXISTS {index.Name} ON {table.Table} ({string.Join(", ", index.Columns)});");
+            }
+            foreach (ModelField field in table.Fields.Where(f => f.IsLastUpdated))
+            {
+                string function = $"{table.Table}_set_{field.Column}";
+                statements.Add($"CREATE OR REPLACE FUNCTION {function}() RETURNS trigger AS $$\nBEGIN\n    NEW.{field.Column} = NOW();\n    RETURN NEW;\nEND\n$$ LANGUAGE plpgsql;");
+                statements.Add($"CREATE OR REPLACE TRIGGER {function} BEFORE UPDATE ON {table.Table} FOR EACH ROW EXECUTE FUNCTION {function}();");
+            }
         }
 
         CodeWriter code = new();
@@ -59,9 +89,49 @@ public static class SchemaWriter
         return code.ToString();
     }
 
-    private static string CreateTypeIfMissing(string name, string definition)
+    // NOT NULL on a column does not reach inside a composite, so every attribute that must have a value is checked
+    private static string? CompositeCheck(ModelField column, IReadOnlyList<ModelMessage> messages)
     {
-        return $"DO $$\nBEGIN\n    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = '{name}') THEN\n        CREATE TYPE {name} AS {definition};\n    END IF;\nEND\n$$;";
+        List<string> conditions = [];
+        AddAttributes($"({column.Column})", column.TypeName!, messages, conditions);
+        if (conditions.Count == 0)
+        {
+            return null;
+        }
+        string all = string.Join(" AND ", conditions);
+        return column.IsOptional ? $"{column.Column} IS NULL OR ({all})" : all;
+    }
+
+    private static void AddAttributes(string path, string composite, IReadOnlyList<ModelMessage> messages, List<string> conditions)
+    {
+        foreach (ModelField attribute in messages.First(m => m.Name == composite).Fields)
+        {
+            string attributePath = $"{path}.{attribute.Column}";
+            bool isComposite = attribute.Kind == ValueKind.Message && !attribute.IsRepeated;
+            if (!attribute.IsOptional)
+            {
+                conditions.Add($"{attributePath} IS NOT NULL");
+                if (isComposite)
+                {
+                    AddAttributes(attributePath, attribute.TypeName!, messages, conditions);
+                }
+            }
+            else if (isComposite)
+            {
+                // an optional composite may be missing, but if it is there it has to be complete
+                List<string> inner = [];
+                AddAttributes(attributePath, attribute.TypeName!, messages, inner);
+                if (inner.Count > 0)
+                {
+                    conditions.Add($"({attributePath} IS NULL OR ({string.Join(" AND ", inner)}))");
+                }
+            }
+        }
+    }
+
+    private static string CreateTypeIfMissing(string name, string definition, string? statement = null)
+    {
+        return $"DO $$\nBEGIN\n    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = '{name}') THEN\n        {statement ?? $"CREATE TYPE {name} AS {definition}"};\n    END IF;\nEND\n$$;";
     }
 
     private static string SqlType(ModelField field, IReadOnlyList<ModelMessage> messages, IReadOnlyList<ModelEnum> enums)
@@ -74,6 +144,7 @@ public static class SchemaWriter
             ValueKind.Double => "double precision",
             ValueKind.Text => "text",
             ValueKind.Id => "uuid",
+            ValueKind.Byte => "uint8",
             ValueKind.Time => "timestamptz",
             ValueKind.Enum => enums.First(e => e.Name == field.TypeName).DbName!,
             _ => messages.First(m => m.Name == field.TypeName).Composite!

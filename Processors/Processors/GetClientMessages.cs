@@ -19,14 +19,10 @@ public class GetClientMessages : WebsocketPacketProcessor, IWebsocketPacketProce
 
     public override async Task<SpectreWebsocketMessage> ProcessPacket(SpectreWebsocketRequest Packet, SpectreWebsocket ConnectionHandler)
     {
-        NpgsqlCommand cmd = PostgresDatabase.LoadCommandFromFile("get_all_client_messages_for_player.sql");
-        cmd.Parameters.AddWithValue("player_id", ConnectionHandler.PlayerId);
-        using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync();
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         GetMessagesResponse res = new();
-        while (await reader.ReadAsync())
+        foreach (Model.ClientMessage msg in await Model.ClientMessage.RetrieveWhere(connection, "player_id = $1", ConnectionHandler.PlayerId))
         {
-            Guid messageId = reader.GetGuid(0);
-            Model.ClientMessage msg = await Model.ClientMessage.RetrieveFromDatabase(messageId);
             res.Messages.Add(msg.ToPacket());
         }
         return SpectreWebsocketMessage.From(res);

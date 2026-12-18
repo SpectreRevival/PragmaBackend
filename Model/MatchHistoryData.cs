@@ -1,217 +1,244 @@
-﻿using Model.Persistence;
+using Model.Persistence;
 using Npgsql;
-using System.Data;
-using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Model;
 
-public record class MatchHistoryData : IDatabaseSyncable<MatchHistoryData, Guid>, IInterchangeable<MatchHistoryData, Packets.MatchData>
+/// <summary>
+/// A match with its teams and their players, which are stored in tables of their own. The generated methods of the three
+/// classes read and write one row, so the methods here read and write all of them. The game gets the match as JSON inside
+/// a string, which is written here by hand.
+/// </summary>
+public sealed partial class MatchHistoryData : IInterchangeable<MatchHistoryData, Packets.MatchData>
 {
-    private static readonly JsonSerializerOptions jsonSquaredRenderer = new JsonSerializerOptions()
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    [SetsRequiredMembers]
-    public MatchHistoryData(Guid matchId, DateTimeOffset matchDate, string queueName, string queueGameMode, string queueGameMap, bool overtimeEnabled, string region, bool isRanked, bool isAbandonedMatch, Guid[] abandonedPlayerIds, int surrenderedTeam, MatchHistoryTeamData[] teamData)
+    /// <summary>The teams of the match, in the order of their team number. They are stored in a table of their own.</summary>
+    public MatchHistoryTeamData[] TeamData { get; private set; } = [];
+
+    public void SetTeamData(MatchHistoryTeamData[] teams)
     {
-        MatchId = matchId;
-        MatchDate = matchDate;
-        QueueName = queueName ?? throw new ArgumentNullException(nameof(queueName));
-        QueueGameMode = queueGameMode ?? throw new ArgumentNullException(nameof(queueGameMode));
-        QueueGameMap = queueGameMap ?? throw new ArgumentNullException(nameof(queueGameMap));
-        OvertimeEnabled = overtimeEnabled;
-        Region = region ?? throw new ArgumentNullException(nameof(region));
-        IsRanked = isRanked;
-        IsAbandonedMatch = isAbandonedMatch;
-        AbandonedPlayerIds = abandonedPlayerIds ?? throw new ArgumentNullException(nameof(abandonedPlayerIds));
-        SurrenderedTeam = surrenderedTeam;
-        TeamData = teamData ?? throw new ArgumentNullException(nameof(teamData));
+        TeamData = teams;
     }
 
-    public required Guid MatchId { get; set; }
-    public required DateTimeOffset MatchDate { get; set; }
-    public required string QueueName { get; set; }
-    public required string QueueGameMode { get; set; }
-    public required string QueueGameMap { get; set; }
-    public required bool OvertimeEnabled { get; set; }
-    public required string Region { get; set; }
-    public required bool IsRanked { get; set; }
-    public required bool IsAbandonedMatch { get; set; }
-    public required Guid[] AbandonedPlayerIds { get; set; }
-    // -1 When no team surrendered
-    public required int SurrenderedTeam { get; set; }
-    public required MatchHistoryTeamData[] TeamData { get; set; }
-    public static MatchHistoryData FromPacket(Packets.MatchData inst)
+    /// <summary>The match with its teams and players, or null if there is no such match.</summary>
+    public static async Task<MatchHistoryData?> RetrieveWithTeams(Guid matchId)
     {
-        var jobj = JsonObject.Parse(inst.MatchData_);
-        jobj["teamData"].AsArray().ForEach(teamData => teamData["playerData"].AsArray().ForEach(playerData =>
-        {
-            var sponsorGameId = playerData["selectedSponsor"]["tagName"].GetValue<string>();
-            playerData["selectedSponsor"] = null;
-            playerData["sponsorGameId"] = sponsorGameId;
-        }));
-        return JsonSerializer.Deserialize<MatchHistoryData>(jobj.ToJsonString(), jsonSquaredRenderer) ?? throw new InvalidOperationException("Failed to deserialize MatchHistoryData from packet.");
-    }
-    internal static MatchHistoryData GetFromReader(NpgsqlDataReader reader)
-    {
-        return new MatchHistoryData(
-            matchId: reader.GetGuid(0),
-            matchDate: reader.GetFieldValue<DateTimeOffset>(1),
-            queueName: reader.GetString(2),
-            queueGameMode: reader.GetString(3),
-            queueGameMap: reader.GetString(4),
-            overtimeEnabled: reader.GetBoolean(5),
-            region: reader.GetString(6),
-            isRanked: reader.GetBoolean(7),
-            isAbandonedMatch: reader.GetBoolean(8),
-            abandonedPlayerIds: reader.GetFieldValue<Guid[]>(9),
-            surrenderedTeam: reader.GetInt32(10),
-            teamData: Array.Empty<MatchHistoryTeamData>()
-        );
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        return await RetrieveWithTeams(connection, matchId);
     }
 
-    public static async Task<MatchHistoryData?> RetrieveFromDatabase(Guid matchId)
+    public static async Task<MatchHistoryData?> RetrieveWithTeams(NpgsqlConnection connection, Guid matchId)
     {
-        var cmd = PostgresDatabase.LoadCommandFromFile("query/match_history.sql");
-        cmd.Parameters.AddWithValue("match_id", matchId);
-        using var reader = await cmd.ExecuteReaderAsync();
-        if(!await reader.ReadAsync())
+        MatchHistoryData? match = await Retrieve(connection, matchId);
+        if (match != null)
         {
-            return null;
+            await LoadTeams(connection, [match]);
         }
-        var ret = GetFromReader(reader);
-        ret.TeamData = await MatchHistoryTeamData.RetrieveFromDatabase(matchId);
-        return ret;
+        return match;
     }
 
+    /// <summary>The matches of a player in a period of time, the latest first.</summary>
     public static async Task<MatchHistoryData[]> GetMatchesForPlayer(Guid playerId, int limit, DateTimeOffset begin, DateTimeOffset end)
     {
-        var cmd = PostgresDatabase.LoadCommandFromFile("recent_match_ids_for_player.sql");
-        cmd.Parameters.AddWithValue("player_id", playerId);
-        cmd.Parameters.AddWithValue("limit", limit);
-        cmd.Parameters.AddWithValue("start_date", begin);
-        cmd.Parameters.AddWithValue("end_date", end);
-        using var reader = await cmd.ExecuteReaderAsync();
-        var results = new List<MatchHistoryData>();
-        while(await reader.ReadAsync())
-        {
-            var matchId = reader.GetGuid(0);
-            results.Add(await RetrieveFromDatabase(matchId));
-        }
-        return results.ToArray();
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        List<MatchHistoryData> matches = await RetrieveWhere(connection,
+            "match_date BETWEEN $1 AND $2 AND match_id IN (SELECT match_id FROM match_history_player_data WHERE player_id = $3) ORDER BY match_date DESC LIMIT $4",
+            begin, end, playerId, limit);
+        await LoadTeams(connection, matches);
+        return [.. matches];
     }
 
+    /// <summary>The matches of a team in a period of time, the latest first. A match appears once, even if both of its teams have this id.</summary>
     public static async Task<MatchHistoryData[]> GetMatchesForTeam(Guid teamId, int limit, DateTimeOffset begin, DateTimeOffset end)
     {
-        var cmd = PostgresDatabase.LoadCommandFromFile("recent_match_ids_for_team.sql");
-        cmd.Parameters.AddWithValue("team_id", teamId);
-        cmd.Parameters.AddWithValue("limit", limit);
-        cmd.Parameters.AddWithValue("start_date", begin);
-        cmd.Parameters.AddWithValue("end_date", end);
-        using var reader = await cmd.ExecuteReaderAsync();
-        var results = new List<MatchHistoryData>();
-        while (await reader.ReadAsync())
+        await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
+        List<MatchHistoryData> matches = await RetrieveWhere(connection,
+            "match_date BETWEEN $1 AND $2 AND match_id IN (SELECT match_id FROM match_history_team_data WHERE team_id = $3) ORDER BY match_date DESC LIMIT $4",
+            begin, end, teamId, limit);
+        await LoadTeams(connection, matches);
+        return [.. matches];
+    }
+
+    private static async Task LoadTeams(NpgsqlConnection connection, List<MatchHistoryData> matches)
+    {
+        if (matches.Count == 0)
         {
-            var matchId = reader.GetGuid(0);
-            results.Add(await RetrieveFromDatabase(matchId));
+            return;
         }
-        return results.ToArray();
-    }
-
-    public Guid GetKey()
-    {
-        return MatchId;
-    }
-
-    private NpgsqlBatchCommand CreateBatchSyncBasicCommand()
-    {
-        var cmd = PostgresDatabase.LoadBatchCommandFromFile("save/match_history.sql");
-        cmd.Parameters.AddWithValue("match_id", MatchId);
-        cmd.Parameters.AddWithValue("match_date", MatchDate);
-        cmd.Parameters.AddWithValue("queue_name", QueueName);
-        cmd.Parameters.AddWithValue("queue_game_mode", QueueGameMode);
-        cmd.Parameters.AddWithValue("queue_game_map", QueueGameMap);
-        cmd.Parameters.AddWithValue("overtime_enabled", OvertimeEnabled);
-        cmd.Parameters.AddWithValue("region", Region);
-        cmd.Parameters.AddWithValue("is_ranked", IsRanked);
-        cmd.Parameters.AddWithValue("is_abandoned_match", IsAbandonedMatch);
-        cmd.Parameters.AddWithValue("abandoned_player_ids", AbandonedPlayerIds);
-        cmd.Parameters.AddWithValue("surrendered_team", SurrenderedTeam);
-        return cmd;
-    }
-
-    public async Task SyncToDatabase()
-    {
-        var batch = PostgresDatabase.CreateBatch();
-        for(int i = 0; i < TeamData.Length; i++)
+        Guid[] matchIds = [.. matches.Select(match => match.MatchId)];
+        ILookup<Guid, MatchHistoryTeamData> teams = (await MatchHistoryTeamData.RetrieveWhere(connection, "match_id = ANY($1) ORDER BY team_number ASC", matchIds))
+            .ToLookup(team => team.MatchId);
+        ILookup<(Guid MatchId, int TeamNumber), MatchHistoryPlayerData> players = (await MatchHistoryPlayerData.RetrieveWhere(connection, "match_id = ANY($1) ORDER BY team_number ASC, teammate_index ASC", matchIds))
+            .ToLookup(player => (player.MatchId, player.TeamNumber));
+        foreach (MatchHistoryData match in matches)
         {
-            TeamData[i].AddSyncToBatch(batch, MatchId, i);
+            MatchHistoryTeamData[] matchTeams = [.. teams[match.MatchId]];
+            foreach (MatchHistoryTeamData team in matchTeams)
+            {
+                team.SetPlayerData([.. players[(team.MatchId, team.TeamNumber)]]);
+            }
+            match.SetTeamData(matchTeams);
         }
-        batch.BatchCommands.Add(CreateBatchSyncBasicCommand());
-        await batch.ExecuteNonQueryAsync();
     }
 
-    public Packets.MatchData ToPacket()
+    /// <summary>The commands that write the players, the teams and the match, which the database runs as one.</summary>
+    public IEnumerable<NpgsqlBatchCommand> CreateBatchSyncCommandWithTeams()
     {
-        var jstr = JsonSerializer.Serialize(this, jsonSquaredRenderer);
-        var jobj = JsonObject.Parse(jstr);
-        jobj["teamData"].AsArray().ForEach(item => item["playerData"].AsArray().ForEach(playerData =>
+        List<NpgsqlBatchCommand> commands = [];
+        foreach (MatchHistoryTeamData team in TeamData)
         {
-            var sponsorGameId = playerData["sponsorGameId"].GetValue<string>();
-            playerData["sponsorGameId"] = null;
-            playerData["selectedSponsor"] = JsonNode.Parse("{\"tagName\":\"" + sponsorGameId + "\"}");
-        }));
-        var packet = new Packets.MatchData();
-        packet.MatchId = MatchId.ToString();
-        packet.MatchDate = MatchDate.ToUnixTimeMilliseconds().ToString();
-        packet.MatchData_ = jobj.ToJsonString();
-        return packet;
-    }
-
-    public IEnumerable<NpgsqlBatchCommand> CreateBatchSyncCommand()
-    {
-        var commands = new List<NpgsqlBatchCommand>() { CreateBatchSyncBasicCommand() };
-        TeamData.Select((team, i) => team.GetBatchCommands()).ForEach(cmdarr => commands.AddRange(cmdarr));
+            foreach (MatchHistoryPlayerData player in team.PlayerData)
+            {
+                commands.AddRange(player.CreateBatchSyncCommand());
+            }
+            commands.AddRange(team.CreateBatchSyncCommand());
+        }
+        commands.AddRange(CreateBatchSyncCommand());
         return commands;
     }
 
-    public virtual bool Equals(MatchHistoryData? data)
+    /// <summary>Writes the match, its teams and their players. Every row carries its own ids, so they have to be set.</summary>
+    public async Task SaveWithTeams(NpgsqlConnection connection)
     {
-        return data is not null &&
-               EqualityComparer<Type>.Default.Equals(EqualityContract, data.EqualityContract) &&
-               MatchId.Equals(data.MatchId) &&
-               MatchDate.ToUnixTimeMilliseconds() == data.MatchDate.ToUnixTimeMilliseconds() &&
-               QueueName == data.QueueName &&
-               QueueGameMode == data.QueueGameMode &&
-               QueueGameMap == data.QueueGameMap &&
-               OvertimeEnabled == data.OvertimeEnabled &&
-               Region == data.Region &&
-               IsRanked == data.IsRanked &&
-               IsAbandonedMatch == data.IsAbandonedMatch &&
-               AbandonedPlayerIds.SequenceEqual(data.AbandonedPlayerIds) &&
-               SurrenderedTeam == data.SurrenderedTeam &&
-               TeamData.SequenceEqual(data.TeamData);
+        await using NpgsqlBatch batch = new(connection);
+        foreach (NpgsqlBatchCommand command in CreateBatchSyncCommandWithTeams())
+        {
+            batch.BatchCommands.Add(command);
+        }
+        await batch.ExecuteNonQueryAsync();
     }
 
-    public override int GetHashCode()
+    // What the game gets. The properties are in the order of the JSON that was recorded, which is not the order of the
+    // columns, and the names are the camel case ones of the properties.
+
+    private sealed record MatchJson(
+        Guid MatchId, DateTimeOffset MatchDate, string QueueName, string QueueGameMode, string QueueGameMap, bool OvertimeEnabled,
+        string Region, bool IsRanked, bool IsAbandonedMatch, Guid[] AbandonedPlayerIds, int SurrenderedTeam, TeamJson[] TeamData);
+
+    private sealed record TeamJson(
+        Guid MatchId, int TeamNumber, int RoundsPlayed, int RoundsWon, int XpPerRound, int XpPerRoundWon, int XpGained, Guid TeamId,
+        int CurrentRankId, int PreviousRankId, int CurrentRankedRating, int PreviousRankedRating, int RankedRatingDelta,
+        string[] MatchPlacementData, int NumRankedMatches, int FansPerRound, int FansPerRoundWon, int FansGained, PlayerJson[] PlayerData,
+        bool UsedTeamRank, bool IsFullTeamInParty);
+
+    // The game wants the sponsor in selectedSponsor, so sponsorGameId is always null, and the sponsor has to come last.
+    private sealed record PlayerJson(
+        Guid PlayerId, Guid MatchId, int TeamNumber, string NativePlatformId, string SavedPlayerName, string SelectedBannerCatalogId,
+        string SavedSponsorName, string? SponsorGameId, bool IsAnonymousPlayer, bool HasCrewScoreEarned, int TeammateIndex, int NumKills,
+        int NumAssists, int NumDeaths, int TotalDamageDone, int CurrentRankId, int PreviousRankId, int CurrentRankedRating,
+        int PreviousRankedRating, int RankedRatingDelta, int CrewScore, Guid CrewId, Guid DivisionId, int DivisionType,
+        string[] MatchPlacementData, int NumRankedMatches, SponsorJson? SelectedSponsor);
+
+    private sealed record SponsorJson(string TagName);
+
+    public Packets.MatchData ToPacket()
     {
-        HashCode hash = new HashCode();
-        hash.Add(EqualityContract);
-        hash.Add(MatchId);
-        hash.Add(MatchDate.ToUnixTimeMilliseconds());
-        hash.Add(QueueName);
-        hash.Add(QueueGameMode);
-        hash.Add(QueueGameMap);
-        hash.Add(OvertimeEnabled);
-        hash.Add(Region);
-        hash.Add(IsRanked);
-        hash.Add(IsAbandonedMatch);
-        hash.Add(AbandonedPlayerIds);
-        hash.Add(SurrenderedTeam);
-        hash.Add(TeamData);
-        return hash.ToHashCode();
+        MatchJson json = new(MatchId, MatchDate, QueueName, QueueGameMode, QueueGameMap, OvertimeEnabled, Region, IsRanked, IsAbandonedMatch,
+            AbandonedPlayerIds, SurrenderedTeam,
+            [.. TeamData.Select(team => new TeamJson(team.MatchId, team.TeamNumber, team.RoundsPlayed, team.RoundsWon, team.XpPerRound, team.XpPerRoundWon,
+                team.XpGained, team.TeamId, team.CurrentRankId, team.PreviousRankId, team.CurrentRankedRating, team.PreviousRankedRating,
+                team.RankedRatingDelta, team.MatchPlacementData, team.NumRankedMatches, team.FansPerRound, team.FansPerRoundWon, team.FansGained,
+                [.. team.PlayerData.Select(player => new PlayerJson(player.PlayerId, player.MatchId, player.TeamNumber, player.NativePlatformId,
+                    player.SavedPlayerName, player.SelectedBannerCatalogId, player.SavedSponsorName, null, player.IsAnonymousPlayer,
+                    player.HasCrewScoreEarned, player.TeammateIndex, player.NumKills, player.NumAssists, player.NumDeaths, player.TotalDamageDone,
+                    player.CurrentRankId, player.PreviousRankId, player.CurrentRankedRating, player.PreviousRankedRating, player.RankedRatingDelta,
+                    player.CrewScore, player.CrewId, player.DivisionId, player.DivisionType, player.MatchPlacementData, player.NumRankedMatches,
+                    new SponsorJson(player.SponsorGameId)))],
+                team.UsedTeamRank, team.IsFullTeamInParty))]);
+        // The game has always been sent the JSON after it was parsed and written again, which escapes the + of the time
+        // zone of the date as \u002B. Writing the date directly would leave it.
+        string text = JsonSerializer.Serialize(json, JsonOptions);
+        return new Packets.MatchData
+        {
+            MatchId = MatchId.ToString(),
+            MatchDate = MatchDate.ToUnixTimeMilliseconds().ToString(),
+            MatchData_ = JsonNode.Parse(text)!.ToJsonString()
+        };
+    }
+
+    public static MatchHistoryData FromPacket(Packets.MatchData packet)
+    {
+        MatchJson json = JsonSerializer.Deserialize<MatchJson>(packet.MatchData_, JsonOptions) ?? throw new InvalidOperationException("Failed to deserialize MatchHistoryData from packet.");
+        MatchHistoryData match = new()
+        {
+            MatchId = json.MatchId,
+            MatchDate = json.MatchDate,
+            QueueName = json.QueueName,
+            QueueGameMode = json.QueueGameMode,
+            QueueGameMap = json.QueueGameMap,
+            OvertimeEnabled = json.OvertimeEnabled,
+            Region = json.Region,
+            IsRanked = json.IsRanked,
+            IsAbandonedMatch = json.IsAbandonedMatch,
+            AbandonedPlayerIds = json.AbandonedPlayerIds,
+            SurrenderedTeam = json.SurrenderedTeam
+        };
+        match.SetTeamData([.. json.TeamData.Select(ToTeam)]);
+        return match;
+    }
+
+    private static MatchHistoryTeamData ToTeam(TeamJson json)
+    {
+        MatchHistoryTeamData team = new()
+        {
+            MatchId = json.MatchId,
+            TeamNumber = json.TeamNumber,
+            RoundsPlayed = json.RoundsPlayed,
+            RoundsWon = json.RoundsWon,
+            XpPerRound = json.XpPerRound,
+            XpPerRoundWon = json.XpPerRoundWon,
+            TeamId = json.TeamId,
+            CurrentRankId = json.CurrentRankId,
+            PreviousRankId = json.PreviousRankId,
+            CurrentRankedRating = json.CurrentRankedRating,
+            PreviousRankedRating = json.PreviousRankedRating,
+            RankedRatingDelta = json.RankedRatingDelta,
+            MatchPlacementData = json.MatchPlacementData,
+            NumRankedMatches = json.NumRankedMatches,
+            FansPerRound = json.FansPerRound,
+            FansPerRoundWon = json.FansPerRoundWon,
+            UsedTeamRank = json.UsedTeamRank,
+            IsFullTeamInParty = json.IsFullTeamInParty
+        };
+        team.SetPlayerData([.. json.PlayerData.Select(ToPlayer)]);
+        return team;
+    }
+
+    private static MatchHistoryPlayerData ToPlayer(PlayerJson json)
+    {
+        return new MatchHistoryPlayerData
+        {
+            MatchId = json.MatchId,
+            TeamNumber = json.TeamNumber,
+            PlayerId = json.PlayerId,
+            NativePlatformId = json.NativePlatformId,
+            SavedPlayerName = json.SavedPlayerName,
+            SelectedBannerCatalogId = json.SelectedBannerCatalogId,
+            SavedSponsorName = json.SavedSponsorName,
+            SponsorGameId = json.SelectedSponsor?.TagName ?? throw new InvalidDataException("a player of the match has no selectedSponsor"),
+            IsAnonymousPlayer = json.IsAnonymousPlayer,
+            HasCrewScoreEarned = json.HasCrewScoreEarned,
+            TeammateIndex = json.TeammateIndex,
+            NumKills = json.NumKills,
+            NumAssists = json.NumAssists,
+            NumDeaths = json.NumDeaths,
+            TotalDamageDone = json.TotalDamageDone,
+            CurrentRankId = json.CurrentRankId,
+            PreviousRankId = json.PreviousRankId,
+            CurrentRankedRating = json.CurrentRankedRating,
+            PreviousRankedRating = json.PreviousRankedRating,
+            RankedRatingDelta = json.RankedRatingDelta,
+            CrewScore = json.CrewScore,
+            CrewId = json.CrewId,
+            DivisionId = json.DivisionId,
+            DivisionType = json.DivisionType,
+            MatchPlacementData = json.MatchPlacementData,
+            NumRankedMatches = json.NumRankedMatches
+        };
     }
 }

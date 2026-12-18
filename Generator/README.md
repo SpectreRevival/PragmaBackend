@@ -38,7 +38,7 @@ is `casualMatchesWon` unless `(packet).name` says otherwise.
 
 ## The packet has to match exactly
 
-The messages in `Packets` are what the game sends and expects. Every field of the packet with the same name has to be
+The messages in `Packets` (the files in `Model/api`) are what the game sends and expects. Every field of the packet with the same name has to be
 covered by one of:
 
 - a field of ours, whose type can be converted (see below)
@@ -55,9 +55,10 @@ for a message that is never sent.
 |---|---|---|
 | `bool` | `bool` | bool |
 | `int32` | `int` | int32, uint32, double, string |
-| `int64` | `long` | int64, double, string |
+| `int64` | `long` | int64, int32 (for versions), double, string |
 | `double` | `double` | double, string |
 | `string` | `string` | string |
+| `Byte` | `byte` | uint32, int32; stored in the `uint8` domain |
 | `Uuid` | `Guid` | string |
 | `google.protobuf.Timestamp` | `DateTimeOffset` | string of unix milliseconds |
 | an enum from these files | that enum | the packet's enum, or its name as a string |
@@ -65,19 +66,30 @@ for a message that is never sent.
 | `map<string, string>` | `Dictionary<string, string>` | map, stored as hstore |
 
 `repeated` makes an array, `optional` a value that can be null. An optional field needs an optional packet field.
+An enum stored in the database has labels equal to the C# names of its values, unless a value has
+`[(db_value) = "LABEL"]`.
 
 Other field options:
 
+- `(db).column`: the name of the column, or of the attribute in a composite, if it differs from the field name
+- `(db).nullable`: a list whose column may be null. The property is nullable too, and null is sent as an empty list.
+- `(db).last_updated`: a timestamp the database sets to the current time on every update, with a generated trigger.
+  `Update` never writes it or checks it for conflicts, so a loaded row may have an older value than the database
 - `(packet).name`: the name in the packet, which can be a path into nested messages, such as `"ext.viewed"`
 - `(packet).omit`: the field is never sent, and is empty in `FromPacket`
 - `(packet).lenient`: an empty or unreadable value in a packet becomes the empty value instead of an error
+- `(packet).custom`: for a field the rules cannot express, such as one composite sent as two flat packet fields. List
+  the packet fields it covers; the generated class then declares `<Field>ToPacket` and `<Field>FromPacket`, and the build
+  fails until you write them in a partial class in another file
 
 ## Storing messages
 
-- `option (table) = "name"`: rows of a table. Needs at least one field with `(db).key = true`.
+- `option (table) = "name"`: rows of a table. Needs at least one field with `(db).key = true`. If the key is not in the
+  packet, as with settings that belong to a player, `FromPacket` takes it as a second parameter.
 - `option (composite) = "name"`: stored inside a column of a table, as a Postgres composite type. Messages and enums
   used by a table or composite must be stored too, with `(composite)` or `(db_enum)`.
 - Messages with neither are only sent, never stored.
+- `option (index) = {name: "idx_items_by_player", columns: ["owning_player_id"], unique: false}`: an index on a table.
 
 Tables are classes with settable properties. Everything else is a record you change with `with`, so a value that is
 shared cannot be changed by accident.
@@ -91,6 +103,8 @@ await row.Update(connection);
 ```
 
 - `Retrieve`: loads a row, or returns null.
+- `RetrieveWhere(connection, "owning_player_id = $1", playerId)`: loads every row that matches. Pass values as
+  parameters, never inside the condition.
 - `Insert`: adds a row, and fails if one with the same key exists.
 - `Upsert`: adds a row or replaces every column of the existing one.
 - `Update`: writes only the columns that changed since the row was loaded. If someone else changed one of those columns
@@ -98,7 +112,9 @@ await row.Update(connection);
 - `Modify(connection, key, row => ...)`: loads, changes and updates, and starts over on a conflict. Use it to change a
   value based on its current one.
 - `Increment(connection, key, casualMatchesWon: 1)`: for `(db).counter` fields, adds in the database.
-- `CreateDefault(key)`: with `option (defaults_file)`, a new row with the values from `Model/defaults`.
+- `CreateDefault(key)`: with `option (defaults_file)`, a new row with the values from `Model/defaults`. Every property
+  except the key has to be in the file. With `option (defaults_file_is_packet) = true` the file is written like the
+  packet instead, with packet field names, and an unknown name is an error.
 
 `RetrieveFromDatabase(key)` and `SyncToDatabase()` open a connection of their own. They exist for code written before
 the generator.

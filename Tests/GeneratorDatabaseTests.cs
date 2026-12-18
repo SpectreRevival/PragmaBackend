@@ -139,6 +139,27 @@ public class GeneratorDatabaseTests
     }
 
     [TestMethod]
+    public async Task ModifyCreatesAMissingRowOnce()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Guid id = Guid.NewGuid();
+        Everything Create()
+        {
+            Everything created = CreateRow();
+            created.Id = id;
+            return created;
+        }
+
+        // ten writers find no row; one inserts it, and the others must apply their change to that row
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
+        {
+            await using NpgsqlConnection own = await Connect();
+            await Everything.Modify(own, id, r => r.Note += "x", Create);
+        }));
+        Assert.AreEqual("note" + new string('x', 10), (await Everything.Retrieve(connection, id))!.Note);
+    }
+
+    [TestMethod]
     public async Task IncrementAddsInTheDatabase()
     {
         await using NpgsqlConnection connection = await Connect();
@@ -193,6 +214,94 @@ public class GeneratorDatabaseTests
         {
             (await Everything.Retrieve(connection, row.Id)).Should().BeEquivalentTo(row);
         }
+    }
+
+    [TestMethod]
+    public async Task RenamedColumnsAndBytesAreStored()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Settings settings = new() { PlayerId = Guid.NewGuid(), Version = 3, Color = new Color { R = 200, G = 0 }, UseThing = true, ChangedAt = DateTimeOffset.UnixEpoch };
+        await settings.Insert(connection);
+        (await Settings.Retrieve(connection, settings.PlayerId)).Should().BeEquivalentTo(settings);
+
+        await using NpgsqlCommand columns = new("SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'test_settings'", connection);
+        Assert.AreEqual("player_id,test_settings_version,color,thing,extra,changed_at", await columns.ExecuteScalarAsync());
+    }
+
+    [TestMethod]
+    public async Task IncompleteCompositesAreRejected()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything inColumn = CreateRow();
+        inColumn.MainPart = inColumn.MainPart with { Details = null! };
+        await Assert.ThrowsAsync<PostgresException>(() => inColumn.Insert(connection));
+
+        Everything inList = CreateRow();
+        inList.Parts = [inList.Parts[0] with { Details = null! }];
+        await Assert.ThrowsAsync<PostgresException>(() => inList.Insert(connection));
+    }
+
+    [TestMethod]
+    public async Task LastUpdatedIsSetByTheDatabaseAndNeverConflicts()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Settings settings = new() { PlayerId = Guid.NewGuid(), Version = 1, Color = new Color { R = 1, G = 1 }, UseThing = false, ChangedAt = DateTimeOffset.UnixEpoch };
+        await settings.Insert(connection);
+        Settings first = (await Settings.Retrieve(connection, settings.PlayerId))!;
+        Settings second = (await Settings.Retrieve(connection, settings.PlayerId))!;
+
+        first.Version = 2;
+        await first.Update(connection);
+        // the trigger changed changed_at, which must not count as a conflict for a change to another column
+        second.UseThing = true;
+        second.ChangedAt = DateTimeOffset.UnixEpoch.AddDays(1);
+        await second.Update(connection);
+
+        Settings read = (await Settings.Retrieve(connection, settings.PlayerId))!;
+        Assert.AreEqual(2, read.Version);
+        Assert.IsTrue(read.UseThing);
+        Assert.IsTrue(read.ChangedAt > DateTimeOffset.UtcNow.AddMinutes(-5), "set by the trigger, not by the row");
+    }
+
+    [TestMethod]
+    public async Task RowsCanBeFoundByCondition()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        string note = "find me " + Guid.NewGuid();
+        Everything[] rows = [CreateRow(), CreateRow(), CreateRow()];
+        rows[0].Note = note;
+        rows[2].Note = note;
+        foreach (Everything row in rows)
+        {
+            await row.Insert(connection);
+        }
+
+        List<Everything> found = await Everything.RetrieveWhere(connection, "note = $1", note);
+        CollectionAssert.AreEquivalent(new[] { rows[0].Id, rows[2].Id }, found.Select(r => r.Id).ToArray());
+        Assert.IsTrue(found.All(r => r.IsStored()));
+
+        await using NpgsqlCommand index = new("SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_test_everything_by_note'", connection);
+        StringAssert.Contains((string)(await index.ExecuteScalarAsync())!, "(note, small)");
+    }
+
+    [TestMethod]
+    public async Task EnumLabelsAndNullableListsAreStored()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        Everything row = CreateRow();
+        row.Mood = Mood.Angry;
+        row.MaybeParts = null;
+        await row.Insert(connection);
+        Everything read = (await Everything.Retrieve(connection, row.Id))!;
+        Assert.IsNull(read.MaybeParts);
+        Assert.AreEqual(Mood.Angry, read.Mood);
+
+        read.MaybeParts = [];
+        await read.Update(connection);
+        Assert.AreEqual(0, (await Everything.Retrieve(connection, row.Id))!.MaybeParts!.Length);
+
+        await using NpgsqlCommand label = new("SELECT mood::text FROM test_everything WHERE id = $1", connection) { Parameters = { new() { Value = row.Id } } };
+        Assert.AreEqual("ANGRY", await label.ExecuteScalarAsync());
     }
 }
 
