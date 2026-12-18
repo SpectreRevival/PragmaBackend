@@ -28,7 +28,12 @@ public static class SchemaWriter
         {
             IEnumerable<string> columns = table.Fields.Select(f => $"    {f.Column} {SqlType(f, messages, enums)}{(f.IsOptional ? "" : " NOT NULL")}");
             string key = $"    PRIMARY KEY ({string.Join(", ", table.Keys.Select(k => k.Column))})";
-            statements.Add($"CREATE TABLE IF NOT EXISTS {table.Table} (\n{string.Join(",\n", columns.Append(key))}\n);");
+            IEnumerable<string> checks = table.Fields
+                .Where(f => f.Kind == ValueKind.Message && !f.IsRepeated)
+                .Select(f => CompositeCheck(f, messages))
+                .Where(check => check != null)
+                .Select(check => $"    CHECK ({check})")!;
+            statements.Add($"CREATE TABLE IF NOT EXISTS {table.Table} (\n{string.Join(",\n", columns.Append(key).Concat(checks))}\n);");
         }
 
         CodeWriter code = new();
@@ -61,6 +66,32 @@ public static class SchemaWriter
             }
         }
         return code.ToString();
+    }
+
+    // NOT NULL on a column does not reach inside a composite, so every attribute that must have a value is checked
+    private static string? CompositeCheck(ModelField column, IReadOnlyList<ModelMessage> messages)
+    {
+        List<string> conditions = [];
+        AddAttributes($"({column.Column})", column.TypeName!, messages, conditions);
+        if (conditions.Count == 0)
+        {
+            return null;
+        }
+        string all = string.Join(" AND ", conditions);
+        return column.IsOptional ? $"{column.Column} IS NULL OR ({all})" : all;
+    }
+
+    private static void AddAttributes(string path, string composite, IReadOnlyList<ModelMessage> messages, List<string> conditions)
+    {
+        foreach (ModelField attribute in messages.First(m => m.Name == composite).Fields.Where(f => !f.IsOptional))
+        {
+            string attributePath = $"{path}.{attribute.Column}";
+            conditions.Add($"{attributePath} IS NOT NULL");
+            if (attribute.Kind == ValueKind.Message && !attribute.IsRepeated)
+            {
+                AddAttributes(attributePath, attribute.TypeName!, messages, conditions);
+            }
+        }
     }
 
     private static string CreateTypeIfMissing(string name, string definition, string? statement = null)
