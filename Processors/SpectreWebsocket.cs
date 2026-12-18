@@ -10,7 +10,7 @@ using System.Text.Json;
 
 namespace Processors;
 
-public partial class SpectreWebsocket
+public partial class SpectreWebsocket : Rpcs.IRpcSession
 {
     private static readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, SpectreWebsocket>> ConnectionsByPlayerId = new();
     public required Guid PlayerId { get; init; }

@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package spectre;
+
+import "google/protobuf/empty.proto";
+
+// Crews are not implemented. The client waits for these answers, so they answer with nothing.
+service MtnCrewServiceRpc {
+  rpc GetCrewByPlayerIdV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetCrewEndOfMatchDataV2(google.protobuf.Empty) returns (google.protobuf.Empty);
+}

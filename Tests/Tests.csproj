@@ -25,6 +25,8 @@
 	</ItemGroup>
 	<PropertyGroup>
 		<GeneratedNamespace>Tests.Generated</GeneratedNamespace>
+		<GeneratedParts>model+processors</GeneratedParts>
+		<ProcessorNamespace>Tests.Rpcs</ProcessorNamespace>
 	</PropertyGroup>
 	<Import Project="..\Generator\Generator.targets" />
 	<ItemGroup>

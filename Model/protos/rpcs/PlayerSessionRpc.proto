@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package spectre;
+
+import "google/protobuf/empty.proto";
+
+service PlayerSessionRpc {
+  rpc HeartbeatV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+}

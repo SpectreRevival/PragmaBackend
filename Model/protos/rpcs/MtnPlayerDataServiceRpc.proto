@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package spectre;
+
+import "FetchLoadoutsRequest.proto";
+import "PlayerMatchmakingData.proto";
+
+service MtnPlayerDataServiceRpc {
+  rpc GetMatchmakingDataClientV1(Packets.FetchLoadoutsRequest) returns (Packets.PlayerMatchmakingDataResponse);
+}

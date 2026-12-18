@@ -1,0 +1,10 @@
+// An rpc for RpcProcessorTests. Its names are not checked against rpctypes.json, since the game does not know it.
+syntax = "proto3";
+
+package spectre;
+
+import "protos/Everything.proto";
+
+service TestRpc {
+  rpc SaveEverythingV1(Everything) returns (Everything);
+}

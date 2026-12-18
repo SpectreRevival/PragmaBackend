@@ -1,13 +1,21 @@
 <!--
   Runs the generator before compiling. Import it and add:
-    ModelProto   the files that describe our own classes
+    ModelProto   the files that describe our own classes and rpcs
     PacketProto  the packets they are converted to and from
+  Optional properties:
+    GeneratedNamespace  namespace of the generated classes
+    RpcNamesFile        rpctypes.json, to check that every rpc is one the game knows
+    GeneratedParts      what to generate: model, processors, or model+processors
+    ProcessorNamespace  namespace of the processors; each service gets its own namespace below it
+    ModelProtoRoot      folder that names in ModelProto are relative to, if not this project
 -->
 <Project>
 
   <PropertyGroup>
     <GeneratorDirectory>$(MSBuildThisFileDirectory)</GeneratorDirectory>
     <GeneratedNamespace Condition="'$(GeneratedNamespace)' == ''">Model</GeneratedNamespace>
+    <GeneratedParts Condition="'$(GeneratedParts)' == ''">model</GeneratedParts>
+    <ModelProtoRoot Condition="'$(ModelProtoRoot)' == ''">$(MSBuildProjectDirectory)</ModelProtoRoot>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,18 +37,29 @@
   </Target>
 
   <Target Name="RunGenerator" Condition="'$(SkipGenerator)' != 'true'"
-          Inputs="@(ModelProto);@(PacketProto);$(GeneratorDirectory)protos/spectre/options.proto;$(GeneratorDirectory)bin/$(Configuration)/net10.0/Generator.dll;$(MSBuildProjectFullPath)"
+          Inputs="@(ModelProto);@(PacketProto);$(RpcNamesFile);$(GeneratorDirectory)protos/spectre/options.proto;$(GeneratorDirectory)bin/$(Configuration)/net10.0/Generator.dll;$(MSBuildProjectFullPath)"
           Outputs="$(IntermediateOutputPath)generated/stamp">
+    <PropertyGroup>
+      <ModelProtoRootPath>$([System.IO.Path]::GetFullPath('$(ModelProtoRoot)/'))</ModelProtoRootPath>
+    </PropertyGroup>
     <ItemGroup>
-      <GeneratorArgument Include="--proto_path=." />
+      <ModelProtoName Include="@(ModelProto)">
+        <Name>$([MSBuild]::MakeRelative('$(ModelProtoRootPath)', '%(FullPath)'))</Name>
+      </ModelProtoName>
+    </ItemGroup>
+    <ItemGroup>
+      <GeneratorArgument Include="--proto_path=$(ModelProtoRootPath)" />
       <GeneratorArgument Include="--proto_path=$(GeneratorDirectory)protos" />
       <GeneratorArgument Include="@(PacketProto->'--proto_path=%(RootDir)%(Directory)'->Distinct())" />
       <GeneratorArgument Include="--proto_path=$(Protobuf_StandardImportsPath)" />
       <GeneratorArgument Include="--plugin=protoc-gen-spectre=$(GeneratorExecutable)" />
       <GeneratorArgument Include="--spectre_opt=namespace=$(GeneratedNamespace)" />
+      <GeneratorArgument Include="--spectre_opt=parts=$(GeneratedParts)" />
+      <GeneratorArgument Include="--spectre_opt=processor_namespace=$(ProcessorNamespace)" Condition="'$(ProcessorNamespace)' != ''" />
+      <GeneratorArgument Include="--spectre_opt=rpc_names=$([System.IO.Path]::GetFullPath('$(RpcNamesFile)'))" Condition="'$(RpcNamesFile)' != ''" />
       <GeneratorArgument Include="--spectre_out=$(GeneratedDirectory)" />
       <!-- our files are named by their path, because packets often have the same file name -->
-      <GeneratorArgument Include="@(ModelProto->'%(Identity)'->Replace('\', '/'))" />
+      <GeneratorArgument Include="@(ModelProtoName->'%(Name)'->Replace('\', '/'))" />
       <GeneratorArgument Include="@(PacketProto->'%(Filename)%(Extension)')" />
     </ItemGroup>
     <RemoveDir Directories="$(GeneratedDirectory)" />

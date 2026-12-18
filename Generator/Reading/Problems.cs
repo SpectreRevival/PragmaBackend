@@ -8,6 +8,8 @@ public sealed record SourceLocation(FileDescriptorProto File, int[] Path)
     // field numbers in descriptor.proto
     private const int MessageInFile = 4;
     private const int EnumInFile = 5;
+    private const int ServiceInFile = 6;
+    private const int MethodInService = 2;
     private const int FieldInMessage = 2;
 
     public static SourceLocation OfMessage(FileDescriptorProto file, int index)
@@ -18,6 +20,11 @@ public sealed record SourceLocation(FileDescriptorProto File, int[] Path)
     public static SourceLocation OfEnum(FileDescriptorProto file, int index)
     {
         return new SourceLocation(file, [EnumInFile, index]);
+    }
+
+    public static SourceLocation OfMethod(FileDescriptorProto file, int service, int method)
+    {
+        return new SourceLocation(file, [ServiceInFile, service, MethodInService, method]);
     }
 
     public SourceLocation Field(int index)

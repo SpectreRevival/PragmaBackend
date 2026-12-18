@@ -18,6 +18,19 @@
     <DefineConstants>$(DefineConstants);DO_TICKET_BYPASS;DO_RPC_TRACER</DefineConstants>
   </PropertyGroup>
 
+	<PropertyGroup>
+		<!-- the rpcs declared in Model/protos; Model generates the classes, this project the processors -->
+		<GeneratedParts>processors</GeneratedParts>
+		<ProcessorNamespace>Processors.Rpcs</ProcessorNamespace>
+		<ModelProtoRoot>..\Model</ModelProtoRoot>
+		<RpcNamesFile>..\BackendServer\resources\rpctypes.json</RpcNamesFile>
+	</PropertyGroup>
+	<Import Project="..\Generator\Generator.targets" />
+	<ItemGroup>
+		<ModelProto Include="..\Model\protos\**\*.proto" />
+		<PacketProto Include="..\Packets\*.proto" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<ProjectReference Include="..\Model\Model.csproj"></ProjectReference>
 		<ProjectReference Include="..\Packets\Packets.csproj"></ProjectReference>
