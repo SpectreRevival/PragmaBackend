@@ -86,6 +86,7 @@ Other field options:
 - `option (composite) = "name"`: stored inside a column of a table, as a Postgres composite type. Messages and enums
   used by a table or composite must be stored too, with `(composite)` or `(db_enum)`.
 - Messages with neither are only sent, never stored.
+- `option (index) = {name: "idx_items_by_player", columns: ["owning_player_id"], unique: false}`: an index on a table.
 
 Tables are classes with settable properties. Everything else is a record you change with `with`, so a value that is
 shared cannot be changed by accident.
@@ -99,6 +100,8 @@ await row.Update(connection);
 ```
 
 - `Retrieve`: loads a row, or returns null.
+- `RetrieveWhere(connection, "owning_player_id = $1", playerId)`: loads every row that matches. Pass values as
+  parameters, never inside the condition.
 - `Insert`: adds a row, and fails if one with the same key exists.
 - `Upsert`: adds a row or replaces every column of the existing one.
 - `Update`: writes only the columns that changed since the row was loaded. If someone else changed one of those columns

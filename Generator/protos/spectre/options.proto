@@ -51,6 +51,13 @@ message PacketConstant {
   }
 }
 
+// An index on a table. The name is kept as given, so existing indexes are recognised.
+message Index {
+  string name = 1;
+  repeated string columns = 2;
+  bool unique = 3;
+}
+
 extend google.protobuf.FieldOptions {
   Packet packet = 50000;
   Db db = 50001;
@@ -72,6 +79,7 @@ extend google.protobuf.MessageOptions {
   string defaults_file = 50006;
   // The defaults file is written like the packet, with packet field names, instead of like our class.
   bool defaults_file_is_packet = 50007;
+  repeated Index index = 50008;
 }
 
 extend google.protobuf.EnumOptions {

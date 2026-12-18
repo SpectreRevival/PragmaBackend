@@ -30,6 +30,7 @@ public sealed record ModelMessage
     public required IReadOnlyList<string> PacketUnused { get; init; }
     public required string? DefaultsFile { get; init; }
     public required bool DefaultsFileIsPacket { get; init; }
+    public required IReadOnlyList<Generator.Options.Index> Indexes { get; init; }
     public required IReadOnlyList<ModelField> Fields { get; init; }
 
     public bool IsStored => Table != null || Composite != null;

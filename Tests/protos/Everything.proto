@@ -8,6 +8,7 @@ import "google/protobuf/timestamp.proto";
 
 message Everything {
   option (table) = "test_everything";
+  option (index) = {name: "idx_test_everything_by_note", columns: ["note", "small"]};
   option (packet_constant) = {name: "version", text: "173322"};
   option (packet_unused) = "notNeeded";
   option (packet_unused) = "ext.other";

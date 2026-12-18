@@ -241,6 +241,27 @@ public class GeneratorDatabaseTests
         Assert.IsTrue(read.UseThing);
         Assert.IsTrue(read.ChangedAt > DateTimeOffset.UtcNow.AddMinutes(-5), "set by the trigger, not by the row");
     }
+
+    [TestMethod]
+    public async Task RowsCanBeFoundByCondition()
+    {
+        await using NpgsqlConnection connection = await Connect();
+        string note = "find me " + Guid.NewGuid();
+        Everything[] rows = [CreateRow(), CreateRow(), CreateRow()];
+        rows[0].Note = note;
+        rows[2].Note = note;
+        foreach (Everything row in rows)
+        {
+            await row.Insert(connection);
+        }
+
+        List<Everything> found = await Everything.RetrieveWhere(connection, "note = $1", note);
+        CollectionAssert.AreEquivalent(new[] { rows[0].Id, rows[2].Id }, found.Select(r => r.Id).ToArray());
+        Assert.IsTrue(found.All(r => r.IsStored()));
+
+        await using NpgsqlCommand index = new("SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_test_everything_by_note'", connection);
+        StringAssert.Contains((string)(await index.ExecuteScalarAsync())!, "(note, small)");
+    }
 }
 
 internal static class RowExtensions

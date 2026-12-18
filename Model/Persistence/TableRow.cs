@@ -41,6 +41,33 @@ public abstract class TableRow<TRow, TKey> where TRow : TableRow<TRow, TKey>, IT
         return row;
     }
 
+    /// <summary>
+    /// The rows that match a condition, such as RetrieveWhere(connection, "owning_player_id = $1", playerId). The
+    /// values are passed as parameters, so never put them into the condition itself.
+    /// </summary>
+    public static async Task<List<TRow>> RetrieveWhere(NpgsqlConnection connection, string condition, params object[] values)
+    {
+        string select = Table.SelectSql[..Table.SelectSql.IndexOf(" WHERE ", StringComparison.Ordinal)];
+        await using NpgsqlCommand command = new($"{select} WHERE {condition}", connection);
+        foreach (object value in values)
+        {
+            command.Parameters.Add(new NpgsqlParameter { Value = value });
+        }
+        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+        List<TRow> rows = [];
+        while (await reader.ReadAsync())
+        {
+            TRow row = Table.Create();
+            for (int i = 0; i < Table.Columns.Count; i++)
+            {
+                await Table.Columns[i].Read(row, reader, i);
+            }
+            row.Remember();
+            rows.Add(row);
+        }
+        return rows;
+    }
+
     /// <summary>Opens a connection for one read. Inside a request, prefer the overload that takes the connection.</summary>
     public static async Task<TRow?> Retrieve(TKey key)
     {

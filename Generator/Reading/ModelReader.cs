@@ -88,6 +88,7 @@ public sealed class ModelReader(Problems problems)
             PacketUnused = [.. options.GetExtension(OptionsExtensions.PacketUnused) ?? []],
             DefaultsFile = NullIfEmpty(options.GetExtension(OptionsExtensions.DefaultsFile)),
             DefaultsFileIsPacket = options.GetExtension(OptionsExtensions.DefaultsFileIsPacket),
+            Indexes = [.. options.GetExtension(OptionsExtensions.Index) ?? []],
             Fields = fields
         };
     }
@@ -170,6 +171,17 @@ public sealed class ModelReader(Problems problems)
         if (message.DefaultsFileIsPacket && (message.DefaultsFile == null || message.PacketName == null))
         {
             problems.Add(message.Location, $"{message.Name} has defaults_file_is_packet, so it needs defaults_file and a packet");
+        }
+        foreach (Generator.Options.Index index in message.Indexes)
+        {
+            if (message.Table == null || index.Name.Length == 0 || index.Columns.Count == 0)
+            {
+                problems.Add(message.Location, $"{message.Name}: an index needs a table, a name and columns");
+            }
+            foreach (string column in index.Columns.Where(c => message.Fields.All(f => f.Column != c)))
+            {
+                problems.Add(message.Location, $"{message.Name}: index {index.Name} uses column {column}, which the table does not have");
+            }
         }
         foreach (ModelField field in message.Fields)
         {

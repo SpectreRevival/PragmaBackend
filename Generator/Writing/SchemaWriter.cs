@@ -45,6 +45,10 @@ public static class SchemaWriter
                 .Where(f => f.Kind == ValueKind.Message && f.IsRepeated)
                 .Select(f => $"    CHECK ({messages.First(m => m.Name == f.TypeName).Composite}_all_complete({f.Column}))"));
             statements.Add($"CREATE TABLE IF NOT EXISTS {table.Table} (\n{string.Join(",\n", columns.Append(key).Concat(checks))}\n);");
+            foreach (Generator.Options.Index index in table.Indexes)
+            {
+                statements.Add($"CREATE {(index.Unique ? "UNIQUE " : "")}INDEX IF NOT EXISTS {index.Name} ON {table.Table} ({string.Join(", ", index.Columns)});");
+            }
             foreach (ModelField field in table.Fields.Where(f => f.IsLastUpdated))
             {
                 string function = $"{table.Table}_set_{field.Column}";
