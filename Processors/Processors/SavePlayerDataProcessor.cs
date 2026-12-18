@@ -59,6 +59,20 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
         }
     }
 
+    private static async Task SendPartyToOtherMembers(Guid partyId, Guid playerId)
+    {
+        try
+        {
+            // a new version, or the game keeps the party it has
+            Model.Party party = await Parties.PartyStore.Change(partyId, p => p.Version++);
+            await Parties.PartyJson.NotifyOtherMembersBestEffort(party, playerId, await Parties.PartyJson.BuildPartyJson(party));
+        }
+        catch (Exception ex)
+        {
+            Log.Warning("SavePlayerData: could not send the new banner of {PlayerId} to party {PartyId}: {Message}", playerId, partyId, ex.Message);
+        }
+    }
+
     /// <summary>Saves for the player named in the packet. Only for trusted callers such as the game server.</summary>
     public static Task<SpectreWebsocketMessage> ProcessSave(SpectreWebsocketRequest Packet)
     {
@@ -107,8 +121,10 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
         await Model.GamepadConfig.FromPacket(packetData.Data.GamepadConfig, playerId).Upsert(connection);
 
         // the game and the game server can both save at once; Modify applies this on top of whatever the other wrote
+        bool bannerChanged = false;
         await Model.ProfileData.Modify(connection, playerId, profile =>
         {
+            bannerChanged = banner is Guid newBanner && newBanner != profile.BannerItemId;
             profile.BannerItemId = banner ?? profile.BannerItemId;
             profile.PreSprayItemId = preSpray ?? profile.PreSprayItemId;
             profile.MatchSprayItemId = matchSpray ?? profile.MatchSprayItemId;
@@ -119,6 +135,12 @@ public class SavePlayerDataProcessor : WebsocketPacketProcessor, IWebsocketPacke
             profile.DefenderWeaponLoadoutId = defenderWeapon ?? profile.DefenderWeaponLoadoutId;
             profile.PlayerFlags = playerFlags;
         });
+
+        // the other members of the party show the banner
+        if (bannerChanged && await Parties.PartyStore.FindPartyOf(connection, playerId) is Guid partyId)
+        {
+            await SendPartyToOtherMembers(partyId, playerId);
+        }
 
         Log.Information("SavePlayerData: saved for {PlayerId}", playerId);
         return SpectreWebsocketMessage.From("{\"success\":true}");

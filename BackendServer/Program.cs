@@ -93,10 +93,12 @@ HTTPPacketHandler.InstantiateSingletons();
 WebsocketPacketProcessor.InstantiateSingletons();
 StaticHTTPResponder.InstantiateResponders();
 StaticWebsocketResponder.InstantiateResponders();
-if (VivoxTokenGenerator.LoadConfiguration(PostgresDatabase.Get().GetConfiguration()))
+// without Vivox the game is still answered, with a failed chat login, instead of with nothing
+if (!VivoxTokenGenerator.LoadConfiguration(PostgresDatabase.Get().GetConfiguration()))
 {
-    WebsocketPacketProcessor.singletons.Add(new LoginToChatProcessor(LoginToChatProcessor.GetRpcType()));
+    Log.Warning("Vivox is not configured (Vivox:SecretKey/Issuer/Domain/Server); voice and text chat are disabled");
 }
+WebsocketPacketProcessor.singletons.Add(new LoginToChatProcessor(LoginToChatProcessor.GetRpcType()));
 
 try
 {
