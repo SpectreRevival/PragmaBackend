@@ -101,7 +101,9 @@ await row.Update(connection);
 - `Modify(connection, key, row => ...)`: loads, changes and updates, and starts over on a conflict. Use it to change a
   value based on its current one.
 - `Increment(connection, key, casualMatchesWon: 1)`: for `(db).counter` fields, adds in the database.
-- `CreateDefault(key)`: with `option (defaults_file)`, a new row with the values from `Model/defaults`.
+- `CreateDefault(key)`: with `option (defaults_file)`, a new row with the values from `Model/defaults`. Every property
+  except the key has to be in the file. With `option (defaults_file_is_packet) = true` the file is written like the
+  packet instead, with packet field names, and an unknown name is an error.
 
 `RetrieveFromDatabase(key)` and `SyncToDatabase()` open a connection of their own. They exist for code written before
 the generator.

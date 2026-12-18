@@ -87,6 +87,7 @@ public sealed class ModelReader(Problems problems)
             PacketConstants = [.. options.GetExtension(OptionsExtensions.PacketConstant) ?? []],
             PacketUnused = [.. options.GetExtension(OptionsExtensions.PacketUnused) ?? []],
             DefaultsFile = NullIfEmpty(options.GetExtension(OptionsExtensions.DefaultsFile)),
+            DefaultsFileIsPacket = options.GetExtension(OptionsExtensions.DefaultsFileIsPacket),
             Fields = fields
         };
     }
@@ -163,6 +164,10 @@ public sealed class ModelReader(Problems problems)
         if (message.Table == null && message.DefaultsFile != null)
         {
             problems.Add(message.Location, $"{message.Name} has defaults_file but is not a table");
+        }
+        if (message.DefaultsFileIsPacket && (message.DefaultsFile == null || message.PacketName == null))
+        {
+            problems.Add(message.Location, $"{message.Name} has defaults_file_is_packet, so it needs defaults_file and a packet");
         }
         foreach (ModelField field in message.Fields)
         {

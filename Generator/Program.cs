@@ -12,7 +12,7 @@ ExtensionRegistry registry =
 [
     OptionsExtensions.Packet, OptionsExtensions.Db,
     OptionsExtensions.Table, OptionsExtensions.Composite, OptionsExtensions.PacketMessage, OptionsExtensions.NoPacket,
-    OptionsExtensions.PacketConstant, OptionsExtensions.PacketUnused, OptionsExtensions.DefaultsFile,
+    OptionsExtensions.PacketConstant, OptionsExtensions.PacketUnused, OptionsExtensions.DefaultsFile, OptionsExtensions.DefaultsFileIsPacket,
     OptionsExtensions.DbEnum
 ];
 using Stream input = Console.OpenStandardInput();

@@ -35,6 +35,7 @@
 		<Protobuf Include="protos\packets\*.proto" ProtoRoot="protos\packets" GrpcServices="None" />
 	</ItemGroup>
 	<ItemGroup>
+		<None Include="defaults\**\*" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="testrequests\**\*" CopyToOutputDirectory="PreserveNewest"></None>
 		<None Include="..\BackendServer\resources\**\*" Link="resources\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>

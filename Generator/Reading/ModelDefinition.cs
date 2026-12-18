@@ -29,6 +29,7 @@ public sealed record ModelMessage
     public required IReadOnlyList<PacketConstant> PacketConstants { get; init; }
     public required IReadOnlyList<string> PacketUnused { get; init; }
     public required string? DefaultsFile { get; init; }
+    public required bool DefaultsFileIsPacket { get; init; }
     public required IReadOnlyList<ModelField> Fields { get; init; }
 
     public bool IsStored => Table != null || Composite != null;

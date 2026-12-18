@@ -55,6 +55,8 @@ message Detail {
 message Settings {
   option (table) = "test_settings";
   option (packet_message) = "SettingsPacket";
+  option (defaults_file) = "TestSettings.json";
+  option (defaults_file_is_packet) = true;
 
   Uuid player_id = 1 [(db).key = true, (packet).omit = true];
   int64 version = 2 [(db).column = "test_settings_version"];

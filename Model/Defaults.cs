@@ -1,3 +1,4 @@
+using Google.Protobuf;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -36,5 +37,14 @@ public static class Defaults
             }
         });
         return JsonSerializer.Deserialize<T>(json, options) ?? throw new InvalidDataException($"defaults/{file} is empty");
+    }
+
+    // without WithIgnoreUnknownFields, so a misspelled name in the file is an error instead of a default
+    private static readonly JsonParser PacketParser = new(JsonParser.Settings.Default);
+
+    /// <summary>Reads a defaults file that is written like the packet, with the packet's field names.</summary>
+    public static T ReadPacket<T>(string file) where T : IMessage<T>, new()
+    {
+        return PacketParser.Parse<T>(Files.GetOrAdd(file, name => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "defaults", name))));
     }
 }

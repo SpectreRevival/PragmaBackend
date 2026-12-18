@@ -132,4 +132,15 @@ public class GeneratorTests
         Settings read = Settings.FromPacket(packet, player);
         read.Should().BeEquivalentTo(settings);
     }
+
+    [TestMethod]
+    public void DefaultsCanBeWrittenLikeThePacket()
+    {
+        Guid player = Guid.NewGuid();
+        Settings settings = Settings.CreateDefault(player);
+        Assert.AreEqual(player, settings.PlayerId);
+        Assert.AreEqual(4, settings.Version);
+        Assert.AreEqual(new Color { R = 10, G = 20 }, settings.Color);
+        Assert.IsTrue(settings.UseThing);
+    }
 }

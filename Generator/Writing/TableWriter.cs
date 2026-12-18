@@ -18,7 +18,7 @@ public static class TableWriter
         return $"TableRow<{row}>, ITableRow<{row}>, {syncable}<{row}>, IBulkWriteable";
     }
 
-    public static void Write(CodeWriter code, ModelMessage message)
+    public static void Write(CodeWriter code, ModelMessage message, PacketMapping? mapping)
     {
         string key = KeyTypeOf(message);
         List<ModelField> keys = [.. message.Keys];
@@ -80,7 +80,14 @@ public static class TableWriter
             code.Line($"/// <summary>A new row with the values from defaults/{message.DefaultsFile}.</summary>");
             using (code.Block($"public static {message.Name} CreateDefault({key} key)"))
             {
-                code.Line($"{message.Name} row = Defaults.Read<{message.Name}>(\"{message.DefaultsFile}\", {string.Join(", ", keys.Select(k => $"\"{k.Name}\""))});");
+                if (message.DefaultsFileIsPacket)
+                {
+                    code.Line($"{message.Name} row = FromPacket(Defaults.ReadPacket<{mapping!.Packet.ClassName}>(\"{message.DefaultsFile}\"){(PacketWriter.TakesKey(message) ? ", key" : "")});");
+                }
+                else
+                {
+                    code.Line($"{message.Name} row = Defaults.Read<{message.Name}>(\"{message.DefaultsFile}\", {string.Join(", ", keys.Select(k => $"\"{k.Name}\""))});");
+                }
                 foreach (ModelField field in keys)
                 {
                     code.Line($"row.{field.Name} = {(keys.Count == 1 ? "key" : "key." + field.Name)};");

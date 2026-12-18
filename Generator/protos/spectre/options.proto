@@ -64,6 +64,8 @@ extend google.protobuf.MessageOptions {
   repeated string packet_unused = 50005;
   // File in Model/defaults with the values of a new row. Generates CreateDefault.
   string defaults_file = 50006;
+  // The defaults file is written like the packet, with packet field names, instead of like our class.
+  bool defaults_file_is_packet = 50007;
 }
 
 extend google.protobuf.EnumOptions {

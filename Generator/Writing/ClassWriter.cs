@@ -48,7 +48,7 @@ public sealed class ClassWriter(string classNamespace)
             }
             else
             {
-                TableWriter.Write(code, message);
+                TableWriter.Write(code, message, mapping);
             }
             if (mapping != null)
             {
