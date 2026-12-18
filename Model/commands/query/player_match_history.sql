@@ -1,1 +1,0 @@
-SELECT * FROM match_history_player_data WHERE match_id=@match_id AND player_id=@player_id;
