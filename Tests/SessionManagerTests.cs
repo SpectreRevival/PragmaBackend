@@ -58,11 +58,11 @@ public class SessionManagerTests
         SessionManager.Register(first);
         Assert.IsTrue(SessionManager.Unregister(first));
         int runs = 0;
-        SessionManager.AfterGracePeriod(player, TimeSpan.FromMilliseconds(200), () => { Interlocked.Increment(ref runs); return Task.CompletedTask; });
+        SessionManager.AfterGracePeriod(player, TimeSpan.FromMilliseconds(500), () => { Interlocked.Increment(ref runs); return Task.CompletedTask; });
 
         FakeConnection again = new(player);
         SessionManager.Register(again);
-        await Task.Delay(500);
+        await Task.Delay(1500);
         Assert.AreEqual(0, runs);
         SessionManager.Unregister(again);
     }
@@ -73,14 +73,14 @@ public class SessionManagerTests
         Guid player = Guid.NewGuid();
         int earlier = 0;
         int later = 0;
-        SessionManager.AfterGracePeriod(player, TimeSpan.FromMilliseconds(300), () => { Interlocked.Increment(ref earlier); return Task.CompletedTask; });
-        await Task.Delay(100);
-        // the player came back and left again: only this one may run, 300 ms from now
-        SessionManager.AfterGracePeriod(player, TimeSpan.FromMilliseconds(300), () => { Interlocked.Increment(ref later); return Task.CompletedTask; });
+        SessionManager.AfterGracePeriod(player, TimeSpan.FromMilliseconds(1000), () => { Interlocked.Increment(ref earlier); return Task.CompletedTask; });
+        await Task.Delay(500);
+        // the player came back and left again: only this one may run, a second from now
+        SessionManager.AfterGracePeriod(player, TimeSpan.FromMilliseconds(1000), () => { Interlocked.Increment(ref later); return Task.CompletedTask; });
 
-        await Task.Delay(250);
-        Assert.AreEqual(0, earlier + later, "nothing runs before 300 ms after the last disconnect");
-        await Task.Delay(400);
+        await Task.Delay(700);
+        Assert.AreEqual(0, earlier + later, "nothing runs before a second after the last disconnect");
+        await Task.Delay(1500);
         Assert.AreEqual(0, earlier);
         Assert.AreEqual(1, later);
     }

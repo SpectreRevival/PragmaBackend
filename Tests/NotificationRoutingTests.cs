@@ -1,0 +1,46 @@
+using System.Text.Json.Nodes;
+
+namespace Tests;
+
+/// <summary>
+/// The game opens two sockets per player, one for GAME and one for SOCIAL. A notification has to arrive once, on the
+/// socket of its service, the one that sent that service's requests.
+/// </summary>
+[TestClass]
+public class NotificationRoutingTests
+{
+    private const string LeaderSteamId = "76561199999990190";
+    private const string MemberSteamId = "76561199999990191";
+
+    [TestMethod]
+    public async Task APartyNotificationArrivesOnlyOnThePartySocket()
+    {
+        await using TestPlayer leader = await TestPlayer.ConnectAsync(LeaderSteamId);
+        await using TestPlayer memberGame = await TestPlayer.ConnectAsync(MemberSteamId);
+        await using TestPlayer memberSocial = await TestPlayer.ConnectAsync(MemberSteamId);
+        Assert.AreEqual(memberGame.PlayerId, memberSocial.PlayerId, "two sockets of one player");
+
+        await memberSocial.SendAsync("FriendRpc.GetFriendListAndRegisterOnlineV1Request", new JsonObject());
+        JsonNode party = JsonNode.Parse(await leader.SendAsync("PartyRpc.CreateV1Request", new JsonObject()))!["party"]!;
+        string partyId = party["partyId"]!.GetValue<string>();
+        try
+        {
+            await memberGame.SendAsync("PartyRpc.JoinWithInviteCodeV1Request", new JsonObject { ["inviteCode"] = party["inviteCode"]!.GetValue<string>() });
+            await memberGame.TakeNotificationsAsync();
+            await memberSocial.TakeNotificationsAsync();
+
+            await leader.SendAsync("PartyRpc.SetReadyStateV1Request", new JsonObject { ["partyId"] = partyId, ["ready"] = true });
+            await leader.TakeNotificationsAsync();
+
+            List<string> onGame = await memberGame.TakeNotificationsAsync();
+            List<string> onSocial = await memberSocial.TakeNotificationsAsync();
+            Assert.AreEqual(1, onGame.Count(n => n.Contains("PartyRpc.PartyDetailsV1Notification")), string.Join("\n", onGame));
+            Assert.AreEqual(0, onSocial.Count(n => n.Contains("PartyRpc.")), string.Join("\n", onSocial));
+        }
+        finally
+        {
+            await memberGame.SendAsync("PartyRpc.LeaveV1Request", new JsonObject());
+            await leader.SendAsync("PartyRpc.LeaveV1Request", new JsonObject());
+        }
+    }
+}
