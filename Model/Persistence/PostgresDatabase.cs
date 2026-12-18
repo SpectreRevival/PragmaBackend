@@ -85,9 +85,6 @@ public class PostgresDatabase : IAsyncDisposable, IDisposable
         builder.MapComposite<OutfitData>("outfitdata");
         builder.MapComposite<AlterationChannel>("alterationchannel");
         builder.MapEnum<PlayerBasicPresence>("playerbasicpresence");
-        builder.MapComposite<ResponseCurve>("responsecurve");
-        builder.MapComposite<LookSettings>("looksettings");
-        builder.MapComposite<LookConfig>("lookconfig");
         builder.MapComposite<PartyMember>("partymember");
         builder.MapEnum<ObjectiveContributionSourceType>("objectivecontributionsourcetype");
         builder.MapComposite<ObjectiveContribution>("objectivecontribution");

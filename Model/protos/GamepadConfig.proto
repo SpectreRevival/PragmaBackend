@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+message GamepadConfig {
+  option (table) = "gamepad_config";
+  option (defaults_file) = "GamepadConfig.json";
+  option (defaults_file_is_packet) = true;
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  int32 input_scheme_index = 2;
+  int32 gamepad_glyph_index = 3;
+  int32 look_preset_index = 4;
+  LookConfig custom_look_config = 5;
+  ResponseCurve custom_response_curve = 6;
+  bool invert_look = 7 [(packet).name = "bInvertLook"];
+  int32 controller_feedback_value = 8;
+  bool turn_accel = 9 [(packet).name = "bTurnAccel"];
+  bool aim_assist = 10 [(packet).name = "bAimAssist"];
+  int32 response_curve_index = 11;
+  double response_curve_arc_deg = 12;
+  double response_curve_slope = 13;
+  double response_curve_linear_blend_pow = 14;
+  double custom_scale_ads = 15 [(packet).name = "customScaleADS"];
+  bool toggle_crouch = 16 [(packet).name = "bToggleCrouch"];
+  bool toggle_walk = 17 [(packet).name = "bToggleWalk"];
+  bool toggle_plant_defuse = 18 [(packet).name = "bTogglePlantDefuse"];
+  bool toggle_ads = 19 [(packet).name = "bToggleADS"];
+  string end_walk_when_firing_behavior = 20;
+  double ads_trigger_threshold = 21 [(packet).name = "aDSTriggerThreshold"];
+  string dead_zone_move_amount = 22;
+  double custom_dead_zone_move_amount = 23;
+  string dead_zone_look_amount = 24;
+  double custom_dead_zone_look_amount = 25;
+  double walk_run_deflection_threshold = 26;
+  int64 version = 27 [(db).column = "gamepad_config_version"];
+}
+
+message LookConfig {
+  option (composite) = "lookconfig";
+  string display_name = 1;
+  LookSettings look_settings = 2;
+  LookSettings look_settings_ads = 3 [(packet).name = "lookSettingsADS"];
+}
+
+message LookSettings {
+  option (composite) = "looksettings";
+  double yaw_rate = 1;
+  double pitch_scale = 2;
+  double turn_accel_yaw_bonus = 3;
+  double turn_accel_pitch_bonus = 4;
+  double turn_accel_delay_seconds = 5;
+  double turn_accel_time_to_max = 6;
+}
+
+message ResponseCurve {
+  option (composite) = "responsecurve";
+  string display_name = 1;
+  double exponent = 2;
+  double response_curve_arc_degree = 3 [(packet).name = "responseCurveArcDeg"];
+  double response_curve_slope = 4;
+  double response_curve_linear_blend_power = 5 [(packet).name = "responseCurveLinearBlendPow"];
+}
