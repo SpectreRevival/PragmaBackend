@@ -29,11 +29,8 @@ public class SendInviteProcessor : WebsocketPacketProcessor, IWebsocketPacketPro
 
         Guid partyId = Guid.Parse(partyIdString);
         Guid inviteeId = Guid.Parse(inviteeString);
-        Model.Party party = await PartyService.GetPartyOrThrow(partyIdString);
-        if (!Array.Exists(party.Members, m => m.PlayerId == ConnectionHandler.PlayerId))
-        {
-            throw new InvalidDataException($"Player {ConnectionHandler.PlayerId} is not in party {partyId}");
-        }
+        Model.Party party = await PartyStore.GetOrThrow(partyId);
+        PartyMembership.EnsureMember(party, ConnectionHandler);
 
         Guid inviteId = Guid.NewGuid();
         string blob = "";
@@ -42,8 +39,8 @@ public class SendInviteProcessor : WebsocketPacketProcessor, IWebsocketPacketPro
             blob = PartyRequests.ReadStringField(extData, "blob") ?? "";
         }
 
-        PartyService.PendingInvites[inviteId] =
-            new PartyService.PendingPartyInvite(inviteId, partyId, ConnectionHandler.PlayerId, inviteeId, blob);
+        PartyInvites.Pending[inviteId] =
+            new PartyInvites.PendingPartyInvite(inviteId, partyId, ConnectionHandler.PlayerId, inviteeId, blob);
         JsonObject response = new() { ["inviteId"] = inviteId.ToString() };
 
         JsonObject notification = new()
@@ -58,7 +55,7 @@ public class SendInviteProcessor : WebsocketPacketProcessor, IWebsocketPacketPro
         [
             async () => await SessionManager.SendToPlayerAsync(
                 inviteeId,
-                PartyService.InviteReceivedNotificationType,
+                PartyInvites.InviteReceivedNotificationType,
                 notification.ToJsonString())
         ]);
     }

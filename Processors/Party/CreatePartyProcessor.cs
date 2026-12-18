@@ -21,7 +21,7 @@ public class CreatePartyProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
     {
         Log.Information("PARTYDIAG: CreateV1 from {PlayerId}", ConnectionHandler.PlayerId);
         Model.Party party =
-            await PartyService.CreateParty(Packet.GetPayloadAsMessage<CreatePartyRequest>(), ConnectionHandler.PlayerId);
+            await PartyMembership.CreateParty(Packet.GetPayloadAsMessage<CreatePartyRequest>(), ConnectionHandler.PlayerId);
         return await PartyJson.CreatePartyMessage(party);
     }
 }

@@ -24,18 +24,15 @@ public class UpdatePartyPlayerProcessor : WebsocketPacketProcessor, IWebsocketPa
         PartyPlayerUpdateData ext = request.RequestExt ?? new PartyPlayerUpdateData();
         if (ext.RefreshData)
         {
-            Model.Party current = await PartyService.GetPartyOrThrow(request.PartyId);
-            PartyService.EnsureMember(current, ConnectionHandler);
+            Model.Party current = await PartyStore.GetOrThrow(Guid.Parse(request.PartyId));
+            PartyMembership.EnsureMember(current, ConnectionHandler);
             return await PartyJson.CreatePartyMessage(current);
         }
 
-        Model.Party party = await PartyService.WithPartyLock(Guid.Parse(request.PartyId), async () =>
+        Model.Party party = await PartyStore.Change(Guid.Parse(request.PartyId), locked =>
         {
-            Model.Party locked = await PartyService.GetPartyOrThrow(request.PartyId);
-            PartyService.EnsureMember(locked, ConnectionHandler);
-            PartyService.ApplyPartyPlayerUpdate(locked, ConnectionHandler.PlayerId, ext);
-            await locked.SyncToDatabase();
-            return locked;
+            PartyMembership.EnsureMember(locked, ConnectionHandler);
+            locked.ApplyPlayerUpdate(ConnectionHandler.PlayerId, ext);
         });
         return await PartyJson.CreatePartyMessageWithMemberFanout(party, ConnectionHandler.PlayerId);
     }

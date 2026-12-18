@@ -19,8 +19,8 @@ public class EnterMatchmakingProcessor : WebsocketPacketProcessor, IWebsocketPac
         SpectreWebsocket ConnectionHandler)
     {
         EnterMatchmakingRequest request = Packet.GetPayloadAsMessage<EnterMatchmakingRequest>();
-        Model.Party party = await PartyService.GetPartyOrThrow(request.PartyId);
-        PartyService.EnsureMember(party, ConnectionHandler);
+        Model.Party party = await PartyStore.GetOrThrow(Guid.Parse(request.PartyId));
+        PartyMembership.EnsureMember(party, ConnectionHandler);
         WebsocketNotification[] postNotifs = await PartyMatchmaking.QueueMatchmakingNotifications(party, ConnectionHandler);
         return await PartyJson.CreatePartyMessage(party, postNotifs);
     }

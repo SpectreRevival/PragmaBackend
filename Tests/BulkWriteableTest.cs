@@ -99,7 +99,7 @@ public class BulkWriteableTest()
                     PlayerId = Guid.NewGuid(),
                     IsReady = (bool)CreateArgument(typeof(bool)),
                     IsLeader = true,
-                    PreferredTeam = (string)CreateArgument(typeof(string)),
+                    PreferredTeam = PartyTeam.Team1,
                     RankedModeUnlocked = (bool)CreateArgument(typeof(bool)),
                     PartyMemberVersion = (long)CreateArgument(typeof(long)),
                     Region = (string)CreateArgument(typeof(string))

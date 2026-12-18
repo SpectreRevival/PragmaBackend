@@ -23,7 +23,7 @@ public class JoinWithPartyIdProcessor : WebsocketPacketProcessor, IWebsocketPack
             throw new InvalidDataException("JoinWithPartyId request had no party id");
         }
 
-        Model.Party party = await PartyService.JoinPartyById(Guid.Parse(partyId), ConnectionHandler.PlayerId,
+        Model.Party party = await PartyMembership.JoinPartyById(Guid.Parse(partyId), ConnectionHandler.PlayerId,
             PartyRequests.ReadJoinExt(Packet.RequestPayload));
         return await PartyJson.CreatePartyMessageWithMemberFanout(party, ConnectionHandler.PlayerId);
     }

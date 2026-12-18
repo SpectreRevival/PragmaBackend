@@ -19,13 +19,10 @@ public class SetReadyProcessor : WebsocketPacketProcessor, IWebsocketPacketProce
         SpectreWebsocket ConnectionHandler)
     {
         SetReadyMessage request = Packet.GetPayloadAsMessage<SetReadyMessage>();
-        Model.Party party = await PartyService.WithPartyLock(Guid.Parse(request.PartyId), async () =>
+        Model.Party party = await PartyStore.Change(Guid.Parse(request.PartyId), locked =>
         {
-            Model.Party locked = await PartyService.GetPartyOrThrow(request.PartyId);
-            PartyService.EnsureMember(locked, ConnectionHandler);
-            PartyService.ApplyReadyState(locked, ConnectionHandler.PlayerId, request.Ready);
-            await locked.SyncToDatabase();
-            return locked;
+            PartyMembership.EnsureMember(locked, ConnectionHandler);
+            locked.SetReady(ConnectionHandler.PlayerId, request.Ready);
         });
         return await PartyJson.CreatePartyMessageWithMemberFanout(party, ConnectionHandler.PlayerId);
     }

@@ -28,22 +28,25 @@ public class KickPartyPlayerProcessor : WebsocketPacketProcessor, IWebsocketPack
         }
 
         Guid targetId = Guid.Parse(targetIdString);
-        Model.Party party = await PartyService.GetPartyOrThrow(partyIdString);
-        Model.PartyMember? requester = Array.Find(party.Members, m => m.PlayerId == ConnectionHandler.PlayerId);
-        if (requester is null || !requester.IsLeader)
-        {
-            throw new InvalidDataException($"Kick requested by non-leader {ConnectionHandler.PlayerId}");
-        }
+        Guid partyId = Guid.Parse(partyIdString);
         if (targetId == ConnectionHandler.PlayerId)
         {
             throw new InvalidDataException("Kick target is the leader, use LeaveV1");
         }
 
         Log.Information("PARTYDIAG: KickV1 leader {LeaderId} kicking {TargetId} from {PartyId}", ConnectionHandler.PlayerId, targetId, partyIdString);
-        // only from this party: the leader of one party can't take a player out of another
-        if (!await PartyService.RemoveFromParty(targetId, party.PartyId))
+        // only from this party, and checked under its lock, so the leader can't change in between
+        bool removed = await PartyMembership.RemoveFromParty(targetId, partyId, party =>
         {
-            throw new InvalidDataException($"Kick target {targetId} is not in party {party.PartyId}");
+            Model.PartyMember? requester = Array.Find(party.Members, m => m.PlayerId == ConnectionHandler.PlayerId);
+            if (requester is null || !requester.IsLeader)
+            {
+                throw new InvalidDataException($"Kick requested by non-leader {ConnectionHandler.PlayerId}");
+            }
+        });
+        if (!removed)
+        {
+            throw new InvalidDataException($"Kick target {targetId} is not in party {partyId}");
         }
 
         JsonObject removedNotif = new()
@@ -54,7 +57,7 @@ public class KickPartyPlayerProcessor : WebsocketPacketProcessor, IWebsocketPack
         await SessionManager.SendToPlayerAsync(targetId,
             new SpectreRpcType("PartyRpc.RemovedV1Notification"), removedNotif.ToJsonString());
 
-        Model.Party updated = await PartyService.GetPartyOrThrow(partyIdString);
+        Model.Party updated = await PartyStore.GetOrThrow(partyId);
         return await PartyJson.CreatePartyMessage(updated);
     }
 }

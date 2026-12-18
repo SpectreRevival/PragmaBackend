@@ -17,22 +17,23 @@ public static class PartyStartup
         List<Model.PlayerParty> members = await Model.PlayerParty.RetrieveWhere(connection, "TRUE");
         foreach (Model.PlayerParty member in members)
         {
-            PartyService.LeaveAfterGracePeriod(member.PlayerId);
+            PartyMembership.LeaveAfterGracePeriod(member.PlayerId);
         }
-        Log.Information("PARTYDIAG: {Count} party members have {Seconds} s to connect again", members.Count, PartyService.DisconnectGracePeriod.TotalSeconds);
+        Log.Information("PARTYDIAG: {Count} party members have {Seconds} s to connect again", members.Count, PartyMembership.DisconnectGracePeriod.TotalSeconds);
     }
 
     /// <summary>
-    /// Makes the members of the parties and player_party agree, as they do when everything goes through PartyService;
+    /// Makes the members of the parties and player_party agree, as they do when everything goes through PartyMembership;
     /// data from before player_party existed may not. A player in several parties stays in the one player_party names,
-    /// or else in the one changed most recently, and leaves the others. Only what disagrees is changed. Returns the
+    /// or else in the one with the highest version, and leaves the others. Only what disagrees is changed. Returns the
     /// number of rows changed.
     /// </summary>
     public static async Task<int> RepairAsync()
     {
         await using NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync();
         await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
-        List<Model.Party> parties = await Model.Party.RetrieveWhere(connection, "TRUE ORDER BY party_version DESC, party_id");
+        List<Model.Party> parties = [.. (await Model.Party.RetrieveWhere(connection, "TRUE"))
+            .OrderByDescending(p => p.Version).ThenBy(p => p.PartyId)];
         Dictionary<Guid, Guid> stored = (await Model.PlayerParty.RetrieveWhere(connection, "TRUE")).ToDictionary(p => p.PlayerId, p => p.PartyId);
 
         Dictionary<Guid, Guid> partyOf = [];
@@ -54,23 +55,21 @@ public static class PartyStartup
         int changes = 0;
         foreach (Model.Party party in parties)
         {
-            Model.PartyMember[] staying = [.. party.Members.Where(m => partyOf[m.PlayerId] == party.PartyId)];
-            if (staying.Length == party.Members.Length)
+            Guid[] leaving = [.. party.Members.Where(m => partyOf[m.PlayerId] != party.PartyId).Select(m => m.PlayerId)];
+            if (leaving.Length == 0)
             {
                 continue;
             }
             changes++;
-            if (staying.Length == 0)
+            foreach (Guid playerId in leaving)
+            {
+                party.RemoveMember(playerId);
+            }
+            if (party.Members.Length == 0)
             {
                 await Model.Party.Delete(connection, party.PartyId);
                 continue;
             }
-            if (!Array.Exists(staying, m => m.IsLeader))
-            {
-                staying[0] = staying[0] with { IsLeader = true };
-            }
-            party.Members = staying;
-            party.Version++;
             await party.Update(connection);
         }
         foreach ((Guid playerId, Guid partyId) in stored.Where(s => partyOf.GetValueOrDefault(s.Key) != s.Value))

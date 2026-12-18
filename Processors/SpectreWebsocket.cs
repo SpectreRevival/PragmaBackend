@@ -261,7 +261,7 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
             if (wasLastConnection)
             {
                 await RegisterOfflineAsync();
-                global::Processors.Party.PartyService.LeaveAfterGracePeriod(PlayerId);
+                global::Processors.Party.PartyMembership.LeaveAfterGracePeriod(PlayerId);
             }
             await writer;
             TraceDisconnect();

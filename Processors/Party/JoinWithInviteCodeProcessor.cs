@@ -1,3 +1,5 @@
+using Model.Persistence;
+using Npgsql;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Processors.Party;
@@ -23,14 +25,18 @@ public class JoinWithInviteCodeProcessor : WebsocketPacketProcessor, IWebsocketP
             throw new InvalidDataException("JoinWithInviteCode request had no invite code");
         }
 
-        Guid? partyId = await Model.Party.FindPartyIdByInviteCode(inviteCode);
+        Guid? partyId;
+        await using (NpgsqlConnection connection = await PostgresDatabase.OpenConnectionAsync())
+        {
+            partyId = await Model.Party.FindPartyIdByInviteCode(connection, inviteCode);
+        }
         if (partyId is null)
         {
             throw new InvalidDataException($"No party found for invite code {inviteCode}");
         }
 
         Model.Party party =
-            await PartyService.JoinPartyById(partyId.Value, ConnectionHandler.PlayerId, PartyRequests.ReadJoinExt(Packet.RequestPayload));
+            await PartyMembership.JoinPartyById(partyId.Value, ConnectionHandler.PlayerId, PartyRequests.ReadJoinExt(Packet.RequestPayload));
         return await PartyJson.CreatePartyMessageWithMemberFanout(party, ConnectionHandler.PlayerId);
     }
 }

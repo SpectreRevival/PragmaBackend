@@ -26,7 +26,7 @@ public static class PartyJson
 
     public static async Task<SpectreWebsocketMessage> CreatePartySyncMessage(Guid playerId)
     {
-        Guid? partyId = await PartyService.FindPartyOf(playerId);
+        Guid? partyId = await PartyStore.FindPartyOf(playerId);
         Model.Party? party = partyId is Guid id ? await Model.Party.RetrieveFromDatabase(id) : null;
         Log.Information("PARTYDIAG: party sync/init for {PlayerId}: {Result}", playerId, party is null ? "NOT in party" : $"in party {party.PartyId} v{party.Version} pool={party.QueuePool}");
         if (party is null)
@@ -102,14 +102,6 @@ public static class PartyJson
         };
     }
 
-    public static int PreferredTeamToTeamValue(string preferredTeam) => preferredTeam switch
-    {
-        "TEAM0" => 0,
-        "TEAM1" => 1,
-        "SPECTATOR" => -1,
-        _ => 0
-    };
-
     private static async Task<PartyResponse> BuildPartyResponse(Model.Party modelParty)
     {
         PartyResponse response = new()
@@ -158,7 +150,7 @@ public static class PartyJson
                 custom.TeamAssignments.Add(new TeamAssignment
                 {
                     PlayerId = member.PlayerId.ToString(),
-                    Team = PreferredTeamToTeamValue(member.PreferredTeam)
+                    Team = Model.PartyTeams.ToTeamNumber(member.PreferredTeam)
                 });
             }
             broadcast.Custom = custom;
@@ -199,7 +191,7 @@ public static class PartyJson
         PartyMemberExtraInfo ext = member.Ext;
         ext.Version = modelMember.PartyMemberVersion <= 0 ? "" : modelMember.PartyMemberVersion.ToString();
         ext.Region = modelMember.Region;
-        ext.PreferredTeam = modelMember.PreferredTeam;
+        ext.PreferredTeam = Model.PartyTeams.ToText(modelMember.PreferredTeam);
         ext.RankedModeUnlocked = modelMember.RankedModeUnlocked;
         ext.SharedClientData = CreateSharedClientData(profile);
         ext.PlayerData = await CreatePartyMemberPlayerData(profile);

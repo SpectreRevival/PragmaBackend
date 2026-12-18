@@ -27,7 +27,7 @@ public class RespondToInviteProcessor : WebsocketPacketProcessor, IWebsocketPack
 
         Guid inviteId = Guid.Parse(inviteIdString);
         bool accepted = PartyRequests.ReadBoolField(Packet.RequestPayload, false, "accepted", "accept", "bAccept");
-        if (!PartyService.PendingInvites.TryRemove(inviteId, out PartyService.PendingPartyInvite? invite))
+        if (!PartyInvites.Pending.TryRemove(inviteId, out PartyInvites.PendingPartyInvite? invite))
         {
             throw new InvalidDataException($"No pending party invite found for id {inviteId}");
         }
@@ -50,19 +50,19 @@ public class RespondToInviteProcessor : WebsocketPacketProcessor, IWebsocketPack
             [
                 async () => await SessionManager.SendToPlayerAsync(
                     invite.InviterPlayerId,
-                    PartyService.InviteResponseNotificationType,
+                    PartyInvites.InviteResponseNotificationType,
                     responseNotification.ToJsonString())
             ]);
         }
 
-        Model.Party party = await PartyService.JoinPartyById(invite.PartyId, ConnectionHandler.PlayerId,
+        Model.Party party = await PartyMembership.JoinPartyById(invite.PartyId, ConnectionHandler.PlayerId,
             PartyRequests.ReadJoinExt(Packet.RequestPayload));
         string partyJson = await PartyJson.BuildPartyJson(party);
         return SpectreWebsocketMessage.From(partyJson, postResponseActions:
         [
             async () => await SessionManager.SendToPlayerAsync(
                 invite.InviterPlayerId,
-                PartyService.InviteResponseNotificationType,
+                PartyInvites.InviteResponseNotificationType,
                 responseNotification.ToJsonString()),
             async () => await PartyJson.NotifyOtherMembersBestEffort(party, ConnectionHandler.PlayerId, partyJson)
         ]);

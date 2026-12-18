@@ -19,7 +19,7 @@ public class LeavePartyProcessor : WebsocketPacketProcessor, IWebsocketPacketPro
         SpectreWebsocket ConnectionHandler)
     {
         Log.Information("PARTYDIAG: LeaveV1 from {PlayerId}", ConnectionHandler.PlayerId);
-        await PartyService.LeaveCurrentParty(ConnectionHandler.PlayerId);
+        await PartyMembership.LeaveCurrentParty(ConnectionHandler.PlayerId);
         return SpectreWebsocketMessage.Empty();
     }
 }
