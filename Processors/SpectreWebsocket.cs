@@ -150,8 +150,9 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
                 }
             }
         }
-        catch (Exception ex) when (ex is WebSocketException or ObjectDisposedException or OperationCanceledException)
+        catch (Exception ex)
         {
+            // whatever went wrong, nothing more can be sent, so the connection ends and the receive loop with it
             Log.Warning("Stopped sending to player {PlayerId}: {Message}", PlayerId, ex.Message);
             Socket.Abort();
         }
@@ -254,14 +255,15 @@ public partial class SpectreWebsocket : Rpcs.IRpcSession, ISessionConnection
         }
         finally
         {
-            outbox.Writer.TryComplete();
-            await writer;
+            // first, so nothing is routed here any more and the player's state is updated whatever happens below
             bool wasLastConnection = !IsPartnerSession && SessionManager.Unregister(this);
+            outbox.Writer.TryComplete();
             if (wasLastConnection)
             {
                 await RegisterOfflineAsync();
                 global::Processors.Party.PartyService.LeaveAfterGracePeriod(PlayerId);
             }
+            await writer;
             TraceDisconnect();
         }
     }
