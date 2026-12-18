@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+message FriendsList {
+  option (table) = "friends_list";
+  option (defaults_file) = "FriendsList.json";
+
+  Uuid player_id = 1 [(db).key = true, (packet).omit = true];
+  bool accepting_friend_invites = 2 [(packet).name = "acceptNewFriendInvites"];
+  repeated Uuid friends = 3;
+  repeated Uuid blocked = 4;
+  repeated Uuid sent_friend_invites = 5 [(packet).name = "sentInvites"];
+  repeated Uuid received_friend_invites = 6 [(packet).name = "receivedInvites"];
+  int64 version = 7 [(db).column = "list_version"];
+}
