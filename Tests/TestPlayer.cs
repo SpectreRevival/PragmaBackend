@@ -24,7 +24,7 @@ public sealed class TestPlayer : IAsyncDisposable
     public static async Task<string> SignInAsync(string steamId, bool socialToken = false)
     {
         AuthenticateHandler.AuthenticateHandlerRequest request = new("STEAM", steamId, "00000000-0000-0000-0000-000000000001", "");
-        HttpResponseMessage response = await Http.PostAsJsonAsync("http://127.0.0.1:21331/v1/account/authenticateorcreatev2", request);
+        HttpResponseMessage response = await Http.PostAsJsonAsync($"http://{TestEnvironment.BackendUrl}/v1/account/authenticateorcreatev2", request);
         response.EnsureSuccessStatusCode();
         AuthenticateHandler.AuthenticateHandlerResponse? body = await response.Content.ReadFromJsonAsync<AuthenticateHandler.AuthenticateHandlerResponse>();
         return socialToken ? body!.pragmaTokens.pragmaSocialToken : body!.pragmaTokens.pragmaGameToken;
@@ -42,7 +42,7 @@ public sealed class TestPlayer : IAsyncDisposable
         TestPlayer player = new() { PlayerId = PlayerIdFromToken(token), SteamId = steamId };
         player.socket.Options.SetRequestHeader("Authorization", $"Bearer {token}");
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
-        await player.socket.ConnectAsync(new Uri("ws://127.0.0.1:21331/"), timeout.Token);
+        await player.socket.ConnectAsync(new Uri($"ws://{TestEnvironment.BackendUrl}/"), timeout.Token);
         return player;
     }
 

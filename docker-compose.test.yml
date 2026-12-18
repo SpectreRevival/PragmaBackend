@@ -1,6 +1,19 @@
-# Used by the Tests project on top of docker-compose.yml. Whitelists made-up Steam ids so tests can create
-# their own accounts; only Debug builds of the backend honour the whitelist.
+# Used by the Tests project on top of docker-compose.yml, as a Compose project of its own (pragmabackend-tests), with
+# its own images, containers, ports, network and database volume. Running the tests so never touches the database of
+# a development setup, and can run while one is up.
+# The backend whitelists made-up Steam ids so tests can create their own accounts; only Debug builds honour the list.
 services:
+  backend-pgdb:
+    image: pragmabackend-tests-pgdb:latest
+    container_name: pragmabackend-tests-pgdb
+    ports: !override
+      - "11264:5432"
   backend:
+    image: pragmabackend-tests:latest
+    container_name: pragmabackend-tests
+    ports: !override
+      - "31330:21330"
+      - "31331:21331"
+      - "31332:21332"
     volumes:
       - ./Tests/resources/backend.env.json:/app/resources/env.json:ro
