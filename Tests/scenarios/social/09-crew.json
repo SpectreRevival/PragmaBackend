@@ -8,6 +8,8 @@
       "playerId": "$player0.id"
     }
   },
-  "response": {},
+  "response": {
+    "success": false
+  },
   "notifications": []
 }

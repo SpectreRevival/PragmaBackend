@@ -6,6 +6,11 @@
     "type": "MtnCrewServiceRpc.GetCrewEndOfMatchDataV2Request",
     "payload": {}
   },
-  "response": {},
+  "response": {
+    "nextAutomationDate": "",
+    "crewEntries": [],
+    "crewInfoLookup": [],
+    "divisionInfoLookup": []
+  },
   "notifications": []
 }

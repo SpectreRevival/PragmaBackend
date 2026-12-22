@@ -5,7 +5,7 @@ INSERT INTO crew_legacy_data (
 ) VALUES (
     'ebc4c447-00b0-4ca0-995b-915b4ab8a8fc', 0, 0, 0, 0, 0,
     0, 0, 0,
-    ROW('ebc4c447-00b0-4ca0-995b-915b4ab8a8fc', 'Open', 'Commons_P', 2, 60, '2024-09-20T02:20:43Z', NULL, 0)::crewinfoentry,
-    ROW('45f1d175-5c16-4619-b1e9-f942b6dff6b0', 19, 'Active')::crewleagueentry
+    ROW('ebc4c447-00b0-4ca0-995b-915b4ab8a8fc', 'Open', 'Commons_P', 2, 60, '2024-09-20T02:20:43Z', NULL, 0)::crewinfo,
+    ROW('45f1d175-5c16-4619-b1e9-f942b6dff6b0', 19, 'Active')::crewleagueinfo
 )
 ON CONFLICT DO NOTHING;
