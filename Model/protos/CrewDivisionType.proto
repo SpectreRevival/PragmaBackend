@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+enum CrewDivisionType {
+  option (db_enum) = "crewdivisiontype";
+  CREW_DIVISION_TYPE_UNDEFINED = 0;
+  CREW_DIVISION_TYPE_CHAMPIONSHIP = 1;
+  CREW_DIVISION_TYPE_LEAGUE2 = 2;
+  CREW_DIVISION_TYPE_LEAGUE3 = 3;
+  CREW_DIVISION_TYPE_LEAGUE4 = 4;
+  CREW_DIVISION_TYPE_LEAGUE5 = 5;
+  CREW_DIVISION_TYPE_LEAGUE6 = 6;
+  CREW_DIVISION_TYPE_CHALLENGER = 7;
+}

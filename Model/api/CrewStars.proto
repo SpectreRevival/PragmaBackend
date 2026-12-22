@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package Packets;
+
+enum CrewStars {
+  NONE = 0;
+  MVP = 1;
+  LEGEND = 2;
+  RISING = 3;
+  TEAM_TOGETHER = 4;
+  SPOTLIGHT = 5;
+}

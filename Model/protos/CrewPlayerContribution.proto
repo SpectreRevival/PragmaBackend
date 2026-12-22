@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+message CrewPlayerContribution {
+  option (composite) = "crewplayercontribution";
+
+  Uuid player_id = 1;
+  int64 score = 2;
+}

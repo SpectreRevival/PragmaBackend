@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "protos/CrewDivisionType.proto";
+
+message CrewScoreRecord {
+  option (composite) = "crewscorerecord";
+
+  int32 record_placement = 1;
+  CrewDivisionType division_type = 2;
+  string score_date = 3;
+}

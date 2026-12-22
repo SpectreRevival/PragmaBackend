@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 using Google.Protobuf;
@@ -22,7 +23,7 @@ public static class Defaults
         JsonSerializerOptions options = OptionsByKeys.GetOrAdd(string.Join(',', keys), _ => new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
-            Converters = { new UnixDateTimeOffsetConverter() },
+            Converters = { new UnixDateTimeOffsetConverter(), new JsonStringEnumConverter() },
             TypeInfoResolver = new DefaultJsonTypeInfoResolver
             {
                 Modifiers =

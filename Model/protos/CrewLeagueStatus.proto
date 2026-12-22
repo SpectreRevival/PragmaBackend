@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+enum CrewLeagueStatus {
+  option (db_enum) = "crewleaguestatus";
+  CREW_LEAGUE_STATUS_INACTIVE = 0;
+  CREW_LEAGUE_STATUS_ACTIVE = 1;
+}

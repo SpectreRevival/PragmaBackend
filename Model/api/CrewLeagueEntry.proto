@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewLeagueStatus.proto";
+
+message CrewLeagueEntry {
+  string leagueId = 1;
+  int32 leagueNameIdx = 2;
+  CrewLeagueStatus status = 3;
+}

@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewStatus.proto";
+
+message CrewInfoEntry {
+  string crewId = 1;
+  CrewStatus status = 2;
+  string homeTurf = 3;
+  int32 spotlightStartHour = 4;
+  int64 spotlightDurationTimeMinutes = 5;
+  string createdDate = 6;
+  string updatedDate = 7;
+  int32 competitionCount = 8;
+}

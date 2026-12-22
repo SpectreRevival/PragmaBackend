@@ -3,9 +3,18 @@ syntax = "proto3";
 package spectre;
 
 import "google/protobuf/empty.proto";
+import "GetCrewLegacyData.proto";
 
-// Crews are not implemented. The client waits for these answers, so they answer with nothing.
 service MtnCrewServiceRpc {
-  rpc GetCrewByPlayerIdV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetCrewLegacyDataV1(Packets.GetCrewLegacyDataV1Request) returns (Packets.GetCrewLegacyDataV1Response);
+  rpc GetCrewDashboardDataV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetDivisionRulesV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetCrewChatRoomV1(google.protobuf.Empty) returns (google.protobuf.Empty);
   rpc GetCrewEndOfMatchDataV2(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetCrewV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetDivisionByCrewIdV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetCrewLeaderboardDataV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetCrewByPlayerIdV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc CanJoinCrewV1(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetCrewRosterV2(google.protobuf.Empty) returns (google.protobuf.Empty);
 }

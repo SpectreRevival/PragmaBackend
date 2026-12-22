@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package Packets;
+
+enum CrewStatus {
+  OPEN = 0;
+  CLOSED = 1;
+  FILLED = 2;
+  DEACTIVATED = 3;
+}
