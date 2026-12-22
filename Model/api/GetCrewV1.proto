@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewData.proto";
+
+message GetCrewV1Request {
+    string crewId = 1;
+}
+
+message GetCrewV1Response {
+    bool success = 1;
+    CrewData crewData = 2;
+}
+
+message GetCrewByPlayerIdV1Request {
+    string playerId = 1;
+}
+
+message GetCrewByPlayerIdV1Response {
+    bool success = 3;
+    oneof data {
+        CrewData crewEntry = 1;
+        int32 noCrew = 2;
+    }
+}

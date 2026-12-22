@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package Packets;
+
+message CrewRosterChangedV1Notification {
+    string crewId = 1;
+    repeated string playerIdsAdded = 2;
+    repeated string playerIdsRemoved = 3;
+}

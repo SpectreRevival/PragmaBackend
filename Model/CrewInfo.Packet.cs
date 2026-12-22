@@ -3,26 +3,26 @@ using System.Globalization;
 namespace Model;
 
 // The dates of a crew are sent as UTC text without a zone, and as an empty text when there is none.
-public partial record CrewInfoEntry
+public partial record CrewInfo
 {
     private const string DateFormat = "yyyy-MM-dd'T'HH:mm:ss";
 
-    private static partial void CreatedDateToPacket(DateTimeOffset? value, Packets.CrewInfoEntry packet)
+    private static partial void CreatedDateToPacket(DateTimeOffset? value, Packets.CrewInfo packet)
     {
         packet.CreatedDate = FromDate(value);
     }
 
-    private static partial DateTimeOffset? CreatedDateFromPacket(Packets.CrewInfoEntry packet)
+    private static partial DateTimeOffset? CreatedDateFromPacket(Packets.CrewInfo packet)
     {
         return ToDate(packet.CreatedDate);
     }
 
-    private static partial void UpdatedDateToPacket(DateTimeOffset? value, Packets.CrewInfoEntry packet)
+    private static partial void UpdatedDateToPacket(DateTimeOffset? value, Packets.CrewInfo packet)
     {
         packet.UpdatedDate = FromDate(value);
     }
 
-    private static partial DateTimeOffset? UpdatedDateFromPacket(Packets.CrewInfoEntry packet)
+    private static partial DateTimeOffset? UpdatedDateFromPacket(Packets.CrewInfo packet)
     {
         return ToDate(packet.UpdatedDate);
     }

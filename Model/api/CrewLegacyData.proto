@@ -5,8 +5,8 @@ package Packets;
 import "CrewScoreRecord.proto";
 import "CrewPlayerContribution.proto";
 import "CrewDivisionRules.proto";
-import "CrewLeagueEntry.proto";
-import "CrewInfoEntry.proto";
+import "CrewLeagueInfo.proto";
+import "CrewInfo.proto";
 
 message CrewLegacyData {
   string crewId = 1;
@@ -23,6 +23,6 @@ message CrewLegacyData {
   int32 promotionCount = 12;
   int32 relegationCount = 13;
   CrewDivisionRules divisionRules = 14;
-  CrewInfoEntry crewInfo = 15;
-  CrewLeagueEntry leagueInfo = 16;
+  CrewInfo crewInfo = 15;
+  CrewLeagueInfo leagueInfo = 16;
 }

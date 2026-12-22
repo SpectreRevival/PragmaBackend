@@ -5,8 +5,8 @@ package spectre;
 import "spectre/options.proto";
 import "protos/CrewLeagueStatus.proto";
 
-message CrewLeagueEntry {
-  option (composite) = "crewleagueentry";
+message CrewLeagueInfo {
+  option (composite) = "crewleagueinfo";
 
   Uuid league_id = 1;
   int32 league_name_idx = 2;

@@ -6,15 +6,15 @@ import "spectre/options.proto";
 import "google/protobuf/timestamp.proto";
 import "protos/CrewStatus.proto";
 
-message CrewInfoEntry {
-  option (composite) = "crewinfoentry";
+message CrewInfo {
+  option (composite) = "crewinfo";
 
   Uuid crew_id = 1;
   CrewStatus status = 2;
   string home_turf = 3;
   int32 spotlight_start_hour = 4;
   int64 spotlight_duration_time_minutes = 5;
-  // Sent as text such as "2024-09-20T02:20:43", not as unix milliseconds. Converted in CrewInfoEntry.Packet.cs.
+  // Sent as text such as "2024-09-20T02:20:43", not as unix milliseconds. Converted in CrewInfo.Packet.cs.
   optional google.protobuf.Timestamp created_date = 6 [(packet).custom = "createdDate"];
   optional google.protobuf.Timestamp updated_date = 7 [(packet).custom = "updatedDate"];
   int32 competition_count = 8;

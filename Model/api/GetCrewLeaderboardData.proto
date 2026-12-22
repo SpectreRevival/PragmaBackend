@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewDivisionInfo.proto";
+import "CrewLeagueInfo.proto";
+
+message GetCrewLeaderboardDataV1Request {
+    string crewId = 1;
+    int32 leaderboardWeekOffset = 2;
+    int32 limit = 3;
+}
+
+message GetCrewLeaderboardDataV1Response {
+    CrewLeaderboardData crewLeaderboardData = 1;
+    string nextAutomationDate = 2;
+}
+
+message CrewLeaderboardData {
+    CrewDivisionInfo divsionInfo = 1;
+    repeated CrewLeaderboardRow leaderboardData = 2;
+    CrewLeagueInfo leagueInfo = 3;
+    CrewLeaderboardRow crewLeaderboardData = 4;
+}
+
+message CrewLeaderboardRow {
+    string crewId = 1;
+    int64 weeklyPoints = 2;
+    int64 lifetimePoints = 3;
+    int32 weeklyRank = 4;
+}

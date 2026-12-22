@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewDivisionInfo.proto";
+import "CrewDivisionRules.proto";
+import "CrewMatchPoints.proto";
+
+message GetCrewLobbyDataV1Request {
+}
+
+message GetCrewLobbyDataV1Response {
+    string nextAutomationDate = 1;
+    CrewLobbyData crewLobbyData = 2;
+}
+
+message CrewLobbyData {
+    string crewId = 1;
+    CrewDivisionInfo divisionInfo = 2;
+    CrewDivisionRules divisionRules = 3;
+    repeated CrewRankLeaderboardRow rankLeaderboardRecords = 4;
+    repeated MatchCrewPointData playerPoints = 5;
+    repeated MatchCrewPointData wildcardPoints = 6;
+}

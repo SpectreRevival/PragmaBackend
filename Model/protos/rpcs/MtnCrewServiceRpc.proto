@@ -2,19 +2,33 @@ syntax = "proto3";
 
 package spectre;
 
-import "google/protobuf/empty.proto";
 import "GetCrewLegacyData.proto";
+import "GetCrewV1.proto";
+import "CanJoinCrewV1.proto";
+import "GetChatRoomV1.proto";
+import "GetCrewRoster.proto";
+import "GetCrewDashboardData.proto";
+import "GetCrewEndOfMatchData.proto";
+import "GetCrewLeaderboardData.proto";
+import "GetDivision.proto";
+import "GetCrewLobbyData.proto";
+import "GetCrewServiceStatus.proto";
+import "GetNoneCrewMatchesPlayedCount.proto";
 
 service MtnCrewServiceRpc {
   rpc GetCrewLegacyDataV1(Packets.GetCrewLegacyDataV1Request) returns (Packets.GetCrewLegacyDataV1Response);
-  rpc GetCrewDashboardDataV1(google.protobuf.Empty) returns (google.protobuf.Empty);
-  rpc GetDivisionRulesV1(google.protobuf.Empty) returns (google.protobuf.Empty);
-  rpc GetCrewChatRoomV1(google.protobuf.Empty) returns (google.protobuf.Empty);
-  rpc GetCrewEndOfMatchDataV2(google.protobuf.Empty) returns (google.protobuf.Empty);
-  rpc GetCrewV1(google.protobuf.Empty) returns (google.protobuf.Empty);
-  rpc GetDivisionByCrewIdV1(google.protobuf.Empty) returns (google.protobuf.Empty);
-  rpc GetCrewLeaderboardDataV1(google.protobuf.Empty) returns (google.protobuf.Empty);
-  rpc GetCrewByPlayerIdV1(google.protobuf.Empty) returns (google.protobuf.Empty);
-  rpc CanJoinCrewV1(google.protobuf.Empty) returns (google.protobuf.Empty);
-  rpc GetCrewRosterV2(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetCrewDashboardDataV1(Packets.GetCrewDashboardDataV1Request) returns (Packets.GetCrewDashboardDataV1Response);
+  rpc GetDivisionRulesV1(Packets.GetDivisionRulesV1Request) returns (Packets.GetDivisionRulesV1Response);
+  rpc GetCrewChatRoomV1(Packets.GetChatRoomV1Request) returns (Packets.GetChatRoomV1Response);
+  rpc GetCrewEndOfMatchDataV2(Packets.GetCrewEndOfMatchDataV2Request) returns (Packets.GetCrewEndOfMatchDataV2Response);
+  rpc GetCrewV1(Packets.GetCrewV1Request) returns (Packets.GetCrewV1Response);
+  rpc GetDivisionByCrewIdV1(Packets.GetDivisionByCrewIdV1Request) returns (Packets.GetDivisionByCrewIdV1Response);
+  rpc GetCrewLeaderboardDataV1(Packets.GetCrewLeaderboardDataV1Request) returns (Packets.GetCrewLeaderboardDataV1Response);
+  rpc GetCrewByPlayerIdV1(Packets.GetCrewByPlayerIdV1Request) returns (Packets.GetCrewByPlayerIdV1Response);
+  rpc CanJoinCrewV1(Packets.CanJoinCrewV1Request) returns (Packets.CanJoinCrewV1Response);
+  rpc GetCrewRosterV2(Packets.GetCrewRosterV2Request) returns (Packets.GetCrewRosterV2Response);
+  rpc GetCrewLobbyDataV1(Packets.GetCrewLobbyDataV1Request) returns (Packets.GetCrewLobbyDataV1Response);
+  rpc GetCrewServiceStatusV1(Packets.GetCrewServiceStatusV1Request) returns (Packets.GetCrewServiceStatusV1Response);
+  rpc GetDivisionByPlayerIdV1(Packets.GetDivisionByPlayerIdV1Request) returns (Packets.GetDivisionByPlayerIdV1Response);
+  rpc GetNoneCrewMatchesPlayedCountV1(Packets.GetNoneCrewMatchesPlayedCountV1Request) returns (Packets.GetNoneCrewMatchesPlayedCountV1Response);
 }

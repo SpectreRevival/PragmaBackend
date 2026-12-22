@@ -6,8 +6,8 @@ import "spectre/options.proto";
 import "protos/CrewScoreRecord.proto";
 import "protos/CrewPlayerContribution.proto";
 import "protos/CrewDivisionRules.proto";
-import "protos/CrewInfoEntry.proto";
-import "protos/CrewLeagueEntry.proto";
+import "protos/CrewInfo.proto";
+import "protos/CrewLeagueInfo.proto";
 
 message CrewLegacyData {
   option (table) = "crew_legacy_data";
@@ -27,6 +27,6 @@ message CrewLegacyData {
   int32 promotion_count = 12;
   int32 relegation_count = 13;
   optional CrewDivisionRules division_rules = 14;
-  CrewInfoEntry crew_info = 15;
-  CrewLeagueEntry league_info = 16;
+  CrewInfo crew_info = 15;
+  CrewLeagueInfo league_info = 16;
 }

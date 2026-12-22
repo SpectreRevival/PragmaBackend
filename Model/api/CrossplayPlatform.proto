@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package Packets;
+
+enum CrossplayPlatform {
+    ANY_CROSS_PLAY_PLATFORM = 0;
+    CROSS_PLAY_PLATFORM_XBOX = 3;
+    CROSS_PLAY_PLATFORM_PLAYSTATION = 4;
+    CROSS_PLAY_PLATFORM_PC = 5;
+    CROSS_PLAY_PLATFORM_CONSOLE = 6;
+}

@@ -4,7 +4,7 @@ package Packets;
 
 import "CrewStatus.proto";
 
-message CrewInfoEntry {
+message CrewInfo {
   string crewId = 1;
   CrewStatus status = 2;
   string homeTurf = 3;

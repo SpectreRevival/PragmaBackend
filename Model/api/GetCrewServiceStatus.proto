@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package Packets;
+
+message GetCrewServiceStatusV1Request {
+}
+
+message GetCrewServiceStatusV1Response {
+    bool crewAutomationInProcess = 1;
+}

@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package Packets;
+
+message GetChatRoomV1Request {
+
+}
+
+message GetChatRoomV1Response {
+    bool success = 1;
+    string chatRoomId = 2;
+    string chatRoomToken = 3;
+}

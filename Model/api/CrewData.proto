@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewStatus.proto";
+import "CrewScoreRecord.proto";
+import "CrossplayPlatform.proto";
+
+message CrewData {
+    string crewId = 1;
+    string crewName = 2;
+    CrewStatus status = 3;
+    map<string,string> starPlayers = 4;
+    repeated string roster = 5;
+    int64 crewTotalScore = 6;
+    string homeTurf = 7;
+    int32 spotlightStartHour = 8;
+    int64 spotlightDurationTimeMinutes = 9;
+    string createdDate = 10;
+    string updatedDate = 11;
+    int32 promotionsCount = 12;
+    int32 relegationsCount = 13;
+    int32 competitionCount = 14;
+    int64 recordScore = 15;
+    CrewScoreRecord bestFinish = 16;
+    CrewScoreRecord worstFinish = 17;
+    int32 firstPlaceCount = 18;
+    int32 lastPlaceCount = 19;
+    int32 leagueChampionCount = 20;
+    CrewEligibilityKey eligibilityKey = 21;
+}
+
+message CrewEligibilityKey {
+    CrossplayPlatform platform = 1;
+}

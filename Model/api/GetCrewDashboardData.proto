@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewDivisionInfo.proto";
+import "CrewDivisionRules.proto";
+import "CrewMatchPoints.proto";
+import "CrewInfo.proto";
+import "CrewLeagueInfo.proto";
+
+message GetCrewDashboardDataV1Request {
+}
+
+message GetCrewDashboardDataV1Response {
+    CrewDashboardData crewDashboardData = 1;
+    string nextAutomationDate = 2;
+}
+
+message CrewDashboardData {
+    string crewId = 1;
+    CrewInfo crewInfo = 2;
+    CrewDivisionInfo divsionInfo = 3;
+    CrewDivisionRules divisionRules = 4;
+    repeated CrewRankLeaderboardRow rankLeaderboardRecords = 5;
+    repeated MatchCrewPointData playerPoints = 6;
+    repeated MatchCrewPointData wildcardPoints = 7;
+    repeated MatchCrewPointData uncontributedPoints = 8;
+    CrewPerformanceData performanceData = 9;
+    bool crewLocked = 10;
+    CrewLeagueInfo leagueInfo = 11;
+}
+
+message CrewPerformanceData {
+    CrewWeekPerformanceData currentWeekData = 1;
+    CrewWeekPerformanceData previousWeekData = 2;
+}
+
+message CrewWeekPerformanceData {
+    int32 totalFilledPlayerPointSlotsCount = 1;
+    int64 totalPlayerPointScore = 2;
+    repeated MatchCrewPointData wildcardPointsData = 3;
+    int32 totalCrewMatchesPlayedCount = 4;
+    int32 crewRosterCount = 5;
+}
