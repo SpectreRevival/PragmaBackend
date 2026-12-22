@@ -197,8 +197,9 @@ public sealed partial class ScenarioValues
             output.Append(first ? "\n" : ",\n").Append(' ', (depth + 1) * 2).Append('"').Append(property.Name).Append("\": ");
             if (property.Name == "inventoryData" && property.Value.ValueKind == JsonValueKind.Object)
             {
-                // two megabytes of static store data; a hash is enough to notice a change
-                output.Append($"\"... sha256 {Hash(property.Value.GetRawText())}\"");
+                // two megabytes of static store data; a hash is enough to notice a change. It is read from a file, whose
+                // line endings depend on how git checked it out, so those are left out of the hash
+                output.Append($"\"... sha256 {Hash(property.Value.GetRawText().ReplaceLineEndings("\n"))}\"");
             }
             else
             {
