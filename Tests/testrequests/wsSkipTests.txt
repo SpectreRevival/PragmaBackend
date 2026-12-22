@@ -1,3 +1,4 @@
+MtnChatServiceRpc.LoginToChatV2Request
 GameInstanceRpc.GetHostConnectionDetailsV1Request
 MtnInboxServiceRpc.MarkMessageAsReadClientV1Request
 InventoryRpc.UpdateItemsV0Request
