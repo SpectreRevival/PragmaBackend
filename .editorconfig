@@ -389,7 +389,7 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 
 #### Enforced rules ####
 # Rules at warning or error fail CI: the build reports them (EnforceCodeStyleInBuild in Directory.Build.props)
-# and the Jenkins format check runs `dotnet format --verify-no-changes`. Fix them with `dotnet format PragmaBackend.slnx`.
+# and the CI format check runs `dotnet format --verify-no-changes`. Fix them with `dotnet format PragmaBackend.slnx`.
 [*.cs]
 
 # Formatting: indentation, spacing and new lines

@@ -2,6 +2,7 @@
   <Folder Name="/Solution Items/" />
   <Folder Name="/Automation/">
 	  <File Path="Jenkinsfile" />
+	  <File Path=".github/workflows/ci.yml" />
   </Folder>
   <Folder Name="/Docs/">
 	  <File Path="README.md" />

@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- Report the .editorconfig code style rules (IDExxxx) in every build, at the severity .editorconfig gives them.
-         The Jenkins format check turns it off: with it on, dotnet format verify also fails on compiler warnings it cannot fix. -->
+         The CI format check turns it off: with it on, dotnet format verify also fails on compiler warnings it cannot fix. -->
     <EnforceCodeStyleInBuild Condition="'$(EnforceCodeStyleInBuild)' == ''">true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 </Project>
