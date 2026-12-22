@@ -27,7 +27,6 @@ public class WebsocketNotification
         JsonFormatter outFormatter = new(
     new JsonFormatter.Settings(true)
     .WithFormatDefaultValues(true)
-    .WithFormatEnumsAsIntegers(true)
     .WithIndentation("")
     .WithPreserveProtoFieldNames(true)
 );

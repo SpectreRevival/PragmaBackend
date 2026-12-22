@@ -1,11 +1,11 @@
-using Google.Protobuf.WellKnownTypes;
+using Packets;
 
 namespace Processors.Rpcs.MtnCrewServiceRpc;
 
 public sealed partial class GetCrewRosterV2Processor
 {
-    protected override Task<Empty> Process(Empty request, RpcContext context)
+    protected override Task<GetCrewRosterV2Response> Process(GetCrewRosterV2Request request, RpcContext context)
     {
-        return Task.FromResult(new Empty());
+        return Task.FromResult(new GetCrewRosterV2Response());
     }
 }
