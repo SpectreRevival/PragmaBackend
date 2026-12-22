@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 using Microsoft.AspNetCore.Http;
 
@@ -27,7 +28,7 @@ public partial class AuthenticateHandler : HTTPPacketHandler, IHTTPPacketHandler
     private static readonly JsonSerializerOptions cyberlordKnifeMessageOptions = new()
     {
         PropertyNameCaseInsensitive = true,
-        Converters = { new UnixDateTimeOffsetConverter() }
+        Converters = { new UnixDateTimeOffsetConverter(), new JsonStringEnumConverter() }
     };
 
     [SetsRequiredMembers]

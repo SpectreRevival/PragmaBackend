@@ -49,10 +49,17 @@ message InventoryDelta {
 	repeated InstancedDelta instanced = 2;
 }
 
+enum InventoryOperation {
+	UNKNOWN = 0;
+	ADDED = 1;
+	REMOVED = 2;
+	UPDATED = 3;
+}
+
 message StackableDelta {
 	string catalogId = 1;
 	repeated string tags = 2;
-	string operation = 3;
+	InventoryOperation operation = 3;
 	StackableItem initial = 4;
 	StackableItem final = 5;
 }
@@ -60,7 +67,7 @@ message StackableDelta {
 message InstancedDelta {
 	string catalogId = 1;
 	repeated string tags = 2;
-	string operation = 3;
+	InventoryOperation operation = 3;
 	InstancedItem initial = 4;
 	InstancedItem final = 5;
 }
