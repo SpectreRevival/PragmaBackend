@@ -40,7 +40,8 @@ again.
 - `GeneratorTests`, `GeneratorDatabaseTests`: what is generated for `Tests/protos/Everything.proto`
 - `RpcProcessorTests`: processors, with `Tests/protos/TestRpcs.proto`
 - `WebsocketTests`, `HTTPTests`: recorded requests in `Tests/testrequests`; `wsSkipTests.txt` and
-  `httpSkipTests.txt` list those that are skipped
+  `httpSkipTests.txt` list those that are skipped. A websocket test `name.json` can have a `name.setup.sql` next to it for
+  data that no RPC can create; `$PLAYER_ID` in it is the player who sends the request
 
 ## Style
 

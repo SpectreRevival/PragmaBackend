@@ -59,8 +59,14 @@ unless `(packet).name` says otherwise.
 
 ### Not supported
 
-Nested messages and enums, `oneof` (use `optional` fields), maps other than `map<string, string>`, streaming rpcs,
-and scalar types that are not in the table below, such as `float` or `uint32`.
+These limits apply to our files in `Model/protos`, not to the packets in `Model/api`:
+
+- messages or enums declared inside a message. Declare them at the top level of the file instead; both are supported there
+- `oneof`; use `optional` fields
+- maps other than `map<string, string>`
+- scalar types that are not in the table below, such as `float` or `uint32`
+
+Streaming rpcs are not supported either.
 
 ## Types
 
