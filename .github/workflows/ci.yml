@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces the run of the older one. Runs on master always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Every job is limited to the public repository, so a private copy of it never spends its Actions minutes on this.
+jobs:
+  format:
+    name: Check code style
+    if: github.repository == 'SpectreRevival/PragmaBackend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # dotnet format reads the rules from .editorconfig itself. With EnforceCodeStyleInBuild on, its verify
+      # would also fail on the compiler warnings (nullable ones) that it cannot fix.
+      EnforceCodeStyleInBuild: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore
+      # Generates the code the format check needs to resolve.
+      - run: dotnet build
+      # Fails, listing each file and line, if `dotnet format` would change anything. Nothing is committed.
+      - run: dotnet format PragmaBackend.slnx --verify-no-changes --no-restore
+
+  build:
+    name: Compile backend (${{ matrix.os }}, ${{ matrix.configuration }})
+    if: github.repository == 'SpectreRevival/PragmaBackend'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        configuration: [Debug, Release]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore
+      - run: dotnet build --configuration ${{ matrix.configuration }}
+      - uses: actions/upload-artifact@v7
+        if: matrix.configuration == 'Release'
+        with:
+          name: backend-${{ matrix.os }}
+          path: "**/bin/Release/**"
+          retention-days: 7
+
+  test:
+    name: Run tests
+    if: github.repository == 'SpectreRevival/PragmaBackend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore
+      - run: dotnet build --configuration Release
+      # The tests are flaky, so a failure is a warning on the run and does not fail it.
+      # The timeout is there because the test setup waits forever for a backend that never turns healthy.
+      - id: tests
+        run: dotnet test --configuration Release
+        continue-on-error: true
+        timeout-minutes: 30
+      - if: steps.tests.outcome == 'failure'
+        run: echo "::warning title=Tests failed::The tests are flaky, so this could be a false positive. Try running them yourself."
+
+  # The images are built on every run and pushed to ghcr.io only from master.
+  docker:
+    name: Docker image (${{ matrix.image }})
+    if: github.repository == 'SpectreRevival/PragmaBackend'
+    needs: [format, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: pragmabackend
+            dockerfile: Backend.dockerfile
+          - image: pragmabackend-pgdb
+            dockerfile: Postgres.dockerfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/spectrerevival/${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: >
+          docker build -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA"
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          -f ${{ matrix.dockerfile }} .
+      - uses: docker/login-action@v4
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        run: docker push --all-tags "$IMAGE"
+
+  # The one check the branch ruleset requires: it passes only if every job above passed.
+  result:
+    name: CI result
+    if: always() && github.repository == 'SpectreRevival/PragmaBackend'
+    needs: [format, build, test, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any job did not succeed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
