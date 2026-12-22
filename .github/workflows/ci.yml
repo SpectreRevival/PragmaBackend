@@ -72,14 +72,9 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore
       - run: dotnet build --configuration Release
-      # The tests are flaky, so a failure is a warning on the run and does not fail it.
       # The timeout is there because the test setup waits forever for a backend that never turns healthy.
-      - id: tests
-        run: dotnet test --configuration Release
-        continue-on-error: true
+      - run: dotnet test --configuration Release
         timeout-minutes: 30
-      - if: steps.tests.outcome == 'failure'
-        run: echo "::warning title=Tests failed::The tests are flaky, so this could be a false positive. Try running them yourself."
 
   # The images are built on every run and pushed to ghcr.io only from master.
   docker:
