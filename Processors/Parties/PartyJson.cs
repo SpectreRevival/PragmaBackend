@@ -244,14 +244,15 @@ public static class PartyJson
         ext.Region = modelMember.Region;
         ext.PreferredTeam = Model.PartyTeams.ToText(modelMember.PreferredTeam);
         ext.RankedModeUnlocked = modelMember.RankedModeUnlocked;
-        ext.SharedClientData = CreateSharedClientData(profile);
+        Model.CrewPlayer? crewPlayer = await Model.CrewPlayer.Retrieve(connection, modelMember.PlayerId);
+        ext.SharedClientData = CreateSharedClientData(profile, crewPlayer?.CrewId);
         ext.PlayerData = await CreatePartyMemberPlayerData(connection, profile);
         ext.LimitedInstancedInventory.Add(await CreateLimitedInstancedInventory(connection, modelMember.PlayerId));
 
         return member;
     }
 
-    private static PartySharedClientData CreateSharedClientData(Model.ProfileData profile)
+    private static PartySharedClientData CreateSharedClientData(Model.ProfileData profile, Guid? crewId)
     {
         PartySharedClientData sharedData = new()
         {
@@ -259,7 +260,7 @@ public static class PartyJson
             PlatformName = profile.PlatformName,
             CrossPlayPlatformKind = profile.CrossplayPlatformKind,
             CurrentProviderAccountId = profile.ProviderAccountId,
-            CrewId = profile.CrewId == Guid.Empty ? "" : profile.CrewId.ToString(),
+            CrewId = crewId?.ToString() ?? "",
             GamesRemainingUntilCrewJoin = (uint)Math.Max(0, profile.GamesRemainingUntilCrewJoin),
             BattlePassLevel = 0
         };

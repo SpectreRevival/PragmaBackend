@@ -243,7 +243,7 @@
               }
             },
             "preferredTeam": "TEAM1",
-            "sharedClientData": "{\u0022accountIdProvider\u0022:\u0022STEAM\u0022,\u0022platformName\u0022:\u0022PC\u0022,\u0022crossPlayPlatformKind\u0022:\u0022CROSS_PLAY_PLATFORM_PC\u0022,\u0022currentProviderAccountId\u0022:\u0022$player0.steamId\u0022,\u0022crewId\u0022:\u0022\u0022,\u0022gamesRemainingUntilCrewJoin\u0022:10,\u0022battlePassLevel\u0022:0}",
+            "sharedClientData": "{\u0022accountIdProvider\u0022:\u0022STEAM\u0022,\u0022platformName\u0022:\u0022PC\u0022,\u0022crossPlayPlatformKind\u0022:\u0022CROSS_PLAY_PLATFORM_PC\u0022,\u0022currentProviderAccountId\u0022:\u0022$player0.steamId\u0022,\u0022crewId\u0022:\u0022\u0022,\u0022gamesRemainingUntilCrewJoin\u0022:3,\u0022battlePassLevel\u0022:0}",
             "limitedInstancedInventory": [
               {
                 "catalogId": "CharacterCosmeticItemHead:HeadID_Face_001",
@@ -630,7 +630,7 @@
               }
             },
             "preferredTeam": "TEAM0",
-            "sharedClientData": "{\u0022accountIdProvider\u0022:\u0022STEAM\u0022,\u0022platformName\u0022:\u0022PC\u0022,\u0022crossPlayPlatformKind\u0022:\u0022CROSS_PLAY_PLATFORM_PC\u0022,\u0022currentProviderAccountId\u0022:\u0022$player1.steamId\u0022,\u0022crewId\u0022:\u0022\u0022,\u0022gamesRemainingUntilCrewJoin\u0022:10,\u0022battlePassLevel\u0022:0}",
+            "sharedClientData": "{\u0022accountIdProvider\u0022:\u0022STEAM\u0022,\u0022platformName\u0022:\u0022PC\u0022,\u0022crossPlayPlatformKind\u0022:\u0022CROSS_PLAY_PLATFORM_PC\u0022,\u0022currentProviderAccountId\u0022:\u0022$player1.steamId\u0022,\u0022crewId\u0022:\u0022\u0022,\u0022gamesRemainingUntilCrewJoin\u0022:3,\u0022battlePassLevel\u0022:0}",
             "limitedInstancedInventory": [
               {
                 "catalogId": "CharacterCosmeticItemHead:HeadID_Face_001",
@@ -1053,7 +1053,7 @@
                   }
                 },
                 "preferredTeam": "TEAM1",
-                "sharedClientData": "{\u0022accountIdProvider\u0022:\u0022STEAM\u0022,\u0022platformName\u0022:\u0022PC\u0022,\u0022crossPlayPlatformKind\u0022:\u0022CROSS_PLAY_PLATFORM_PC\u0022,\u0022currentProviderAccountId\u0022:\u0022$player0.steamId\u0022,\u0022crewId\u0022:\u0022\u0022,\u0022gamesRemainingUntilCrewJoin\u0022:10,\u0022battlePassLevel\u0022:0}",
+                "sharedClientData": "{\u0022accountIdProvider\u0022:\u0022STEAM\u0022,\u0022platformName\u0022:\u0022PC\u0022,\u0022crossPlayPlatformKind\u0022:\u0022CROSS_PLAY_PLATFORM_PC\u0022,\u0022currentProviderAccountId\u0022:\u0022$player0.steamId\u0022,\u0022crewId\u0022:\u0022\u0022,\u0022gamesRemainingUntilCrewJoin\u0022:3,\u0022battlePassLevel\u0022:0}",
                 "limitedInstancedInventory": [
                   {
                     "catalogId": "CharacterCosmeticItemHead:HeadID_Face_001",
@@ -1440,7 +1440,7 @@
                   }
                 },
                 "preferredTeam": "TEAM0",
-                "sharedClientData": "{\u0022accountIdProvider\u0022:\u0022STEAM\u0022,\u0022platformName\u0022:\u0022PC\u0022,\u0022crossPlayPlatformKind\u0022:\u0022CROSS_PLAY_PLATFORM_PC\u0022,\u0022currentProviderAccountId\u0022:\u0022$player1.steamId\u0022,\u0022crewId\u0022:\u0022\u0022,\u0022gamesRemainingUntilCrewJoin\u0022:10,\u0022battlePassLevel\u0022:0}",
+                "sharedClientData": "{\u0022accountIdProvider\u0022:\u0022STEAM\u0022,\u0022platformName\u0022:\u0022PC\u0022,\u0022crossPlayPlatformKind\u0022:\u0022CROSS_PLAY_PLATFORM_PC\u0022,\u0022currentProviderAccountId\u0022:\u0022$player1.steamId\u0022,\u0022crewId\u0022:\u0022\u0022,\u0022gamesRemainingUntilCrewJoin\u0022:3,\u0022battlePassLevel\u0022:0}",
                 "limitedInstancedInventory": [
                   {
                     "catalogId": "CharacterCosmeticItemHead:HeadID_Face_001",

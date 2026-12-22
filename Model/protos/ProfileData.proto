@@ -30,10 +30,7 @@ message ProfileData {
   google.protobuf.Timestamp next_new_day_rollover = 12;
   google.protobuf.Timestamp last_login = 13;
   int32 player_flags = 14;
-  int64 crew_score = 15;
-  string division_type = 18; // todo enum
   int64 inventory_version = 19 [(db).counter = true];
-  Uuid crew_id = 20;
   string account_id_provider = 21; // todo enum
   string platform_name = 22;
   string provider_account_id = 23;

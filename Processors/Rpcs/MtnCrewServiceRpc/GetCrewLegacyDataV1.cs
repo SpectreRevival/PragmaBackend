@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using Npgsql;
+
 using Packets;
 
 namespace Processors.Rpcs.MtnCrewServiceRpc;
@@ -8,10 +10,12 @@ public sealed partial class GetCrewLegacyDataV1Processor
 {
     protected override async Task<GetCrewLegacyDataV1Response> Process(GetCrewLegacyDataV1Request request, RpcContext context)
     {
-        Model.CrewLegacyData? data = await Model.CrewLegacyData.Retrieve(await context.Database(), Guid.Parse(request.CrewId));
+        NpgsqlConnection connection = await context.Database();
+        Model.CrewData? crew = await Model.CrewData.Retrieve(connection, Guid.Parse(request.CrewId));
+        Model.CrewLeagueInfo? league = crew?.LeagueId is Guid leagueId ? await Model.CrewLeagueInfo.Retrieve(connection, leagueId) : null;
         return new GetCrewLegacyDataV1Response
         {
-            CrewLegacyData = data?.ToPacket(),
+            CrewLegacyData = crew?.ToLegacyPacket(league),
             NextAutomationDate = NextAutomation(DateTime.UtcNow).ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture)
         };
     }

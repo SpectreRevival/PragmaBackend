@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// A player of a crew. The player alone is the key, so that nobody is in two crews.
+message CrewPlayer {
+  option (table) = "crew_players";
+  option (no_packet) = true;
+  option (index) = {name: "idx_crew_players_crew", columns: ["crew_id"], unique: false};
+
+  Uuid player_id = 1 [(db).key = true];
+  Uuid crew_id = 2;
+  int64 weekly_points = 3 [(db).counter = true];
+  int64 lifetime_points = 4 [(db).counter = true];
+  optional google.protobuf.Timestamp last_joined_crew_date = 5;
+}

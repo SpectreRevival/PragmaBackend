@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// How a crew ended a week.
+message PastCrew {
+  option (table) = "past_crews";
+  option (no_packet) = true;
+  option (index) = {name: "idx_past_crews_division_week", columns: ["division_id", "week_start"], unique: false};
+
+  Uuid crew_id = 1 [(db).key = true];
+  google.protobuf.Timestamp week_start = 2 [(db).key = true];
+  Uuid division_id = 3;
+  int64 player_points_score = 4;
+  int64 wildcard_points_score = 5;
+  // As of the end of the week
+  int64 lifetime_score = 6;
+  int32 roster_count = 7;
+  int32 filled_point_slots_count = 8;
+  int32 matches_played_count = 9;
+}
