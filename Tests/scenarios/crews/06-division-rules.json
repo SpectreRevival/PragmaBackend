@@ -1,0 +1,19 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetDivisionRulesV1Request",
+    "payload": {
+      "divisionId": "c0000000-0000-4000-8000-0000000000dd"
+    }
+  },
+  "response": {
+    "success": true,
+    "divisionRules": {
+      "divisionThreshold": 80,
+      "playerScoresCount": 7,
+      "wildcardScoresCount": 180
+    }
+  },
+  "notifications": []
+}

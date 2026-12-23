@@ -1,0 +1,14 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetCrewChatRoomV1Request",
+    "payload": {}
+  },
+  "response": {
+    "success": false,
+    "chatRoomId": "",
+    "chatRoomToken": ""
+  },
+  "notifications": []
+}

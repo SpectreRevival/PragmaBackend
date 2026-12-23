@@ -169,7 +169,9 @@ public sealed partial class ScenarioValues
         text = UnixMillisPattern().Replace(text, match =>
             Math.Abs(long.Parse(match.Value) - now.ToUnixTimeMilliseconds()) < TimeSpan.FromDays(2).TotalMilliseconds ? "<recent-ms>" : match.Value);
         return DatePattern().Replace(text, match =>
-            DateTimeOffset.TryParse(match.Value + "Z", out DateTimeOffset time) && (time - now).Duration() < TimeSpan.FromDays(2) ? "<recent-date>" : match.Value);
+            // a weekly date, such as the next crew automation, can be up to a week ahead
+            DateTimeOffset.TryParse(match.Value + "Z", out DateTimeOffset time) && time - now > TimeSpan.FromDays(-2) && time - now <= TimeSpan.FromDays(7)
+                ? "<recent-date>" : match.Value);
     }
 
     private static void Write(JsonElement element, StringBuilder output, int depth)

@@ -1,0 +1,41 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 1,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetCrewV1Request",
+    "payload": {
+      "crewId": "c0000000-0000-4000-8000-000000000001"
+    }
+  },
+  "response": {
+    "success": true,
+    "crewData": {
+      "crewId": "<id1>",
+      "crewName": "Seeded Crew",
+      "status": "OPEN",
+      "starPlayers": {
+        "MVP": "$player0.id"
+      },
+      "roster": [
+        "$player0.id"
+      ],
+      "crewTotalScore": "1551",
+      "homeTurf": "Metro_P",
+      "spotlightStartHour": 2,
+      "spotlightDurationTimeMinutes": "60",
+      "createdDate": "2024-08-14T02:19:23",
+      "updatedDate": "",
+      "promotionsCount": 1,
+      "relegationsCount": 0,
+      "competitionCount": 1,
+      "recordScore": "2467",
+      "firstPlaceCount": 0,
+      "lastPlaceCount": 0,
+      "leagueChampionCount": 0,
+      "eligibilityKey": {
+        "platform": "CROSS_PLAY_PLATFORM_PC"
+      }
+    }
+  },
+  "notifications": []
+}

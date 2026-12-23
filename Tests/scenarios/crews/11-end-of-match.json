@@ -1,0 +1,92 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetCrewEndOfMatchDataV2Request",
+    "payload": {
+      "playerIds": [
+        "$player0.id",
+        "$player1.id"
+      ],
+      "matchId": "c0000000-0000-4000-8000-0000000000ee"
+    }
+  },
+  "response": {
+    "crewEndOfMatchData": {
+      "crewId": "<id1>",
+      "divisionInfo": {
+        "divisionId": "<id2>",
+        "divisionName": "LEAGUE3 Division",
+        "divisionType": "LEAGUE3"
+      },
+      "divisionRules": {
+        "divisionThreshold": 80,
+        "playerScoresCount": 7,
+        "wildcardScoresCount": 180
+      },
+      "rankLeaderboardRecords": [
+        {
+          "rank": 1,
+          "crewId": "<id3>",
+          "weeklyPoints": "3232"
+        },
+        {
+          "rank": 2,
+          "crewId": "<id1>",
+          "weeklyPoints": "1551"
+        }
+      ],
+      "playerPoints": [],
+      "wildcardPoints": [],
+      "playerWildcardPoints": [],
+      "leagueInfo": {
+        "leagueId": "<id4>",
+        "leagueNameIdx": 3,
+        "status": "ACTIVE"
+      },
+      "lastUpdated": "<recent-ms>",
+      "playerPointsAdded": [],
+      "playerPointsRemoved": [],
+      "playerWildcardPointsAdded": [],
+      "playerWildcardPointsRemoved": []
+    },
+    "nextAutomationDate": "<recent-date>",
+    "crewEntries": [
+      {
+        "playerId": "$player0.id",
+        "crewPlayerEntry": {
+          "crewId": "<id1>",
+          "divisionId": "<id2>",
+          "playerCrewScore": 81,
+          "playerCrewWildcardScore": 0
+        }
+      }
+    ],
+    "crewInfoLookup": [
+      {
+        "crewId": "<id1>",
+        "crewInfoEntry": {
+          "crewId": "<id1>",
+          "status": "OPEN",
+          "homeTurf": "Metro_P",
+          "spotlightStartHour": 2,
+          "spotlightDurationTimeMinutes": "60",
+          "createdDate": "2024-08-14T02:19:23",
+          "updatedDate": "",
+          "competitionCount": 1
+        }
+      }
+    ],
+    "divisionInfoLookup": [
+      {
+        "divisionId": "<id2>",
+        "divisionEntry": {
+          "divisionId": "<id2>",
+          "divisionName": "LEAGUE3 Division",
+          "divisionType": "LEAGUE3"
+        }
+      }
+    ]
+  },
+  "notifications": []
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetCrewLeaderboardDataV1Request",
+    "payload": {
+      "crewId": "c0000000-0000-4000-8000-000000000001",
+      "leaderboardWeekOffset": 0,
+      "limit": 20
+    }
+  },
+  "response": {
+    "crewLeaderboardData": {
+      "divsionInfo": {
+        "divisionId": "<id1>",
+        "divisionName": "LEAGUE3 Division",
+        "divisionType": "LEAGUE3"
+      },
+      "leaderboardData": [
+        {
+          "crewId": "<id2>",
+          "weeklyPoints": "3232",
+          "lifetimePoints": "3000",
+          "weeklyRank": 1
+        },
+        {
+          "crewId": "<id3>",
+          "weeklyPoints": "1551",
+          "lifetimePoints": "3139",
+          "weeklyRank": 2
+        }
+      ],
+      "leagueInfo": {
+        "leagueId": "<id4>",
+        "leagueNameIdx": 3,
+        "status": "ACTIVE"
+      },
+      "crewLeaderboardData": {
+        "crewId": "<id3>",
+        "weeklyPoints": "1551",
+        "lifetimePoints": "3139",
+        "weeklyRank": 2
+      }
+    },
+    "nextAutomationDate": "<recent-date>"
+  },
+  "notifications": []
+}
