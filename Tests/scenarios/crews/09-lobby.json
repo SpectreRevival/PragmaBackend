@@ -1,0 +1,39 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetCrewLobbyDataV1Request",
+    "payload": {}
+  },
+  "response": {
+    "nextAutomationDate": "<recent-date>",
+    "crewLobbyData": {
+      "crewId": "<id1>",
+      "divisionInfo": {
+        "divisionId": "<id2>",
+        "divisionName": "LEAGUE3 Division",
+        "divisionType": "LEAGUE3"
+      },
+      "divisionRules": {
+        "divisionThreshold": 80,
+        "playerScoresCount": 7,
+        "wildcardScoresCount": 180
+      },
+      "rankLeaderboardRecords": [
+        {
+          "rank": 1,
+          "crewId": "<id3>",
+          "weeklyPoints": "3232"
+        },
+        {
+          "rank": 2,
+          "crewId": "<id1>",
+          "weeklyPoints": "1551"
+        }
+      ],
+      "playerPoints": [],
+      "wildcardPoints": []
+    }
+  },
+  "notifications": []
+}

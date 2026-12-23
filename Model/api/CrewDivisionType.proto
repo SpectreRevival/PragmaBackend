@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package Packets;
+
+enum CrewDivisionType {
+  UNDEFINED = 0;
+  CHAMPIONSHIP = 1;
+  LEAGUE2 = 2;
+  LEAGUE3 = 3;
+  LEAGUE4 = 4;
+  LEAGUE5 = 5;
+  LEAGUE6 = 6;
+  CHALLENGER = 7;
+}

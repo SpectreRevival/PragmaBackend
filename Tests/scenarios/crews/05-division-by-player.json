@@ -1,0 +1,19 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetDivisionByPlayerIdV1Request",
+    "payload": {
+      "playerId": "$player0.id"
+    }
+  },
+  "response": {
+    "success": true,
+    "divisionData": {
+      "divisionId": "<id1>",
+      "divisionName": "LEAGUE3 Division",
+      "divisionType": "LEAGUE3"
+    }
+  },
+  "notifications": []
+}

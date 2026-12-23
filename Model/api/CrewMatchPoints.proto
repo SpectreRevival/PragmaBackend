@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package Packets;
+
+message MatchCrewPointData {
+    string playerId = 1;
+    string matchId = 2;
+    int32 playerPoints = 3;
+    bool isSpotlightHourMatch = 4;
+    int32 crewMembersOnTeamCount = 5;
+}
+
+message CrewRankLeaderboardRow {
+    int32 rank = 1;
+    string crewId = 2;
+    int64 weeklyPoints = 3;
+}

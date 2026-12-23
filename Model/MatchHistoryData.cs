@@ -149,7 +149,7 @@ public sealed partial class MatchHistoryData : IInterchangeable<MatchHistoryData
                     player.SavedPlayerName, player.SelectedBannerCatalogId, player.SavedSponsorName, null, player.IsAnonymousPlayer,
                     player.HasCrewScoreEarned, player.TeammateIndex, player.NumKills, player.NumAssists, player.NumDeaths, player.TotalDamageDone,
                     player.CurrentRankId, player.PreviousRankId, player.CurrentRankedRating, player.PreviousRankedRating, player.RankedRatingDelta,
-                    player.CrewScore, player.CrewId, player.DivisionId, player.DivisionType, player.MatchPlacementData, player.NumRankedMatches,
+                    player.CrewScore, player.CrewId, player.DivisionId, (int)player.DivisionType, player.MatchPlacementData, player.NumRankedMatches,
                     new SponsorJson(player.SponsorGameId)))],
                 team.UsedTeamRank, team.IsFullTeamInParty))]);
         // The game has always been sent the JSON after it was parsed and written again, which escapes the + of the time
@@ -238,7 +238,7 @@ public sealed partial class MatchHistoryData : IInterchangeable<MatchHistoryData
             CrewScore = json.CrewScore,
             CrewId = json.CrewId,
             DivisionId = json.DivisionId,
-            DivisionType = json.DivisionType,
+            DivisionType = (CrewDivisionType)json.DivisionType,
             MatchPlacementData = json.MatchPlacementData,
             NumRankedMatches = json.NumRankedMatches
         };

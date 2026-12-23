@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package Packets;
+
+message CrewDivisionRules {
+  int32 divisionThreshold = 1;
+  int32 playerScoresCount = 2;
+  int32 wildcardScoresCount = 3;
+}

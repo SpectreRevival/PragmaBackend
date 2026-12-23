@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package Packets;
+
+message CanJoinCrewV1Request {
+    string crewId = 1;
+}
+
+message CanJoinCrewV1Response {
+    bool success = 1;
+    bool canJoin = 2;
+}

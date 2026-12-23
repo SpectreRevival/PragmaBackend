@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "protos/CrewLeagueStatus.proto";
+
+message CrewLeagueInfo {
+  option (table) = "leagues";
+
+  Uuid league_id = 1 [(db).key = true];
+  int32 league_name_idx = 2;
+  CrewLeagueStatus status = 3;
+}

@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewDivisionInfo.proto";
+import "CrewDivisionRules.proto";
+
+message GetDivisionRulesV1Request {
+    string divisionId = 1;
+}
+
+message GetDivisionRulesV1Response {
+    bool success = 1;
+    CrewDivisionRules divisionRules = 2;
+}
+
+message GetDivisionByCrewIdV1Request {
+    string crewId = 1;
+}
+
+message GetDivisionByCrewIdV1Response {
+    bool success = 1;
+    CrewDivisionInfo divisionData = 2;
+}
+
+message GetDivisionByPlayerIdV1Request {
+    string playerId = 1;
+}
+
+message GetDivisionByPlayerIdV1Response {
+    bool success = 1;
+    CrewDivisionInfo divisionData = 2;
+}

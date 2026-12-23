@@ -1,0 +1,12 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetCrewServiceStatusV1Request",
+    "payload": {}
+  },
+  "response": {
+    "crewAutomationInProcess": false
+  },
+  "notifications": []
+}

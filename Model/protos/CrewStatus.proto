@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+enum CrewStatus {
+  option (db_enum) = "crewstatus";
+  CREW_STATUS_OPEN = 0;
+  CREW_STATUS_CLOSED = 1;
+  CREW_STATUS_FILLED = 2;
+  CREW_STATUS_DEACTIVATED = 3;
+}

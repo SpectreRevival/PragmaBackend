@@ -1,6 +1,6 @@
 {
   "$schema": "../step.schema.json",
-  "description": "Crews are not implemented.",
+  "description": "A new player is in no crew.",
   "player": 0,
   "request": {
     "type": "MtnCrewServiceRpc.GetCrewByPlayerIdV1Request",
@@ -8,6 +8,9 @@
       "playerId": "$player0.id"
     }
   },
-  "response": {},
+  "response": {
+    "noCrew": -1,
+    "success": true
+  },
   "notifications": []
 }

@@ -1,11 +1,25 @@
 {
   "$schema": "../step.schema.json",
-  "description": "Crews are not implemented.",
+  "description": "A new player is in no crew, so only the unlock progress is sent.",
   "player": 0,
   "request": {
     "type": "MtnCrewServiceRpc.GetCrewEndOfMatchDataV2Request",
-    "payload": {}
+    "payload": {
+      "playerIds": [
+        "$player0.id"
+      ],
+      "matchId": "c0000000-0000-4000-8000-0000000000ee"
+    }
   },
-  "response": {},
+  "response": {
+    "nextAutomationDate": "<recent-date>",
+    "crewEntries": [],
+    "crewInfoLookup": [],
+    "divisionInfoLookup": [],
+    "crewUnlockData": {
+      "totalMatchesPlayed": 0,
+      "gamesRequirementCount": 3
+    }
+  },
   "notifications": []
 }

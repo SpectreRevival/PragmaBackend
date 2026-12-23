@@ -6,10 +6,18 @@ message ClientMessage {
 	MessageData messageData = 2;
 }
 
+enum ClientMessageType {
+	TEXT = 0;
+	ITEM = 1;
+	PROGRESSION = 2;
+	CREW = 3;
+	REPORT_ACTIONED = 4;
+}
+
 message MessageData {
 	string playerId = 1;
 	repeated MessageSender sentBy = 2;
-	string messageType = 3;
+	ClientMessageType messageType = 3;
 	string campaignId = 4;
 	string messageTitle = 5;
 	string messageBody = 6;

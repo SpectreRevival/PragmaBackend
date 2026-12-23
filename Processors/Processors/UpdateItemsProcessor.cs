@@ -86,7 +86,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
                 Packets.InstancedItem final = await ConvertIndividualProg(connection, prog);
                 segment.Instanced.Add(final);
                 itemDelta.CatalogId = "MtnManualItem:ProgressionTracker";
-                itemDelta.Operation = "UPDATED";
+                itemDelta.Operation = InventoryOperation.Updated;
                 itemDelta.Final = final;
                 delta.Instanced.Add(itemDelta);
             }
@@ -102,7 +102,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
                 Packets.InstancedItem final = ConvertCustomizedInstanced(item);
                 segment.Instanced.Add(final);
                 itemDelta.CatalogId = item.CatalogId;
-                itemDelta.Operation = "UPDATED";
+                itemDelta.Operation = InventoryOperation.Updated;
                 itemDelta.Final = final;
                 delta.Instanced.Add(itemDelta);
             }
@@ -122,7 +122,7 @@ public class UpdateItemsProcessor : WebsocketPacketProcessor, IWebsocketPacketPr
             segment.Stackables.Add(final);
             itemDelta.CatalogId = item.CatalogId;
             itemDelta.Final = final;
-            itemDelta.Operation = "UPDATED";
+            itemDelta.Operation = InventoryOperation.Updated;
             delta.Stackables.Add(itemDelta);
         }
         // added in the database, so two updates at once both count

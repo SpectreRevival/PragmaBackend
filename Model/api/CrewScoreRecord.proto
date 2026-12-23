@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewDivisionType.proto";
+
+message CrewScoreRecord {
+  int32 recordPlacement = 1;
+  CrewDivisionType divisionType = 2;
+  string scoreDate = 3;
+}

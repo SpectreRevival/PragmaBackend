@@ -15,7 +15,6 @@ public abstract class RpcProcessor<TRequest, TResponse> : WebsocketPacketProcess
     private static readonly JsonParser Parser = new(JsonParser.Settings.Default.WithIgnoreUnknownFields(true));
     private static readonly JsonFormatter Formatter = new(new JsonFormatter.Settings(true)
         .WithFormatDefaultValues(true)
-        .WithFormatEnumsAsIntegers(true)
         .WithIndentation("")
         .WithPreserveProtoFieldNames(true));
 

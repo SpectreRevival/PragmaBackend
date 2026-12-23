@@ -4,6 +4,7 @@ package spectre;
 
 import "spectre/options.proto";
 import "google/protobuf/timestamp.proto";
+import "protos/CrewDivisionType.proto";
 
 // A match that was played, which the game server records. The game gets a match as JSON inside a string, with the
 // teams and the players of each team in it, which is written by hand in MatchHistoryData.cs, so none of these messages
@@ -82,7 +83,7 @@ message MatchHistoryPlayerData {
   int32 crew_score = 21;
   Uuid crew_id = 22;
   Uuid division_id = 23;
-  int32 division_type = 24;
+  CrewDivisionType division_type = 24;
   repeated string match_placement_data = 25;
   int32 num_ranked_matches = 26;
 }

@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package Packets;
+
+message GetNoneCrewMatchesPlayedCountV1Request {
+}
+
+message GetNoneCrewMatchesPlayedCountV1Response {
+    bool success = 1;
+    int32 noneCrewMatchesPlayedCount = 2;
+    int32 gamesRequiredToJoinCrewCount = 3;
+}

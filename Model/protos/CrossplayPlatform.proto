@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+enum CrossplayPlatform {
+  option (db_enum) = "crossplayplatform";
+  CROSSPLAY_PLATFORM_ANY_CROSS_PLAY_PLATFORM = 0;
+  CROSSPLAY_PLATFORM_CROSS_PLAY_PLATFORM_XBOX = 3;
+  CROSSPLAY_PLATFORM_CROSS_PLAY_PLATFORM_PLAYSTATION = 4;
+  CROSSPLAY_PLATFORM_CROSS_PLAY_PLATFORM_PC = 5;
+  CROSSPLAY_PLATFORM_CROSS_PLAY_PLATFORM_CONSOLE = 6;
+}

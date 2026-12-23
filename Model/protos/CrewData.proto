@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "google/protobuf/timestamp.proto";
+import "protos/CrewStatus.proto";
+import "protos/CrewScoreRecord.proto";
+import "protos/CrewPlayerContribution.proto";
+import "protos/CrossplayPlatform.proto";
+
+message CrewEligibilityKey {
+  option (composite) = "creweligibilitykey";
+
+  CrossplayPlatform platform = 1;
+}
+
+// A crew as it is now. Its players are in crew_players, and its earlier weeks in past_crews.
+message CrewData {
+  option (table) = "crews";
+  // The players of the crew, which are read from crew_players.
+  option (packet_unused) = "roster";
+
+  Uuid crew_id = 1 [(db).key = true];
+  string crew_name = 2;
+  CrewStatus status = 3;
+  // From the name of a star to the id of the player
+  map<string, string> star_players = 4;
+  // The score of this week: the counted points of the players and the wildcard points
+  int64 crew_total_score = 5;
+  string home_turf = 6;
+  int32 spotlight_start_hour = 7;
+  int64 spotlight_duration_time_minutes = 8;
+  // Sent as text such as "2024-09-20T02:20:43", not as unix milliseconds. Converted in CrewData.Packet.cs.
+  optional google.protobuf.Timestamp created_date = 9 [(packet).custom = "createdDate"];
+  optional google.protobuf.Timestamp updated_date = 10 [(packet).custom = "updatedDate"];
+  int32 promotions_count = 11;
+  int32 relegations_count = 12;
+  int32 competition_count = 13;
+  int64 record_score = 14;
+  optional CrewScoreRecord best_finish = 15;
+  optional CrewScoreRecord worst_finish = 16;
+  int32 first_place_count = 17;
+  int32 last_place_count = 18;
+  int32 league_champion_count = 19;
+  optional CrewEligibilityKey eligibility_key = 20;
+
+  int64 wildcard_points_score = 21 [(packet).omit = true];
+  int64 lifetime_score = 22 [(packet).omit = true];
+  optional CrewPlayerContribution highest_weekly_player_contribution = 23 [(packet).omit = true];
+  optional CrewPlayerContribution highest_lifetime_player_contribution = 24 [(packet).omit = true];
+  optional Uuid league_id = 25 [(packet).omit = true];
+  // The division of this week
+  optional Uuid division_id = 26 [(packet).omit = true];
+  bool crew_locked = 27 [(packet).omit = true];
+}

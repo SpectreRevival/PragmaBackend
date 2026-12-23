@@ -6,6 +6,15 @@
   </Folder>
   <Folder Name="/Docs/">
 	  <File Path="README.md" />
+	  <File Path="docs/index.md" />
+	  <File Path="docs/getting-started.md" />
+	  <File Path="docs/configuration.md" />
+	  <File Path="docs/architecture.md" />
+	  <File Path="docs/protocol.md" />
+	  <File Path="docs/proto-syntax.md" />
+	  <File Path="docs/database.md" />
+	  <File Path="docs/adding-an-rpc.md" />
+	  <File Path="docs/testing.md" />
   </Folder>
   <Folder Name="/Containerization/">
   	<File Path="Postgres.dockerfile" />

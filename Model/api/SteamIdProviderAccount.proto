@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package Packets;
+
+import "DisplayName.proto";
+
+message SteamIdProviderAccount {
+    string idProviderType = 1;
+    string accountId = 2;
+    DisplayName providerDisplayName = 3;
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 1,
+  "request": {
+    "type": "MtnCrewServiceRpc.CanJoinCrewV1Request",
+    "payload": {
+      "crewId": "c0000000-0000-4000-8000-000000000001"
+    }
+  },
+  "response": {
+    "success": true,
+    "canJoin": true
+  },
+  "notifications": []
+}

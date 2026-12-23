@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewLegacyData.proto";
+
+message GetCrewLegacyDataV1Request {
+  string crewId = 1;
+}
+
+message GetCrewLegacyDataV1Response {
+  CrewLegacyData crewLegacyData = 1;
+  string nextAutomationDate = 2;
+}

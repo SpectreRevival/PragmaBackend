@@ -196,8 +196,15 @@ public class InterchangeableTest()
         MethodInfo? fromPacketMethod = modelClass.GetMethod("FromPacket", BindingFlags.Public | BindingFlags.Static);
         object? packetObj1 = toPacketMethod.Invoke(modelobj1, new object[] { });
         object? recreatedObj1 = fromPacketMethod.Invoke(null, new object[] { packetObj1 });
-        // the owner of an item is not in its packet: the player who asks owns it
-        modelobj1.Should().BeEquivalentTo(recreatedObj1, options => options.Excluding(member => member.Name == "OwningPlayerId"));
+        // the owner of an item is not in its packet: the player who asks owns it. The same goes for what we keep of a
+        // crew and a division beside what the game is sent.
+        string[] notInPacket = modelClass.Name switch
+        {
+            "CrewData" => ["WildcardPointsScore", "LifetimeScore", "HighestWeeklyPlayerContribution", "HighestLifetimePlayerContribution", "LeagueId", "DivisionId", "CrewLocked"],
+            "CrewDivisionInfo" => ["Rules"],
+            _ => ["OwningPlayerId"]
+        };
+        modelobj1.Should().BeEquivalentTo(recreatedObj1, options => options.Excluding(member => notInPacket.Contains(member.Name)));
         modelobj2.Should().NotBeEquivalentTo(recreatedObj1);
     }
 

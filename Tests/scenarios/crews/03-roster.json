@@ -1,0 +1,52 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetCrewRosterV2Request",
+    "payload": {
+      "crewId": "c0000000-0000-4000-8000-000000000001"
+    }
+  },
+  "response": {
+    "success": true,
+    "players": [
+      {
+        "playerId": "$player0.id",
+        "playerPoints": "81",
+        "lifetimePoints": "248",
+        "lastJoinedCrewDate": "null",
+        "steamIdProviderAccount": {
+          "idProviderType": "STEAM",
+          "accountId": "$player0.steamId",
+          "providerDisplayName": {
+            "displayName": "Player",
+            "discriminator": "0000"
+          }
+        }
+      }
+    ],
+    "starPlayers": {
+      "MVP": "$player0.id"
+    },
+    "homeTurf": "Metro_P",
+    "spotlightStartHour": 2,
+    "spotlightDurationTimeMinutes": "60",
+    "divsionInfo": {
+      "divisionId": "<id1>",
+      "divisionName": "LEAGUE3 Division",
+      "divisionType": "LEAGUE3"
+    },
+    "divisionRules": {
+      "divisionThreshold": 80,
+      "playerScoresCount": 7,
+      "wildcardScoresCount": 180
+    },
+    "nextAutomationDate": "<recent-date>",
+    "leagueInfo": {
+      "leagueId": "<id2>",
+      "leagueNameIdx": 3,
+      "status": "ACTIVE"
+    }
+  },
+  "notifications": []
+}

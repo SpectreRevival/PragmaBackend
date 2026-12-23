@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewScoreRecord.proto";
+import "CrewPlayerContribution.proto";
+import "CrewDivisionRules.proto";
+import "CrewLeagueInfo.proto";
+import "CrewInfo.proto";
+
+message CrewLegacyData {
+  string crewId = 1;
+  CrewScoreRecord bestFinish = 2;
+  CrewScoreRecord worstFinish = 3;
+  int32 competitionCount = 4;
+  int64 recordScore = 5;
+  int32 leagueChampionCount = 6;
+  int32 firstPlaceCount = 7;
+  int32 lastPlaceCount = 8;
+  int64 lifetimeScore = 9;
+  CrewPlayerContribution highestWeeklyPlayerContribution = 10;
+  CrewPlayerContribution highestLifetimePlayerContribution = 11;
+  int32 promotionCount = 12;
+  int32 relegationCount = 13;
+  CrewDivisionRules divisionRules = 14;
+  CrewInfo crewInfo = 15;
+  CrewLeagueInfo leagueInfo = 16;
+}

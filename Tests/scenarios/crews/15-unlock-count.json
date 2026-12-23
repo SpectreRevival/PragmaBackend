@@ -1,0 +1,14 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 1,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetNoneCrewMatchesPlayedCountV1Request",
+    "payload": {}
+  },
+  "response": {
+    "success": true,
+    "noneCrewMatchesPlayedCount": 3,
+    "gamesRequiredToJoinCrewCount": 3
+  },
+  "notifications": []
+}

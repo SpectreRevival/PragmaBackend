@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+
+message CrewDivisionRules {
+  option (composite) = "crewdivisionrules";
+
+  int32 division_threshold = 1;
+  int32 player_scores_count = 2;
+  int32 wildcard_scores_count = 3;
+}

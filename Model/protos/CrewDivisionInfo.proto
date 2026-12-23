@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package spectre;
+
+import "spectre/options.proto";
+import "protos/CrewDivisionType.proto";
+import "protos/CrewDivisionRules.proto";
+
+message CrewDivisionInfo {
+  option (table) = "divisions";
+
+  Uuid division_id = 1 [(db).key = true];
+  string division_name = 2;
+  CrewDivisionType division_type = 3;
+  // Sent on its own, not as part of the division
+  CrewDivisionRules rules = 4 [(packet).omit = true];
+}

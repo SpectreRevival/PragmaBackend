@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewDivisionRules.proto";
+import "CrewLeagueInfo.proto";
+import "CrewDivisionInfo.proto";
+import "SteamIdProviderAccount.proto";
+
+message GetCrewRosterV2Request {
+    string crewId = 1;
+}
+
+message GetCrewRosterV2Response {
+    bool success = 1;
+    repeated CrewRosterPlayer players = 2;
+    map<string,string> starPlayers = 3;
+    string homeTurf = 4;
+    int32 spotlightStartHour = 5;
+    int64 spotlightDurationTimeMinutes = 6;
+    CrewDivisionInfo divsionInfo = 7;
+    CrewDivisionRules divisionRules = 8;
+    string nextAutomationDate = 9;
+    CrewLeagueInfo leagueInfo = 10;
+}
+
+message CrewRosterPlayer {
+    string playerId = 1;
+    int64 playerPoints = 2;
+    int64 lifetimePoints = 3;
+    string lastJoinedCrewDate = 4;
+    SteamIdProviderAccount steamIdProviderAccount = 5;
+}

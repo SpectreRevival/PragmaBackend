@@ -4,6 +4,10 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using Model.Persistence;
+
+using Npgsql;
+
 using Serilog;
 
 namespace Tests;
@@ -55,6 +59,13 @@ public class WebsocketTests
         if (skippedWsTests.Any(rpc => rpc == testData.rpcType))
         {
             Assert.Inconclusive($"Skipping because rpc {testData.rpcType} is in the skipped websocket tests list");
+        }
+        // data a request needs that no RPC can create, in a file next to the test with the same name
+        string setup = Path.ChangeExtension(testDataFile, ".setup.sql");
+        if (File.Exists(setup))
+        {
+            await using NpgsqlCommand cmd = PostgresDatabase.CreateCommand(File.ReadAllText(setup).Replace("$PLAYER_ID", playerId));
+            await cmd.ExecuteNonQueryAsync();
         }
         using CancellationTokenSource cts = new();
         cts.CancelAfter(TimeSpan.FromSeconds(10));

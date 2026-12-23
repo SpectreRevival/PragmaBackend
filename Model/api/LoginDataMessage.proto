@@ -328,8 +328,14 @@ message XboxEntitlement {
 }
 
 message PlaystationEntitlement {
+	enum PackageType {
+		UNKNOWN = 0;
+		PSVC = 1;
+		PSCONS = 2;
+		PSAL = 3;
+	}
 	string entitlementLabel = 1;
-	string packageType = 2;
+	PackageType packageType = 2;
 }
 
 message TwitchDrop {

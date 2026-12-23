@@ -5,6 +5,15 @@ package spectre;
 import "spectre/options.proto";
 import "google/protobuf/timestamp.proto";
 
+enum ClientMessageType {
+  option (db_enum) = "clientmessagetype";
+  CLIENT_MESSAGE_TYPE_TEXT = 0 [(db_value) = "TEXT"];
+  CLIENT_MESSAGE_TYPE_ITEM = 1 [(db_value) = "ITEM"];
+  CLIENT_MESSAGE_TYPE_PROGRESSION = 2 [(db_value) = "PROGRESSION"];
+  CLIENT_MESSAGE_TYPE_CREW = 3 [(db_value) = "CREW"];
+  CLIENT_MESSAGE_TYPE_REPORT_ACTIONED = 4 [(db_value) = "REPORT_ACTIONED"];
+}
+
 // A message in the inbox of a player. The packet has the times twice, as text and as unix milliseconds, and the item
 // attachment as a message with an instance id that is always empty: these are written in ClientMessage.Packet.cs.
 message ClientMessage {
@@ -13,7 +22,7 @@ message ClientMessage {
 
   Uuid message_id = 1 [(db).key = true];
   Uuid player_id = 2 [(packet).name = "messageData.playerId"];
-  string message_type = 3 [(packet).name = "messageData.messageType"];
+  ClientMessageType message_type = 3 [(packet).name = "messageData.messageType"];
   repeated ClientMessageSender senders = 4 [(packet).name = "messageData.sentBy"];
   string campaign_id = 5 [(packet).name = "messageData.campaignId"];
   string message_title = 6 [(packet).name = "messageData.messageTitle"];

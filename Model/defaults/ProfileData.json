@@ -15,13 +15,10 @@
   "NextNewDayRollover": "347155200000",
   "LastLogin": "347155200000",
   "PlayerFlags": 0,
-  "CrewScore": 0,
-  "DivisionType": "",
   "InventoryVersion": 0,
-  "CrewId": "00000000-0000-0000-0000-000000000000",
   "AccountIdProvider": "STEAM",
   "ProviderAccountId": "0",
   "PlatformName": "PC",
   "CrossplayPlatformKind": "CROSS_PLAY_PLATFORM_PC",
-  "GamesRemainingUntilCrewJoin": 10
+  "GamesRemainingUntilCrewJoin": 3
 }

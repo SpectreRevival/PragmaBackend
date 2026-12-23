@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewDivisionType.proto";
+
+message CrewDivisionInfo {
+    string divisionId = 1;
+    string divisionName = 2;
+    CrewDivisionType divisionType = 3;
+}

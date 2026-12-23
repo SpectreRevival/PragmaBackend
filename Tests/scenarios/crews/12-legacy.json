@@ -1,0 +1,40 @@
+{
+  "$schema": "../step.schema.json",
+  "player": 0,
+  "request": {
+    "type": "MtnCrewServiceRpc.GetCrewLegacyDataV1Request",
+    "payload": {
+      "crewId": "c0000000-0000-4000-8000-000000000001"
+    }
+  },
+  "response": {
+    "crewLegacyData": {
+      "crewId": "<id1>",
+      "competitionCount": 1,
+      "recordScore": "2467",
+      "leagueChampionCount": 0,
+      "firstPlaceCount": 0,
+      "lastPlaceCount": 0,
+      "lifetimeScore": "3139",
+      "promotionCount": 1,
+      "relegationCount": 0,
+      "crewInfo": {
+        "crewId": "<id1>",
+        "status": "OPEN",
+        "homeTurf": "Metro_P",
+        "spotlightStartHour": 2,
+        "spotlightDurationTimeMinutes": "60",
+        "createdDate": "2024-08-14T02:19:23",
+        "updatedDate": "",
+        "competitionCount": 1
+      },
+      "leagueInfo": {
+        "leagueId": "<id2>",
+        "leagueNameIdx": 3,
+        "status": "ACTIVE"
+      }
+    },
+    "nextAutomationDate": "<recent-date>"
+  },
+  "notifications": []
+}

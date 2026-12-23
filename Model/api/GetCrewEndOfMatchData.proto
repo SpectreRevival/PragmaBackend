@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package Packets;
+
+import "CrewDivisionInfo.proto";
+import "CrewDivisionRules.proto";
+import "CrewMatchPoints.proto";
+import "CrewInfo.proto";
+import "CrewLeagueInfo.proto";
+
+message GetCrewEndOfMatchDataV2Request {
+    repeated string playerIds = 1;
+    string matchId = 2;
+}
+
+message GetCrewEndOfMatchDataV2Response {
+    CrewEndOfMatchData crewEndOfMatchData = 1;
+    string nextAutomationDate = 2;
+    repeated CrewPlayerLookup crewEntries = 3;
+    repeated CrewInfoLookup crewInfoLookup = 4;
+    repeated CrewDivisionLookup divisionInfoLookup = 5;
+    CrewUnlockData crewUnlockData = 6;
+}
+
+message CrewEndOfMatchData {
+    string crewId = 1;
+    CrewDivisionInfo divisionInfo = 2;
+    CrewDivisionRules divisionRules = 3;
+    repeated CrewRankLeaderboardRow rankLeaderboardRecords = 4;
+    repeated MatchCrewPointData playerPoints = 5;
+    repeated MatchCrewPointData wildcardPoints = 6;
+    repeated MatchCrewPointData playerWildcardPoints = 7;
+    CrewLeagueInfo leagueInfo = 8;
+    int64 lastUpdated = 9;
+    repeated MatchCrewPointData playerPointsAdded = 10;
+    repeated MatchCrewPointData playerPointsRemoved = 11;
+    repeated MatchCrewPointData playerWildcardPointsAdded = 12;
+    repeated MatchCrewPointData playerWildcardPointsRemoved = 13;
+}
+
+message CrewPlayerLookup {
+    string playerId = 1;
+    CrewPlayer crewPlayerEntry = 2;
+}
+
+message CrewPlayer {
+    string crewId = 1;
+    string divisionId = 2;
+    int32 playerCrewScore = 3;
+    int32 playerCrewWildcardScore = 4;
+}
+
+message CrewInfoLookup {
+    string crewId = 1;
+    CrewInfo crewInfoEntry = 2;
+}
+
+message CrewDivisionLookup {
+    string divisionId = 1;
+    CrewDivisionInfo divisionEntry = 2;
+}
+
+message CrewUnlockData {
+    int32 totalMatchesPlayed = 1;
+    int32 gamesRequirementCount = 2;
+}
